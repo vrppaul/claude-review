@@ -437,28 +437,19 @@ describe('catching up on what the server could not hand over again', () => {
 		expect(review.threads.handing.has(id, id)).toBe(true);
 	});
 
-	it('learns again where the review stands: the rounds, whoever answers, its work and its checks', async () => {
+	it('learns again where the review stands: the round, whoever answers, its work and its checks', async () => {
 		const status = { model: 'opus-5', context: '53% of 1M', at: Date.now() };
 		const underWay = work();
-		const roundTaken = { number: 2, sent_at: Date.now(), taken_at: Date.now() };
 		const ran = check();
 		caughtUpFrom().answer(
 			'GET /api/review',
-			reviewResponse({
-				round: 3,
-				round_under_way: roundTaken,
-				answerer_attached: true,
-				agent: status,
-				work: underWay,
-				checks: [ran]
-			})
+			reviewResponse({ round: 3, answerer_attached: true, agent: status, work: underWay, checks: [ran] })
 		);
 
 		await catchUp(review, GOES_ON_FROM);
 
 		expect(review.checks.all).toEqual([ran]);
 		expect(review.rounds.current).toBe(3);
-		expect(review.rounds.underWay).toEqual(roundTaken);
 		expect(review.answerer.attached).toBe(true);
 		expect(review.answerer.status).toEqual(status);
 		expect(review.answerer.work).toEqual(underWay);

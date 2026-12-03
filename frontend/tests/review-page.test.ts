@@ -65,10 +65,11 @@ const A_MESSAGE_SENT_ELSEWHERE: SaidInPanel = {
 	body: 'Run the tests and say what fails.',
 	at: NOW - A_MINUTE,
 	images: ['shot.png'],
+	kind: 'said',
 	threads: ['comment-1'],
 	files: [],
 	taken_back_at: null,
-	round: null
+	taken_at: null
 };
 // When it was taken back in that browser, a while after it was sent
 const TAKEN_BACK_ELSEWHERE_AT = NOW - A_MINUTE / 2;
@@ -81,9 +82,10 @@ const AN_ANSWER_BEFORE_ANY_PAGE: SaidInPanel = {
 	at: NOW - A_MINUTE / 2,
 	images: [],
 	threads: [],
+	kind: 'said',
 	files: [namedFile('a.py')],
 	taken_back_at: null,
-	round: null
+	taken_at: null
 };
 // What the agent said once the test had begun: after any note a page made of its own
 const AN_ANSWER_LATER: SaidInPanel = {

@@ -116,9 +116,9 @@ function routeQueryOf({ ignoreWhitespace, base }: DiffQuery): Query<'get', '/api
 	return query;
 }
 
-/** Take the diff again at the reader's word: a round the agent took stays with it. */
+/** Take the diff again, after the work a round asked for. */
 export function retakeDiff(): Promise<RetakeResponse> {
-	return read('post', '/api/diff/retake', { doing: 'Could not take the diff again' });
+	return read('post', '/api/retake', { doing: 'Could not take the diff again' });
 }
 
 /** What the working tree can be compared against. */

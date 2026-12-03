@@ -15,7 +15,7 @@ from httpx2 import AsyncClient
 
 from claude_review.domain.interfaces import GitError
 from claude_review.domain.models import FIRST_ROUND, CommentSeverity, TurnAuthor
-from claude_review.presentation.schemas.agent import ConversationResponse, ProgressStep, SaidInPanel
+from claude_review.presentation.schemas.agent import ConversationResponse, HeldInPanel, ProgressStep, RoundInPanel
 from claude_review.presentation.schemas.pushes import (
     ChatPush,
     HandedPush,
@@ -62,8 +62,10 @@ MESSAGE = message_json("Run the tests and say what fails.", images=[])
 
 # A moment on the review's clock, in epoch milliseconds
 A_MOMENT = 1_791_000_000_000
-# How long after it was sent the reader takes a message back, in milliseconds
+# How long after it was sent the reader takes a message back, and an agent takes what was handed over, in
+# milliseconds
 TAKEN_BACK_AFTER = 40_000
+TAKEN_AFTER = 4_000
 # A file the agent makes after the diff was taken, and one it has yet to make
 MADE_SINCE = "made_since.py"
 NOT_YET_MADE = "src/not_yet.py"
@@ -82,8 +84,8 @@ QUESTION = {"question_id": FIRST_THREAD_ID, "thread": THREAD}
 A_ROUND_THREAD = thread_json(line_json(REVIEWED_FILE, 1), "Still reads oddly.")
 
 
-def held_in_the_panel(review: TestClient) -> list[SaidInPanel]:
-    """What the review holds as said in the panel, as a page opening reads it."""
+def held_in_the_panel(review: TestClient) -> list[HeldInPanel]:
+    """What the review holds in the panel, as a page opening reads it."""
     return ConversationResponse.model_validate_json(review.get(CONVERSATION_ROUTE).content).said
 
 
@@ -157,7 +159,7 @@ def test_an_answer_lands_in_the_panel_of_a_review_still_open(review_page: TestCl
     """The answer comes back down the socket every review already holds."""
     with open_session(review_page) as socket:
         review_page.post("/api/say", json={"message_id": "panel-1", "body": "One failed; fixed and green."})
-        pushed = next_push(socket, ChatPush).said
+        pushed = next_push(socket, ChatPush).entry
 
     assert (pushed.message_id, pushed.body, pushed.files) == ("panel-1", "One failed; fixed and green.", [])
 
@@ -185,24 +187,50 @@ def test_what_the_agent_says_reaches_a_page_as_the_review_holds_it(review_page: 
     """A page that heard it, then reads the conversation as it opens again, draws it once."""
     with open_session(review_page) as socket:
         review_page.post("/api/say", json={"body": "Tests are green again."})
-        pushed = next_push(socket, ChatPush).said
+        pushed = next_push(socket, ChatPush).entry
 
     assert held_in_the_panel(review_page) == [pushed]
 
 
-def test_a_round_sent_is_said_in_the_panel_to_every_page_as_the_review_holds_it(review_page: TestClient) -> None:
-    """The reader's turn, in every tab and in a page opening later: the round, its summary, the threads with it."""
+def test_a_round_sent_is_the_readers_turn_in_every_page_as_the_review_holds_it(review_page: TestClient) -> None:
+    """In every tab and in a page opening later: the round, its summary, the threads that went with it."""
     with open_session(review_page) as socket:
         review_page.post("/api/submit", json={"threads": [A_ROUND_THREAD], "body": "Names first.", "end": False})
-        pushed = next_push(socket, ChatPush).said
+        pushed = next_push(socket, ChatPush).entry
 
-    assert (pushed.author, pushed.round, pushed.body, pushed.threads) == (
-        TurnAuthor.READER,
-        FIRST_ROUND,
-        "Names first.",
-        [FIRST_THREAD_ID],
+    assert pushed == RoundInPanel(
+        said_id=pushed.said_id,
+        number=FIRST_ROUND,
+        summary="Names first.",
+        at=pushed.at,
+        threads=[FIRST_THREAD_ID],
+        taken_at=None,
     )
     assert held_in_the_panel(review_page) == [pushed]
+
+
+@pytest.mark.parametrize(
+    ("route", "handed"),
+    [("/api/message", MESSAGE), ("/api/submit", {"threads": [], "body": "Names first.", "end": False})],
+    ids=["message", "round"],
+)
+def test_every_page_hears_what_the_reader_handed_over_and_when_an_agent_took_it(
+    reviews: ReviewFactory, route: str, handed: dict[str, object]
+) -> None:
+    """Sent, it waits in the agent's queue; the moment the inbox hands it out is held on it, for every page."""
+    clock = FixedClock(A_MOMENT)
+    with page_client(reviews.app_of_change([one_line_file()], clock=clock)) as review_page:
+        with open_session(review_page) as socket:
+            review_page.post(route, json=handed)
+            clock.moment = A_MOMENT + TAKEN_AFTER
+            review_page.post(EVENTS_ROUTE, params=GLANCE_AT_EVENTS)
+
+            told = [next_push(socket, ChatPush).entry.taken_at for _ in range(2)]
+
+        [held] = held_in_the_panel(review_page)
+
+    assert told == [None, A_MOMENT + TAKEN_AFTER]
+    assert held.taken_at == A_MOMENT + TAKEN_AFTER
 
 
 async def test_what_the_agent_says_is_never_known_by_the_id_of_what_it_said_in_another_review(
@@ -230,6 +258,18 @@ async def test_a_message_taken_back_is_held_as_taken_back_and_when(reviews: Revi
         [held] = (await client.get(CONVERSATION_ROUTE)).json()["said"]
 
     assert held["taken_back_at"] == A_MOMENT + TAKEN_BACK_AFTER
+
+
+def test_every_page_hears_a_message_taken_back(review_page: TestClient) -> None:
+    """Another tab strikes it out as the one it was taken back in does."""
+    review_page.post("/api/message", json=MESSAGE)
+
+    with open_session(review_page) as socket:
+        review_page.post("/api/cancel", json={"message_id": PANEL_MESSAGE_ID})
+
+        told = next_push(socket, ChatPush).entry
+
+    assert (told.said_id, told.taken_back_at is not None) == (PANEL_MESSAGE_ID, True)
 
 
 async def test_a_message_the_agent_answered_cannot_be_taken_back(client: AsyncClient) -> None:
@@ -328,7 +368,7 @@ def test_the_agent_may_speak_first(review_page: TestClient) -> None:
     """Work finished while the reader reads is news they should not have to ask for."""
     with open_session(review_page) as socket:
         review_page.post("/api/say", json={"body": "Tests are green again.", "files": ["src/cli.py"]})
-        pushed = next_push(socket, ChatPush).said
+        pushed = next_push(socket, ChatPush).entry
 
     assert pushed.message_id is None
     assert [named.path for named in pushed.files] == ["src/cli.py"]

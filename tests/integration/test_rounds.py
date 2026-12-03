@@ -7,7 +7,6 @@ changed, retakes the diff, and reading continues.
 """
 
 import asyncio
-from collections.abc import Iterator
 from http import HTTPStatus
 from pathlib import Path
 from typing import override
@@ -18,10 +17,10 @@ from httpx2 import AsyncClient
 
 from claude_review.domain.interfaces import GitError
 from claude_review.domain.models import FIRST_ROUND, FilesRead, LineStanding
-from claude_review.presentation.schemas.content import RoundUnderWay
-from claude_review.presentation.schemas.pushes import AnswererPush, DiffPush, HandedPush, RoundPush
+from claude_review.presentation.schemas.pushes import AnswererPush, DiffPush, HandedPush
 from claude_review.services.review_opening import ReviewOpening
 from tests.helpers import (
+    CONVERSATION_ROUTE,
     DIFF_ROUTE,
     EVENTS_ROUTE,
     FIRST_THREAD_ID,
@@ -31,7 +30,6 @@ from tests.helpers import (
     REVIEWED_FILE,
     REVIEWED_LINE,
     WAIT_FOR_EVENT,
-    FixedClock,
     ReviewFactory,
     added_line,
     diff_file,
@@ -39,12 +37,10 @@ from tests.helpers import (
     http_client,
     line_json,
     next_push,
-    one_line_file,
     open_session,
     page_client,
     pointed_json,
     repository_opening,
-    review_facts,
     review_has_ended,
     thread_json,
     until_an_agent_waits,
@@ -52,96 +48,12 @@ from tests.helpers import (
 from tests.without_git import RepositoryHeldStill, change_held_still
 
 A_THREAD = thread_json(line_json(REVIEWED_FILE, 1), "Still reads oddly.")
-A_ROUND = {"threads": [A_THREAD], "end": False}
-
-# Where the agent takes the diff again, and where the reader does
-AGENTS_RETAKE_ROUTE = "/api/retake"
-READERS_RETAKE_ROUTE = "/api/diff/retake"
-# When the reader sends a round, and when an agent takes it from its inbox
-SENT_AT = 1_791_000_000_000
-TAKEN_AT = SENT_AT + 4_000
-# How the first round stands while it waits for an agent, and once one took it
-WAITING = RoundUnderWay(number=FIRST_ROUND, sent_at=SENT_AT, taken_at=None)
-TAKEN = RoundUnderWay(number=FIRST_ROUND, sent_at=SENT_AT, taken_at=TAKEN_AT)
 
 
 @pytest.fixture
 async def opened_repository(tmp_git_repo: Path) -> ReviewOpening:
     """The repository under review, as the command line opens it; the review reads its diff again as it opens."""
     return await repository_opening(tmp_git_repo)
-
-
-@pytest.fixture
-def clock() -> FixedClock:
-    """The review's clock, at the moment the reader sends a round."""
-    return FixedClock(SENT_AT)
-
-
-@pytest.fixture
-def timed_page(reviews: ReviewFactory, clock: FixedClock) -> Iterator[TestClient]:
-    """The review's own page, on a review of one line whose clock the test sets."""
-    with page_client(reviews.app_of_change([one_line_file()], clock=clock)) as page:
-        yield page
-
-
-def taken_by_an_agent(review: TestClient, clock: FixedClock) -> None:
-    """Have the reader send a round, and an agent's wait take it a few seconds later."""
-    review.post("/api/submit", json=A_ROUND)
-    clock.moment = TAKEN_AT
-    review.post(EVENTS_ROUTE, params=GLANCE_AT_EVENTS)
-
-
-def test_every_page_hears_a_round_sent_wait_for_the_agent(timed_page: TestClient) -> None:
-    with open_session(timed_page) as socket:
-        timed_page.post("/api/submit", json=A_ROUND)
-
-        assert next_push(socket, RoundPush) == RoundPush(number=FIRST_ROUND + 1, under_way=WAITING)
-
-
-def test_every_page_hears_an_agent_take_the_round_and_a_page_opening_later_reads_it(
-    timed_page: TestClient, clock: FixedClock
-) -> None:
-    with open_session(timed_page) as socket:
-        taken_by_an_agent(timed_page, clock)
-
-        told = [next_push(socket, RoundPush).under_way for _ in range(2)]
-
-    assert told == [WAITING, TAKEN]
-    assert review_facts(timed_page).round_under_way == TAKEN
-
-
-def test_the_agent_retaking_the_diff_has_worked_through_the_round_it_took(
-    timed_page: TestClient, clock: FixedClock
-) -> None:
-    taken_by_an_agent(timed_page, clock)
-
-    with open_session(timed_page) as socket:
-        timed_page.post(AGENTS_RETAKE_ROUTE, json={})
-
-        assert next_push(socket, RoundPush).under_way is None
-
-
-def test_the_agent_putting_its_work_line_out_has_worked_through_the_round_it_took(
-    timed_page: TestClient, clock: FixedClock
-) -> None:
-    """A review of files or of a conversation has no diff to take again: the agent says it is done by this."""
-    taken_by_an_agent(timed_page, clock)
-
-    with open_session(timed_page) as socket:
-        timed_page.post("/api/progress", json={})
-
-        assert next_push(socket, RoundPush).under_way is None
-
-
-def test_the_reader_taking_the_diff_again_leaves_the_round_with_the_agent(
-    timed_page: TestClient, clock: FixedClock
-) -> None:
-    """The tree moves while the agent works: the reader looking at it half done has not seen the round through."""
-    taken_by_an_agent(timed_page, clock)
-
-    timed_page.post(READERS_RETAKE_ROUTE, json={})
-
-    assert review_facts(timed_page).round_under_way == TAKEN
 
 
 async def test_a_round_does_not_end_the_review(client: AsyncClient) -> None:
@@ -173,10 +85,13 @@ async def test_the_answerer_is_handed_the_round(client: AsyncClient) -> None:
 
     await client.post("/api/submit", json={"threads": [A_THREAD], "end": False}, headers=LOCAL_HEADERS)
     event = (await waiting).json()
+    [sent] = (await client.get(CONVERSATION_ROUTE, headers=LOCAL_HEADERS)).json()["said"]
 
     assert event["type"] == "round"
     assert event["round"]["number"] == 1
     assert "Still reads oddly." in event["round"]["markdown"]
+    # What the agent's answer names, so it lands under the round in the panel
+    assert event["round"]["message_id"] == sent["said_id"]
 
 
 def test_every_page_hears_in_one_push_what_a_round_handed_the_agent(review_page: TestClient) -> None:

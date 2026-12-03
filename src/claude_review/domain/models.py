@@ -836,8 +836,19 @@ class PanelCancel(BaseModel):
     message_id: str
 
 
+class PanelKind(StrEnum):
+    """What the panel holds.
+
+    SAID — words: a message of the reader's, or the agent's.
+    ROUND — a round the reader sent.
+    """
+
+    SAID = auto()
+    ROUND = auto()
+
+
 class SaidInPanel(BaseModel):
-    """One thing said in the panel, as the review holds it.
+    """Words said in the panel, as the review holds them.
 
     A page keeps what it saw of the conversation in its draft; a page opened
     in another browser, or before anything was said, saw none of it, and the
@@ -848,6 +859,7 @@ class SaidInPanel(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    kind: Literal[PanelKind.SAID] = PanelKind.SAID
     # What every page knows it by: a message's own id, or the one the review
     # gave the agent's words, so a page that heard them draws them once
     said_id: str
@@ -864,12 +876,13 @@ class SaidInPanel(BaseModel):
     files: list[NamedFile]
     # When the reader took the message back before it was answered; None while it stands
     taken_back_at: EpochMillis | None
-    # The round the reader sent, its summary the words; None for a message or the agent's words
-    round: int | None
+    # When an agent took the reader's message from its inbox; None while it waits there, and for the agent's words
+    taken_at: EpochMillis | None
 
     def withdrawn(self, at: EpochMillis) -> SaidInPanel:
         """The same thing said, marked as taken back by the reader at that moment."""
         return SaidInPanel(
+            kind=self.kind,
             said_id=self.said_id,
             message_id=self.message_id,
             author=self.author,
@@ -879,8 +892,60 @@ class SaidInPanel(BaseModel):
             threads=self.threads,
             files=self.files,
             taken_back_at=at,
-            round=self.round,
+            taken_at=self.taken_at,
         )
+
+    def taken(self, at: EpochMillis) -> SaidInPanel:
+        """The reader's message, marked as taken by an agent at that moment."""
+        return SaidInPanel(
+            kind=self.kind,
+            said_id=self.said_id,
+            message_id=self.message_id,
+            author=self.author,
+            body=self.body,
+            at=self.at,
+            images=self.images,
+            threads=self.threads,
+            files=self.files,
+            taken_back_at=self.taken_back_at,
+            taken_at=at,
+        )
+
+
+class RoundInPanel(BaseModel):
+    """A round the reader sent, as the panel holds it: their turn, which the agent answers as it answers a message.
+
+    The agent's answer names it by its id; until one does, the round is the
+    agent's to work through.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal[PanelKind.ROUND] = PanelKind.ROUND
+    said_id: str
+    number: int = Field(ge=FIRST_ROUND)
+    summary: str
+    at: EpochMillis
+    # The threads that went with it, by their ids
+    threads: list[str]
+    # When an agent took it from its inbox; None while it waits there
+    taken_at: EpochMillis | None
+
+    def taken(self, at: EpochMillis) -> RoundInPanel:
+        """The round, marked as taken by an agent at that moment."""
+        return RoundInPanel(
+            kind=self.kind,
+            said_id=self.said_id,
+            number=self.number,
+            summary=self.summary,
+            at=self.at,
+            threads=self.threads,
+            taken_at=at,
+        )
+
+
+# Everything the panel holds, of either kind
+type HeldInPanel = Annotated[SaidInPanel | RoundInPanel, Field(discriminator="kind")]
 
 
 class PanelEntry(BaseModel):
@@ -903,27 +968,10 @@ class RoundSubmission(BaseModel):
     """
 
     number: int = Field(ge=FIRST_ROUND)
+    # What the panel holds the round under, which the agent's answer names, as an answer names a message
+    message_id: str
     markdown: str
     comment_count: int
-
-
-class RoundUnderWay(BaseModel):
-    """The round sent last, from its sending until the agent has worked it through: when it was sent, and taken.
-
-    It ends once the agent, having taken it, takes the diff again or puts its
-    work line out: nothing else, and no clock, says it is worked through.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    number: int = Field(ge=FIRST_ROUND)
-    sent_at: EpochMillis
-    # When an agent took it from its inbox; None while it waits there
-    taken_at: EpochMillis | None
-
-    def taken(self, at: EpochMillis) -> RoundUnderWay:
-        """The round once an agent has taken it, at this moment."""
-        return RoundUnderWay(number=self.number, sent_at=self.sent_at, taken_at=at)
 
 
 class StaleStep(BaseModel):

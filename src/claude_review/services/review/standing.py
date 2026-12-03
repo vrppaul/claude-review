@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.checks import Check
-from claude_review.domain.models import AgentStatus, PanelEntry, RoundUnderWay, ThreadDraft, WhereTheChangeIs
+from claude_review.domain.models import AgentStatus, PanelEntry, ThreadDraft, WhereTheChangeIs
 from claude_review.domain.story import StoryAsking
 
 
@@ -23,8 +23,6 @@ class ReviewStanding(BaseModel):
     opened_against: str | None
     # The round being written
     round: int
-    # The round sent last, until the agent has worked it through
-    round_under_way: RoundUnderWay | None
     # Whether anything is there to answer it
     answerer_attached: bool
     # What the agent last said about itself

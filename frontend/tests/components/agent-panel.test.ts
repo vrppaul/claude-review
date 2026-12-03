@@ -4,9 +4,14 @@ import { fireEvent, render } from '@testing-library/svelte';
 import { flushSync, tick } from 'svelte';
 import { userEvent } from '@testing-library/user-event';
 import AgentPanel from '$lib/components/AgentPanel.svelte';
-import { AGENT_STOPPED_LISTENING, IN_THE_AGENTS_QUEUE, TAKE_BACK } from '$lib/components/agent-waits';
+import {
+	AGENT_STOPPED_LISTENING,
+	MESSAGE_IN_THE_QUEUE,
+	ROUND_IN_THE_QUEUE,
+	TAKE_BACK
+} from '$lib/components/agent-waits';
 import { chordName, FIELD_CHORD } from '$lib/components/keymap';
-import type { HeldThread, Thread, ReviewResponse, RoundUnderWay } from '$lib/types';
+import type { HeldThread, Thread, ReviewResponse, RoundInPanel } from '$lib/types';
 import { addedLine, diffFile, diffResponse, hunk, REVIEW_BASE, sinceRound } from '../diff';
 import { fakeServer, listeningToThePanel, SERVER_ERROR, UNPROCESSABLE } from '../fake-server';
 import { newComment } from '../new-comment';
@@ -15,7 +20,7 @@ import type { Review } from '$lib/review/review.svelte';
 import { inReview, openReview } from '../review';
 import { settled } from '../settled';
 import { SEND_LIMITS, KEPT_AS, keepingImages, oversizedScreenshot, paste, screenshot } from '../pasted-images';
-import { agentWords, chatPush, handOverNext, namedFile, roundPush, roundSaidPush } from '../pushes';
+import { agentWords, chatPush, handOverNext, heldPush, namedFile, readersMessage, roundSent } from '../pushes';
 
 const TITLE = 'claude-review: uncommitted changes';
 // The longest text a test's server takes, short enough to type past
@@ -43,6 +48,12 @@ function givenTall(element: HTMLElement) {
 
 function painted(): Promise<void> {
 	return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/** Have the review say an agent took the reader's last message from its inbox, as it does before any work on it. */
+function takenByTheAgent(review: Review): void {
+	const [sent] = review.conversation.turns.slice(-1);
+	handOverNext(review, heldPush(readersMessage(sent.id, sent.body, Date.now())));
 }
 
 /** A review an agent is answering, opened afresh as a page — or a reload — opens it. */
@@ -455,6 +466,7 @@ describe('the agent panel', () => {
 		const { getByTestId, getAllByTestId } = render(AgentPanel, inReview(review));
 		await user.type(getByTestId('panel-input'), 'Fix the scroll');
 		await user.click(getByTestId('send-message'));
+		takenByTheAgent(review);
 
 		review.answerer.showWork(
 			work({ text: 'rewriting the answer handler', files: [namedFile('src/lib/components/AgentPanel.svelte')] })
@@ -472,6 +484,7 @@ describe('the agent panel', () => {
 		const { getByTestId, getAllByTestId } = render(AgentPanel, inReview(review));
 		await user.type(getByTestId('panel-input'), 'Find every caller');
 		await user.click(getByTestId('send-message'));
+		takenByTheAgent(review);
 
 		review.answerer.showWork(
 			work({
@@ -776,6 +789,7 @@ describe('what was said before the page opened', () => {
 			held: [held],
 			said: [
 				{
+					kind: 'said',
 					said_id: 'panel-1',
 					message_id: 'panel-1',
 					author: 'reader',
@@ -785,20 +799,9 @@ describe('what was said before the page opened', () => {
 					threads: [held.thread_id],
 					files: [],
 					taken_back_at: Date.now() - TAKEN_BACK_AGO,
-					round: null
+					taken_at: null
 				},
-				{
-					said_id: 'answer-3f2a',
-					message_id: null,
-					author: 'author',
-					body: 'Moved it.',
-					at: Date.now(),
-					images: [],
-					threads: [],
-					files: [namedFile(file.path)],
-					taken_back_at: null,
-					round: null
-				}
+				agentWords('Moved it.', { said_id: 'answer-3f2a', files: [namedFile(file.path)] })
 			]
 		});
 
@@ -937,9 +940,14 @@ describe('a message on its way', () => {
 	});
 });
 
-// How the first round stands while it waits in the agent's queue, and once the agent took it, a few seconds on
-const ROUND_WAITING: RoundUnderWay = { number: 1, sent_at: Date.now(), taken_at: null };
-const ROUND_TAKEN: RoundUnderWay = { ...ROUND_WAITING, taken_at: Date.now() };
+// The first round, as the panel holds it while it waits in the agent's queue, and once the agent took it
+const ROUND_WAITING = roundSent(1, 'Names first.', [], null);
+const ROUND_TAKEN = roundSent(1, 'Names first.', [], Date.now());
+
+/** A review an agent is answering, opened on a panel that holds the round, as it stands. */
+function openedOnARound(round: RoundInPanel): Review {
+	return openReview({ files: [file], facts: { title: TITLE, answerer_attached: true }, said: [round] });
+}
 
 describe('a round sent', () => {
 	it("is the reader's turn: its summary, how many comments went with it, and a chip to each", () => {
@@ -947,7 +955,7 @@ describe('a round sent', () => {
 		const threadId = review.threads.add(newComment({ file: 'src/routes.py', startLine: 2, body: 'Why catch here?' }));
 		const { getByTestId } = render(AgentPanel, inReview(review));
 
-		handOverNext(review, roundSaidPush(1, 'Names first.', [threadId]));
+		handOverNext(review, heldPush(roundSent(1, 'Names first.', [threadId], null)));
 		flushSync();
 
 		const turn = getByTestId('panel-round').textContent;
@@ -958,27 +966,23 @@ describe('a round sent', () => {
 	});
 
 	it("says it waits in the agent's queue until the agent takes it", () => {
-		const review = answeredReview();
-		const { getByTestId } = render(AgentPanel, inReview(review));
+		const { getByTestId } = render(AgentPanel, inReview(openedOnARound(ROUND_WAITING)));
 
-		handOverNext(review, roundPush(2, ROUND_WAITING));
-		flushSync();
-
-		expect(getByTestId('panel-turns').textContent).toContain(IN_THE_AGENTS_QUEUE);
+		expect(getByTestId('panel-turns').textContent).toContain(ROUND_IN_THE_QUEUE);
 	});
 
 	it('says the agent works through it once the agent took it', () => {
-		const review = answeredReview({ round_under_way: ROUND_WAITING });
+		const review = openedOnARound(ROUND_WAITING);
 		const { getByTestId } = render(AgentPanel, inReview(review));
 
-		handOverNext(review, roundPush(2, ROUND_TAKEN));
+		handOverNext(review, heldPush(ROUND_TAKEN));
 		flushSync();
 
 		expect(getByTestId('panel-turns').textContent).toContain('Working through round 1');
 	});
 
 	it('draws what the agent says it is doing on it in place of that', () => {
-		const review = answeredReview({ round_under_way: ROUND_TAKEN });
+		const review = openedOnARound(ROUND_TAKEN);
 		const { getByTestId } = render(AgentPanel, inReview(review));
 
 		handOverNext(review, { type: 'progress', work: work({ text: 'renaming the proxies' }) });
@@ -989,20 +993,39 @@ describe('a round sent', () => {
 		expect(turns).not.toContain('Working through round 1');
 	});
 
-	it('goes once the agent has worked it through', () => {
-		const review = answeredReview({ round_under_way: ROUND_TAKEN });
+	it('is answered as a message is: the answer lands under it, and nothing works on it any more', () => {
+		const review = openedOnARound(ROUND_TAKEN);
 		const { getByTestId } = render(AgentPanel, inReview(review));
 
-		handOverNext(review, roundPush(2, null));
+		handOverNext(review, chatPush('Renamed the three.', { message_id: ROUND_TAKEN.said_id }));
 		flushSync();
 
-		expect(getByTestId('panel-turns').textContent).not.toContain('Working through round 1');
+		const turns = getByTestId('panel-turns').textContent;
+		expect(turns).toContain('Renamed the three.');
+		expect(turns).not.toContain('Working through round 1');
 	});
 
-	it('is drawn where it stands in a page opened while it waits for the agent', () => {
-		const { getByTestId } = render(AgentPanel, inReview(answeredReview({ round_under_way: ROUND_WAITING })));
+	it('is no message awaiting a Take back', () => {
+		const { queryByTestId } = render(AgentPanel, inReview(openedOnARound(ROUND_TAKEN)));
 
-		expect(getByTestId('panel-turns').textContent).toContain(IN_THE_AGENTS_QUEUE);
+		expect(queryByTestId('panel-working-take-back')).toBeNull();
+	});
+});
+
+describe('a message sent', () => {
+	it("says it waits in the agent's queue until the agent takes it, and no longer once it has", async () => {
+		listeningToThePanel();
+		const review = answeredReview();
+		const { getByTestId } = render(AgentPanel, inReview(review));
+		await say(review, 'Run the tests');
+		flushSync();
+		const queued = getByTestId('panel-turns').textContent;
+
+		handOverNext(review, heldPush(readersMessage(review.conversation.turns[0].id, 'Run the tests', Date.now())));
+		flushSync();
+
+		expect(queued).toContain(MESSAGE_IN_THE_QUEUE);
+		expect(getByTestId('panel-turns').textContent).not.toContain(MESSAGE_IN_THE_QUEUE);
 	});
 });
 
@@ -1011,7 +1034,7 @@ describe('putting the agent away', () => {
 	const SET_TO_WORK: [string, (review: Review) => Promise<unknown>][] = [
 		['on a message the reader sent', (review) => say(review, 'Run the tests')],
 		['on work nobody asked for', async (review) => review.answerer.showWork(work({ text: 'taking the diff again' }))],
-		['on a round it took', async (review) => handOverNext(review, roundPush(2, ROUND_TAKEN))]
+		['on a round it took', async (review) => handOverNext(review, heldPush(ROUND_TAKEN))]
 	];
 
 	it.each(SET_TO_WORK)('says on its rail that the agent is at work, %s', async (_how, setToWork) => {
@@ -1054,7 +1077,7 @@ describe('putting the agent away', () => {
 		const { getByTestId, queryByTestId } = render(AgentPanel, inReview(review));
 		await user.click(getByTestId('close-panel'));
 
-		handOverNext(review, roundSaidPush(1, 'Names first.', []));
+		handOverNext(review, heldPush(ROUND_WAITING));
 		flushSync();
 
 		expect(queryByTestId('panel-rail-unread')).toBeNull();

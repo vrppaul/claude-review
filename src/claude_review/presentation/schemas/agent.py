@@ -2,7 +2,7 @@
 
 from enum import StrEnum, auto
 from pathlib import Path
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, assert_never
 
 from pydantic import AfterValidator, Field, StrictBool
 
@@ -196,8 +196,9 @@ class PanelEntry(Schema):
 
 
 class SaidInPanel(Schema):
-    """One thing said in the panel, as a page draws it: the reader's message or round, or the agent's words."""
+    """Words said in the panel, as a page draws them: the reader's message, or the agent's words."""
 
+    kind: Literal[models.PanelKind.SAID] = models.PanelKind.SAID
     # What every page knows it by: a message's own id, or the one the agent's words were pushed under
     said_id: str
     # The message it is, or the one the agent answers; None when the agent spoke first
@@ -207,18 +208,19 @@ class SaidInPanel(Schema):
     at: EpochMillis
     # Screenshots pasted with a message, by the ids GET /api/images/{image_id} serves them under
     images: list[str]
-    # The threads a message points at, or a round carried, by their ids
+    # The threads a message points at, by their ids
     threads: list[str]
     # Files the agent's words name, a chip each
     files: list[NamedFile]
     # When the reader took the message back before it was answered; null while it stands
     taken_back_at: EpochMillis | None
-    # The round the reader sent, its summary the words; null for a message or the agent's words
-    round: int | None
+    # When an agent took the reader's message from its inbox; null while it waits there, and for the agent's words
+    taken_at: EpochMillis | None
 
     @classmethod
     def from_domain(cls, said: models.SaidInPanel) -> Self:
         return cls(
+            kind=said.kind,
             said_id=said.said_id,
             message_id=said.message_id,
             author=said.author,
@@ -228,32 +230,79 @@ class SaidInPanel(Schema):
             threads=said.threads,
             files=[NamedFile.from_domain(named) for named in said.files],
             taken_back_at=said.taken_back_at,
-            round=said.round,
+            taken_at=said.taken_at,
         )
 
 
+class RoundInPanel(Schema):
+    """A round the reader sent, as a page draws it: their turn, which the agent answers as it answers a message."""
+
+    kind: Literal[models.PanelKind.ROUND] = models.PanelKind.ROUND
+    said_id: str
+    number: int
+    summary: str
+    at: EpochMillis
+    # The threads that went with it, by their ids
+    threads: list[str]
+    # When an agent took it from its inbox; null while it waits there
+    taken_at: EpochMillis | None
+
+    @classmethod
+    def from_domain(cls, sent: models.RoundInPanel) -> Self:
+        return cls(
+            kind=sent.kind,
+            said_id=sent.said_id,
+            number=sent.number,
+            summary=sent.summary,
+            at=sent.at,
+            threads=sent.threads,
+            taken_at=sent.taken_at,
+        )
+
+
+# Everything the panel holds, told apart by `kind`
+type HeldInPanel = Annotated[SaidInPanel | RoundInPanel, Field(discriminator="kind")]
+
+
+def held_from_domain(held: models.HeldInPanel) -> HeldInPanel:
+    """The schema of what the panel holds, whichever kind it is."""
+    match held:
+        case models.SaidInPanel():
+            return SaidInPanel.from_domain(held)
+        case models.RoundInPanel():
+            return RoundInPanel.from_domain(held)
+        case _:
+            assert_never(held)
+
+
 class ConversationResponse(Schema):
-    """Response for GET /api/conversation — what was said in the panel, for a page opening to draw.
+    """Response for GET /api/conversation — what the panel holds, for a page opening to draw.
 
     Everything the review heard, oldest first: what was said before any page
     was open, and what a page in another browser saw. Read once, as the page
-    opens; from then on what the agent says, and each round sent, is pushed
-    under the same ids.
+    opens; from then on each change to it is pushed under the same ids.
     """
 
-    said: list[SaidInPanel]
+    said: list[HeldInPanel]
 
 
 class RoundSubmission(Schema):
     """One round of a review, on its way to whoever answers it."""
 
     number: int
+    # What the panel holds the round under: `say --message` with it answers the round there
+    message_id: str
     markdown: str
     comment_count: int
 
     @classmethod
     def from_domain(cls, submission: models.RoundSubmission) -> Self:
-        return cls(number=submission.number, markdown=submission.markdown, comment_count=submission.comment_count)
+        return cls(
+            number=submission.number,
+            message_id=submission.message_id,
+            markdown=submission.markdown,
+            comment_count=submission.comment_count,
+        )
 
 
 class CatchUpResponse(Schema):

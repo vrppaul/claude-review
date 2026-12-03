@@ -36,7 +36,7 @@ from claude_review.presentation.schemas.agent import (
     ConversationResponse,
     ImageResponse,
     MessageRequest,
-    SaidInPanel,
+    held_from_domain,
 )
 from claude_review.presentation.schemas.base import SafeId, made_or_none
 from claude_review.presentation.schemas.checks import Check
@@ -50,7 +50,6 @@ from claude_review.presentation.schemas.content import (
     OwnRename,
     RetakeResponse,
     ReviewResponse,
-    RoundUnderWay,
     StoryAsking,
     VersionsResponse,
     where_from_domain,
@@ -69,8 +68,8 @@ from claude_review.presentation.schemas.threads import (
     anchor_from_domain,
 )
 from claude_review.presentation.version_labels import (
+    changes_since_round,
     key_of,
-    retaken_answer,
     review_version,
     shown_base,
 )
@@ -90,7 +89,6 @@ async def get_the_review(review: ReviewDep, release: ReleaseDep, broadcast: Broa
         where=where_from_domain(standing.where),
         identity=standing.identity,
         round=standing.round,
-        round_under_way=made_or_none(RoundUnderWay.from_domain, standing.round_under_way),
         answerer_attached=standing.answerer_attached,
         agent=AgentStatus.from_domain(standing.agent),
         work=made_or_none(AgentWork.from_domain, work),
@@ -130,7 +128,7 @@ async def held_conversation(review: ReviewDep) -> ConversationResponse:
     one saw. Every part comes under the id a page that heard it holds it by,
     so a page with a draft draws each part once. Read-only, like the threads.
     """
-    return ConversationResponse(said=[SaidInPanel.from_domain(said) for said in review.conversation_held()])
+    return ConversationResponse(said=[held_from_domain(held) for held in review.conversation_held()])
 
 
 @router.get("/story")
@@ -480,19 +478,26 @@ async def submit_review(request: SubmitRequest, review: ReviewDep) -> SubmitResp
     )
 
 
-@router.post("/diff/retake", responses=refusals(NoRepositoryError, takes=Takes.NOTHING))
+@router.post("/retake", responses=refusals(NoRepositoryError, takes=Takes.NOTHING))
 async def retake_diff(review: ReviewDep) -> RetakeResponse:
-    """Take the diff again at the reader's word, as the agent does after a round's work.
+    """Take the diff again, after the work a round asked for: the agent asks, and so does the page.
 
     The pages on screen are told to reload it rather than being handed the
     files: a page has its own view of the diff — which files are folded,
     whether whitespace counts — and asking it to fetch keeps that one path.
     They are also told which files moved: a file the reader had ticked off
     keeps its tick through a retake, so without this they walk past code the
-    agent rewrote under them. A round the agent took stays with it: the
-    reader looking at its work half done has not seen it through.
+    agent rewrote under them. The agent is told which of its checks the
+    change left out of date, to run again.
     """
-    return retaken_answer(await review.retake())
+    taken = await review.retake()
+    retaken = taken.retaken
+    return RetakeResponse(
+        file_count=retaken.file_count,
+        round=retaken.round,
+        changes=made_or_none(changes_since_round, retaken.changes),
+        checks_out_of_date=taken.checks_out_of_date,
+    )
 
 
 @router.post("/end", status_code=HTTPStatus.NO_CONTENT)

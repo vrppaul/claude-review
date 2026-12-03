@@ -15,14 +15,17 @@
 		messageId?: string | undefined;
 		/** What takes the keyboard once the message is taken back and this turn goes: the conversation it stood in. */
 		whatRemains?: (() => HTMLElement | null) | undefined;
-		/** What is said of the work while the agent reports none, where the review knows what it is at: a round. */
-		untold?: string | undefined;
+		/** What it says while what it waits on is in the agent's queue: work reported then is of something before. */
+		whileQueued?: string | undefined;
+		/** What it says of the work once taken, until the agent reports any: where the review knows what it is at. */
+		untilReported?: string | undefined;
 	}
 
-	let { since, messageId, whatRemains, untold }: Props = $props();
+	let { since, messageId, whatRemains, whileQueued, untilReported }: Props = $props();
 	const review = useReview();
 
-	const work = $derived(review.answerer.work);
+	const work = $derived(whileQueued === undefined ? review.answerer.work : null);
+	const saidInstead = $derived(whileQueued ?? untilReported);
 	// Only a message the reader sent can be taken back; the agent decides what to do about it
 	const takeBack = $derived(messageId === undefined ? undefined : () => takeBackAndStay(messageId));
 
@@ -42,8 +45,8 @@
 >
 	{#if work?.text}
 		<p data-testid="panel-progress" class="cr-progress text-sm">{work.text}</p>
-	{:else if !work && untold}
-		<p class="text-sm">{untold}</p>
+	{:else if !work && saidInstead}
+		<p class="cr-muted text-sm">{saidInstead}</p>
 	{/if}
 	{#if work && work.steps.length > 0}
 		<!-- Branches of the same work, drawn hanging off it: known by where they

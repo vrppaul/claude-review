@@ -12,7 +12,9 @@ from claude_review.domain.models import (
 from claude_review.services.exit_report import UNREAD_HEADING, exit_report
 from tests.helpers import REVIEWED_FILE, line_anchor, thread
 
-LAST_ROUND = RoundSubmission(number=2, markdown="## Code Review Comments — round 2\n\nRename it.", comment_count=1)
+LAST_ROUND = RoundSubmission(
+    number=2, message_id="round-2", markdown="## Code Review Comments — round 2\n\nRename it.", comment_count=1
+)
 A_MESSAGE = PanelMessage(
     message_id="panel-3",
     body="Also check the docs.",

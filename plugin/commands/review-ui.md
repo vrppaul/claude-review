@@ -168,14 +168,15 @@ somebody who is waiting.
      issue like it (`gh issue list --repo vrppaul/claude-review --search
      ...`), answer with the title and body you will file and any issue you
      found, and run `gh issue create` only once they say so.
-   - `{"type":"round","round":{"number":1,"markdown":"..."}}` — the
-     user has sent a round. Say so first, with `progress` (step 8): they
-     wait on it. The markdown is the review itself; address it as
-     you would a finished one, then take the diff again (step 9) and keep
-     waiting. Until you do, the panel says you are working through the
-     round; in a review of files or a conversation, which has no diff to
-     take again, `progress --done` once you are through is what ends it.
-     An `Image: /path` line under a comment or a turn is a
+   - `{"type":"round","round":{"number":1,"message_id":"round-…","markdown":"..."}}`
+     — the user has sent a round. It stands in the panel as their turn,
+     known by `message_id` as a message is: say so first, with `progress
+     --message <message_id>` (step 8), for they wait on it. The markdown is
+     the review itself; address it as you would a finished one, take the
+     diff again (step 9), then answer the round with `say --message
+     <message_id>` (step 7), saying what changed. That answer lands under
+     the round and ends it: until then the panel says you are working
+     through it. An `Image: /path` line under a comment or a turn is a
      screenshot pasted there: open it before answering what it came with.
    - `{"type":"cancel","cancel":{"message_id":"panel-1"}}` — the user has
      taken back something they asked: a panel message, named by its
@@ -283,8 +284,9 @@ somebody who is waiting.
    work finishes. A spinner left running is the hang the third rule is about,
    with your name on it.
 
-   `--message` is optional here too: work you started for a round, or on
-   your own, is worth showing under the same line. Send one whenever what
+   `--message` names a round by its `message_id` as it names a message, and
+   is optional too: work you started on your own is worth showing under the
+   same line. Send one whenever what
    you are doing changes — this is the third rule, and it is the only thing
    that makes a long silence readable as work.
 
@@ -308,7 +310,7 @@ somebody who is waiting.
    `--done` first, or the new diff lands under a spinner still saying what you
    were doing to the old one. `retake` is for a diff review: files and a
    conversation have no diff to take again, so there tell them what changed
-   with `say` instead, and `--done` alone says the round is worked through.
+   with the round's answer alone.
    The open review reloads the diff and moves its threads onto it: one whose
    lines survived follows them, one whose lines are gone is marked outdated
    and keeps a copy of what it was written against. What comes back names the

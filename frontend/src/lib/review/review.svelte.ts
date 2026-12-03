@@ -50,9 +50,9 @@ import type {
 	ChangesSince,
 	DiffResponse,
 	FollowOutcome,
+	HeldInPanel,
 	ReviewMode,
 	ReviewResponse,
-	SaidInPanel,
 	SendLimits,
 	SessionHello,
 	StoryHeld,
@@ -74,8 +74,8 @@ export interface Opening {
 	draftSetAside: boolean;
 	/** What the review holds of its threads, and what the agent has of each: taken in only with no draft to open from. */
 	held: ThreadsResponse;
-	/** What the review holds as said in the panel: drawn whatever the draft holds, which adds what it does not. */
-	said: SaidInPanel[];
+	/** What the review holds in the panel: drawn whatever the draft holds, which adds what it does not. */
+	said: HeldInPanel[];
 	/** The story the review holds, if the agent told one. */
 	story: StoryHeld | null;
 }
@@ -177,7 +177,7 @@ export class Review {
 		// What the review picks up: the draft it opened from, or nothing yet
 		const kept = draft ?? emptyDraft(facts.round);
 		// A server restarted mid-review that lost what it kept comes back at round one: the draft knows better
-		this.rounds = new Rounds(facts.round, facts.round_under_way);
+		this.rounds = new Rounds(facts.round);
 		this.rounds.reach(kept.round);
 		this.telling = new Telling({ instance: facts.instance, sequence: facts.sequence }, kept.told);
 		this.answerer = new Answerer(facts.answerer_attached, facts.agent, facts.work);
@@ -267,7 +267,7 @@ export class Review {
 	 * what it pushed, the facts the pushes kept up to date are read again.
 	 */
 	learn(facts: ReviewResponse): void {
-		this.rounds.learn(facts.round, facts.round_under_way);
+		this.rounds.reach(facts.round);
 		this.noteAnswerer(facts.answerer_attached);
 		this.answerer.report(facts.agent);
 		this.answerer.showWork(facts.work);

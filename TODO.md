@@ -127,6 +127,16 @@ tests. Remove items when done — don't check them off.
 - [ ] `refactor(api)`: what the agent has of each thread, as the API says
       it, is made twice — `{thread_id: ThreadAsHanded.from_domain(has)}` in
       `presentation/event_pushes.py` and in `routers/page.py` (`held_threads`).
+- [ ] `fix(ui)`: at a 760 px window the page is laid out 784 px wide and
+      the window cuts the right column's rail in half:
+      `--breakpoint-cr-side-column-beside` (46rem, `tokens.css`) leaves out
+      the rail's 48 px. Measured in a look.
+- [ ] `fix(agent)`: an agent catching up is told no round in the panel
+      (`Review._as_an_agent_reads`), so a round another agent took and
+      never answered stays "worked through" with nobody to answer it.
+- [ ] `refactor(ui)`: the panel's turn on the page tells a round from words
+      by an optional `round` (`PanelTurn`), while the wire tags each kind:
+      tagging the turn too bumps the draft's shape (`draft-shapes.ts`).
 - [ ] `fix(ui)`: the round's pane says "round N" on a thread the agent
       raised (`FinishReview.svelte`), which its bar never says
       (`ThreadBar.svelte`: it went out with nobody's round).
@@ -135,10 +145,6 @@ tests. Remove items when done — don't check them off.
       agent has is matched to the page's turns by id (`turnsTheAgentHas`), so
       one page may take another's turn for its own. Read in the code, not
       reproduced.
-- [ ] `fix(ui)`: at a 760 px window the page is laid out 784 px wide and
-      the window cuts the right column's rail in half:
-      `--breakpoint-cr-side-column-beside` (46rem, `tokens.css`) leaves out
-      the rail's 48 px. Measured in a look.
 - [ ] `fix(ui)`: "Not now" on the tour's offer leaves the keyboard on Help
       (`open-help`), one stop before the control the reader pressed. Seen by
       the review of chunk 7 part 1; why, not traced.

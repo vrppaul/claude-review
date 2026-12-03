@@ -13,7 +13,7 @@
 import { threadsIn } from '$lib/anchors/mentions';
 import { cancelMessage, sendMessage } from '$lib/api/review-api';
 import { PanelComposer } from '$lib/review/panel-composer.svelte';
-import type { Composer, Thread, PanelTurn, SaidInPanel } from '$lib/types';
+import type { Composer, HeldInPanel, PanelTurn, RoundInPanel, SaidInPanel, Thread } from '$lib/types';
 import { EVENT_ID_PREFIX, IdSequence, MESSAGE_ID_PREFIX } from '$lib/utils/ids';
 import { threadOnTheWire } from '$lib/api/thread-wire';
 import { messageOf } from '$lib/utils/errors';
@@ -36,8 +36,8 @@ function agentTurn(words: SaidInPanel, threads: Thread[]): PanelTurn {
 	};
 }
 
-/** Something the review holds as said, as the turn the page draws: the agent's words, or a message or round. */
-function turnOfHeld(said: SaidInPanel, threads: Thread[]): PanelTurn {
+/** Words the review holds as said, as the turn the page draws: the agent's, or a message of the reader's. */
+function turnOfSaid(said: SaidInPanel, threads: Thread[]): PanelTurn {
 	if (said.author === AGENT) return agentTurn(said, threads);
 	return {
 		id: said.said_id,
@@ -47,8 +47,31 @@ function turnOfHeld(said: SaidInPanel, threads: Thread[]): PanelTurn {
 		threads: said.threads,
 		images: said.images,
 		...(said.taken_back_at === null ? {} : { takenBackAt: said.taken_back_at }),
-		...(said.round === null ? {} : { round: said.round })
+		...(said.taken_at === null ? {} : { takenAt: said.taken_at })
 	};
+}
+
+/** A round the reader sent, as their turn: its summary its words. */
+function turnOfRound(sent: RoundInPanel): PanelTurn {
+	return {
+		id: sent.said_id,
+		author: READER,
+		body: sent.summary,
+		at: sent.at,
+		threads: sent.threads,
+		round: sent.number,
+		...(sent.taken_at === null ? {} : { takenAt: sent.taken_at })
+	};
+}
+
+/** Whatever the review holds in the panel, as the turn the page draws. */
+function turnOfHeld(held: HeldInPanel, threads: Thread[]): PanelTurn {
+	switch (held.kind) {
+		case 'said':
+			return turnOfSaid(held, threads);
+		case 'round':
+			return turnOfRound(held);
+	}
 }
 
 /**
@@ -64,14 +87,13 @@ function openingTurns(held: PanelTurn[], kept: PanelTurn[]): PanelTurn[] {
 }
 
 /**
- * The message the agent is still working on.
+ * The reader's turn the agent has still to answer: a message, or a round.
  *
  * Only the last one: an older question answered out of order is the agent's
- * business, and two "working" lines in a conversation read as a fault. A
- * round is no message: the review says how far the agent is with it.
+ * business, and two "working" lines in a conversation read as a fault.
  */
 function workingOn(turns: PanelTurn[]): PanelTurn | undefined {
-	const last = turns.findLast((turn) => turn.author === READER && turn.round === undefined);
+	const last = turns.findLast((turn) => turn.author === READER);
 	if (!last || last.takenBackAt !== undefined) return undefined;
 	return turns.some((turn) => turn.answers === last.id) ? undefined : last;
 }
@@ -96,7 +118,7 @@ export class Conversation {
 	 * @param composer the message being written there
 	 * @param threads the review's threads as they stand
 	 */
-	constructor(kept: PanelTurn[], held: SaidInPanel[], composer: Composer, threads: () => Thread[]) {
+	constructor(kept: PanelTurn[], held: HeldInPanel[], composer: Composer, threads: () => Thread[]) {
 		this.composer = new PanelComposer(composer);
 		this.#threads = threads;
 		const threadsHeld = threads();
@@ -117,7 +139,7 @@ export class Conversation {
 		return this.#turns;
 	}
 
-	/** The message the agent is still working on, if any. */
+	/** The reader's turn the agent has still to answer, a message or a round, if any. */
 	get working(): PanelTurn | undefined {
 		return this.#working;
 	}
@@ -194,15 +216,19 @@ export class Conversation {
 	}
 
 	/**
-	 * Take what the review says was said in the panel — the agent's words,
-	 * under what they answer, or a round the reader sent — and say whether it
-	 * was new. What the page read from the review as it opened is in the panel
-	 * already, and its push says it again.
+	 * Take something in the panel as the review now holds it — words said, a
+	 * round sent, either taken by the agent or taken back — and say whether it
+	 * was new. One the panel holds already, read as the page opened or said
+	 * here, takes the review's place in place of its own.
 	 */
-	receive(said: SaidInPanel): boolean {
-		if (this.#turns.some((turn) => turn.id === said.said_id)) return false;
-		this.#say(turnOfHeld(said, this.#threads()));
-		return true;
+	receive(held: HeldInPanel): boolean {
+		const turn = turnOfHeld(held, this.#threads());
+		if (!this.#turns.some((said) => said.id === turn.id)) {
+			this.#say(turn);
+			return true;
+		}
+		this.#turns = this.#turns.map((said) => (said.id === turn.id ? turn : said));
+		return false;
 	}
 
 	/**

@@ -11,9 +11,8 @@ by the part that answers for it.
 `ReviewLifetime` of when the review ends and why, `BrowserPresence` of
 whether it is on the reader's screen, `Answerer` of the agent answering it,
 `AgentInbox` of what the reader handed over for the agent, `RoundTracker`
-of which round is being written and how far the agent is with the one sent
-last, `Conversation` of what was said in the panel, `ReaderThreads` of the
-threads the page holds, `ReviewStory` of the
+of which round is being written, `Conversation` of what was said in the
+panel, `ReaderThreads` of the threads the page holds, `ReviewStory` of the
 story told of its change and of the reader's asking for one,
 `ReviewChecks` of the checks the agent ran, `ReviewFindings` of what its
 detectors found on the lines a take added, the `ReviewRecord` of what it
@@ -30,6 +29,7 @@ is sent.
 import asyncio
 from collections.abc import Awaitable
 from contextlib import AbstractContextManager
+from typing import assert_never
 
 import structlog
 from pydantic import BaseModel
@@ -47,6 +47,7 @@ from claude_review.domain.models import (
     CommentSeverity,
     FilePath,
     FileWindow,
+    HeldInPanel,
     LineAnchor,
     LineSide,
     NamedFile,
@@ -55,6 +56,7 @@ from claude_review.domain.models import (
     PanelEntry,
     PanelMessage,
     ProgressStep,
+    RoundInPanel,
     RoundSubmission,
     SaidInPanel,
     StoryCancelled,
@@ -70,7 +72,8 @@ from claude_review.domain.models import (
 from claude_review.domain.page_events import (
     DiffRetaken,
     FileShown,
-    SaidInThePanel,
+    PanelEntryChanged,
+    RoundBegan,
     StoryAskingChanged,
     StoryTold,
     ThreadAnswered,
@@ -138,7 +141,7 @@ class Review:
             reload_grace=RELOAD_GRACE_SECONDS, first_page_deadline=FIRST_PAGE_DEADLINE_SECONDS
         )
         self._lifetime = ReviewLifetime(page)
-        self._rounds = RoundTracker(page, clock)
+        self._rounds = RoundTracker()
         self._answerer = Answerer(page, clock, lease_seconds=ANSWERER_LEASE_SECONDS)
         self._conversation = Conversation(clock)
         self._threads = ReaderThreads()
@@ -166,7 +169,6 @@ class Review:
             identity=self._identity,
             opened_against=self._opened_against,
             round=self._rounds.current,
-            round_under_way=self._rounds.under_way,
             answerer_attached=self._answerer.attached,
             agent=self._answerer.status,
             takes_a_story=self._story.takes_a_story,
@@ -180,13 +182,12 @@ class Review:
             standing=self.standing(),
             file_count=len(self._source.content.files),
             threads=self._threads.held,
-            # A round reached the agent as a round, and its threads are among those above: never words to answer
-            panel=[self._as_an_agent_reads(said) for said in self._conversation.said if said.round is None],
+            panel=[entry for held in self._conversation.held if (entry := self._as_an_agent_reads(held)) is not None],
         )
 
-    def conversation_held(self) -> list[SaidInPanel]:
-        """What was said in the panel, oldest first: what a page opening draws, whatever its draft holds."""
-        return self._conversation.said
+    def conversation_held(self) -> list[HeldInPanel]:
+        """What the panel holds, oldest first: what a page opening draws, whatever its draft holds."""
+        return self._conversation.held
 
     def answers_to(self, identity: str) -> bool:
         """Whether a page naming this identity reads this review, rather than one that ran on its port before."""
@@ -227,9 +228,6 @@ class Review:
         """
         named = self._named(files)
         self._answerer.report_work(message_id=message_id, text=text, files=named, steps=steps)
-        # The work line put out says the agent is done with the round it took, where there is no diff to retake
-        if self._answerer.work is None:
-            self._rounds.worked_through()
 
     def report_status(self, *, model: str | None, context: str | None) -> None:
         """Take what the agent says about itself."""
@@ -345,8 +343,9 @@ class Review:
             if isinstance(taken, StoryRequested):
                 self._tell_asking(self._story.asking)
                 log.info("story_request_taken")
-            elif isinstance(taken, RoundSubmission):
-                self._rounds.taken(taken)
+            elif isinstance(taken, PanelMessage | RoundSubmission):
+                # The reader's turn the panel holds, now with the agent: the same id for a message and a round
+                self._tell_held(self._conversation.taken(taken.message_id))
             return taken
 
     def ask(self, question_id: str, thread: ThreadDraft) -> None:
@@ -391,8 +390,10 @@ class Review:
                 images=handed,
             )
         )
-        self._conversation.reader_said(
-            message_id=message_id, body=body, images=image_ids, threads=[thread.thread_id for thread in threads]
+        self._tell_held(
+            self._conversation.reader_said(
+                message_id=message_id, body=body, images=image_ids, threads=[thread.thread_id for thread in threads]
+            )
         )
         log.info("panel_message", message_id=message_id, threads=len(threads), images=len(handed))
 
@@ -402,18 +403,17 @@ class Review:
         Raises:
             MessageAnsweredError: if the agent has answered it; nothing is handed to the agent then.
         """
-        self._conversation.taken_back(message_id)
+        self._tell_held(self._conversation.taken_back(message_id))
         self._inbox.hand_in(PanelCancel(message_id=message_id))
         self._answerer.end_work_for(message_id)
         log.info("panel_cancelled", message_id=message_id)
 
     def agent_says(self, *, message_id: str | None, body: str, files: list[FilePath]) -> None:
-        """Tell the pages what the agent says in the panel: an answer to a message, or the agent speaking first.
+        """Tell the pages what the agent says in the panel: an answer to a message or a round, or the agent first.
 
         The files are any the agent names, as the work it reports names them.
         """
-        said = self._conversation.agent_said(message_id=message_id, body=body, files=self._named(files))
-        self._page.tell(SaidInThePanel(said=said))
+        self._tell_held(self._conversation.agent_said(message_id=message_id, body=body, files=self._named(files)))
         self._answerer.end_work_for(message_id)
         log.info("panel_answer", message_id=message_id, unprompted=message_id is None)
 
@@ -503,18 +503,21 @@ class Review:
             round_number=number,
             anchors=self._anchors_of_the_diff,
         )
-        submission = RoundSubmission(number=number, markdown=result.markdown, comment_count=result.comment_count)
+        # The reader's turn in the panel, whose id the agent's answer names, as an answer names a message
+        sent = self._conversation.round_sent(
+            number=number, summary=(body or "").strip(), threads=[thread.thread_id for thread in threads]
+        )
+        self._tell_held(sent)
+        submission = RoundSubmission(
+            number=number, message_id=sent.said_id, markdown=result.markdown, comment_count=result.comment_count
+        )
+        self._rounds.sent(submission)
         self._inbox.hand_in(submission)
 
         if ends:
-            self._rounds.ended_with(submission)
             self._lifetime.end(EndReason.FINISHED)
         else:
-            said = self._conversation.round_sent(
-                number=number, summary=(body or "").strip(), threads=[thread.thread_id for thread in threads]
-            )
-            self._page.tell(SaidInThePanel(said=said))
-            self._rounds.sent(submission)
+            self._page.tell(RoundBegan(number=self._rounds.begin_next()))
 
         log.info("review_submitted", comment_count=result.comment_count, round=number, ended=ends)
         await self._keep()
@@ -578,18 +581,8 @@ class Review:
         """The story the review holds, on the take of its change on screen: None while nobody has told one."""
         return self._story.held
 
-    async def retake_after_work(self) -> TakenAgain:
-        """Take the diff again at the agent's word, done with the work of the round it took, and tell the pages so.
-
-        Raises:
-            NoRepositoryError: if the review's content did not come from a repository.
-        """
-        taken = await self.retake()
-        self._rounds.worked_through()
-        return taken
-
     async def retake(self) -> TakenAgain:
-        """Take the diff again, the reader or the agent asking, follow the story told onto it, and tell the pages.
+        """Take the diff again, after the work a round asked for, follow the story told onto it, and tell the pages.
 
         The source takes one retake at a time and reads the round from the
         review's rounds once its turn comes, so a round sent while git works
@@ -645,6 +638,11 @@ class Review:
         if asking is not None:
             self._page.tell(StoryAskingChanged(asking=asking))
             log.info("story_asking_changed", taken=asking.taken_at is not None, stopped=asking.stopped)
+
+    def _tell_held(self, held: HeldInPanel | None) -> None:
+        """Tell the pages something in the panel as it is now held, where anything there changed."""
+        if held is not None:
+            self._page.tell(PanelEntryChanged(entry=held))
 
     def _story_stopped(self, stopped: StoryAsking | None) -> None:
         """Tell the pages a story awaited was stopped, and the agent too where it had taken the request already.
@@ -720,16 +718,25 @@ class Review:
             self._page.tell(ThreadsHandedOver(handed=handed))
         return [self._handover.thread(thread) for thread in threads]
 
-    def _as_an_agent_reads(self, said: SaidInPanel) -> PanelEntry:
-        """Something said in the panel, its screenshots as the files the agent was handed them as when it was sent."""
-        kept = [self._images.find(image_id) for image_id in said.images]
-        return PanelEntry(
-            message_id=said.message_id,
-            author=said.author,
-            body=said.body,
-            at=said.at,
-            images=[stored.path for stored in kept if stored is not None],
-        )
+    def _as_an_agent_reads(self, held: HeldInPanel) -> PanelEntry | None:
+        """Words said in the panel, their screenshots as the files the agent was handed them as; a round, nothing.
+
+        A round reached the agent as a round, and its threads are in the catch-up's own list.
+        """
+        match held:
+            case SaidInPanel():
+                kept = [self._images.find(image_id) for image_id in held.images]
+                return PanelEntry(
+                    message_id=held.message_id,
+                    author=held.author,
+                    body=held.body,
+                    at=held.at,
+                    images=[stored.path for stored in kept if stored is not None],
+                )
+            case RoundInPanel():
+                return None
+            case _:
+                assert_never(held)
 
     def _named(self, paths: list[FilePath]) -> list[NamedFile]:
         """The files the agent names, each saying whether the review's base holds it."""

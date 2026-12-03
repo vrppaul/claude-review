@@ -252,13 +252,14 @@ export type ThreadsResponse = Schemas['ThreadsResponse'];
  */
 export type ThreadAsHanded = Schemas['ThreadAsHanded'];
 /**
- * Something said in the panel, as the review holds it: the reader's message
- * or round, or the agent's words, under the id every page knows it by — what
- * a page opening draws, whatever its draft holds, and what a push tells.
+ * What the panel holds, as the review holds it: words, the reader's message
+ * or the agent's, or a round the reader sent, under the id every page knows
+ * it by — what a page opening draws, whatever its draft holds, and what a
+ * push tells whenever it changes.
  */
+export type HeldInPanel = Schemas['SaidInPanel'] | Schemas['RoundInPanel'];
 export type SaidInPanel = Schemas['SaidInPanel'];
-/** The round sent last, until the agent has worked it through: when it was sent, and when an agent took it. */
-export type RoundUnderWay = Schemas['RoundUnderWay'];
+export type RoundInPanel = Schemas['RoundInPanel'];
 /** What was said in the panel, oldest first. */
 export type ConversationResponse = Schemas['ConversationResponse'];
 export type SubmitRequest = Schemas['SubmitRequest'];
@@ -387,8 +388,10 @@ export interface PanelTurn {
 	at: number;
 	/** Threads this message pointed at, or that went with a round, by id. */
 	threads?: string[];
-	/** The round the reader sent, where the turn is one rather than a message. */
+	/** The round the reader sent, where the turn is one rather than words. */
 	round?: number;
+	/** When an agent took the reader's message or round from its inbox. */
+	takenAt?: number;
 	/** Files worth opening at what was said. */
 	files?: NamedFile[];
 	/** Images the reader attached, by the id the server kept them under. */

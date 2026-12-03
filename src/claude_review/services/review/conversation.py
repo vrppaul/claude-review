@@ -8,10 +8,18 @@ already discussed.
 """
 
 import uuid
+from typing import assert_never
 
 from claude_review.domain.exceptions import MessageAnsweredError
 from claude_review.domain.interfaces import Clock
-from claude_review.domain.models import NamedFile, SaidInPanel, TurnAuthor
+from claude_review.domain.models import (
+    EpochMillis,
+    HeldInPanel,
+    NamedFile,
+    RoundInPanel,
+    SaidInPanel,
+    TurnAuthor,
+)
 
 # What the ids the review gives the agent's words, and a round sent, begin
 # with. Unique rather than counted: a page's draft outlives the review it was
@@ -26,66 +34,68 @@ class Conversation:
 
     def __init__(self, clock: Clock) -> None:
         self._clock = clock
-        self._said: list[SaidInPanel] = []
+        self._held: list[HeldInPanel] = []
 
     @property
-    def said(self) -> list[SaidInPanel]:
-        """Everything said so far, oldest first; a copy, so nothing outside changes what was said."""
-        return list(self._said)
+    def held(self) -> list[HeldInPanel]:
+        """Everything the panel holds so far, oldest first; a copy, so nothing outside changes what was said."""
+        return list(self._held)
 
-    def reader_said(self, *, message_id: str, body: str, images: list[str], threads: list[str]) -> None:
+    def reader_said(self, *, message_id: str, body: str, images: list[str], threads: list[str]) -> SaidInPanel:
         """Keep a message the reader sent, known by the id its page gave it."""
-        self._keep(
-            SaidInPanel(
-                said_id=message_id,
-                message_id=message_id,
-                author=TurnAuthor.READER,
-                body=body,
-                at=self._clock.now(),
-                images=images,
-                threads=threads,
-                files=[],
-                taken_back_at=None,
-                round=None,
-            )
+        said = SaidInPanel(
+            said_id=message_id,
+            message_id=message_id,
+            author=TurnAuthor.READER,
+            body=body,
+            at=self._clock.now(),
+            images=images,
+            threads=threads,
+            files=[],
+            taken_back_at=None,
+            taken_at=None,
         )
+        self._held.append(said)
+        return said
 
     def agent_said(self, *, message_id: str | None, body: str, files: list[NamedFile]) -> SaidInPanel:
         """Keep what the agent said, under an id of the review's, as every page is to know it."""
-        return self._keep(
-            SaidInPanel(
-                said_id=f"{AGENT_WORDS_PREFIX}{uuid.uuid4().hex}",
-                message_id=message_id,
-                author=TurnAuthor.AUTHOR,
-                body=body,
-                at=self._clock.now(),
-                images=[],
-                threads=[],
-                files=files,
-                taken_back_at=None,
-                round=None,
-            )
+        said = SaidInPanel(
+            said_id=f"{AGENT_WORDS_PREFIX}{uuid.uuid4().hex}",
+            message_id=message_id,
+            author=TurnAuthor.AUTHOR,
+            body=body,
+            at=self._clock.now(),
+            images=[],
+            threads=[],
+            files=files,
+            taken_back_at=None,
+            taken_at=None,
         )
+        self._held.append(said)
+        return said
 
-    def round_sent(self, *, number: int, summary: str, threads: list[str]) -> SaidInPanel:
+    def round_sent(self, *, number: int, summary: str, threads: list[str]) -> RoundInPanel:
         """Keep a round the reader sent as their turn, between what was said before and after it."""
-        return self._keep(
-            SaidInPanel(
-                said_id=f"{ROUND_SENT_PREFIX}{uuid.uuid4().hex}",
-                message_id=None,
-                author=TurnAuthor.READER,
-                body=summary,
-                at=self._clock.now(),
-                images=[],
-                threads=threads,
-                files=[],
-                taken_back_at=None,
-                round=number,
-            )
+        sent = RoundInPanel(
+            said_id=f"{ROUND_SENT_PREFIX}{uuid.uuid4().hex}",
+            number=number,
+            summary=summary,
+            at=self._clock.now(),
+            threads=threads,
+            taken_at=None,
         )
+        self._held.append(sent)
+        return sent
 
-    def taken_back(self, message_id: str) -> None:
-        """Mark a message the reader took back, and when.
+    def taken(self, said_id: str) -> HeldInPanel | None:
+        """Mark the message or round an agent took from its inbox, and when; say it as now held."""
+        now = self._clock.now()
+        self._held = [held.taken(now) if held.said_id == said_id else held for held in self._held]
+        return self._found(said_id)
+
+    def taken_back(self, message_id: str) -> HeldInPanel | None:
+        """Mark a message the reader took back, and when; say it as now held.
 
         A question taken back in a thread names none here, and marks nothing.
 
@@ -93,13 +103,34 @@ class Conversation:
             MessageAnsweredError: if the agent has answered it: a take-back crossing the answer on its way would
                 strike out what was answered.
         """
-        if any(said.author == TurnAuthor.AUTHOR and said.message_id == message_id for said in self._said):
+        if any(_answers(held, message_id) for held in self._held):
             msg = "the agent has answered it already"
             raise MessageAnsweredError(msg)
         now = self._clock.now()
-        self._said = [said.withdrawn(now) if said.said_id == message_id else said for said in self._said]
+        self._held = [_withdrawn(held, message_id, now) for held in self._held]
+        return self._found(message_id)
 
-    def _keep(self, said: SaidInPanel) -> SaidInPanel:
-        """Keep something said, after everything said before it, and hand it back to be told."""
-        self._said.append(said)
-        return said
+    def _found(self, said_id: str) -> HeldInPanel | None:
+        return next((held for held in self._held if held.said_id == said_id), None)
+
+
+def _answers(held: HeldInPanel, said_id: str) -> bool:
+    """Whether what the panel holds is the agent's answer to what is known by this id."""
+    match held:
+        case SaidInPanel():
+            return held.author == TurnAuthor.AUTHOR and held.message_id == said_id
+        case RoundInPanel():
+            return False
+        case _:
+            assert_never(held)
+
+
+def _withdrawn(held: HeldInPanel, message_id: str, at: EpochMillis) -> HeldInPanel:
+    """What the panel holds, the reader's message of this id marked as taken back; a round is never taken back."""
+    match held:
+        case SaidInPanel() if held.said_id == message_id:
+            return held.withdrawn(at)
+        case SaidInPanel() | RoundInPanel():
+            return held
+        case _:
+            assert_never(held)

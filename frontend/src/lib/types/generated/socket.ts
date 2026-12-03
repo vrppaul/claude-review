@@ -94,10 +94,10 @@ export interface components {
         ChapterText: "why" | "doubt";
         /**
          * ChatPush
-         * @description Something said in the panel: the agent's words, or a round the reader sent.
+         * @description Something in the panel as the review now holds it: said or sent, taken by an agent, or taken back.
          *
-         *     Said as GET /api/conversation says it, under the same id: a page that read
-         *     it there as it opened takes it in once.
+         *     As GET /api/conversation says it, under the same id: a page takes in an
+         *     entry it holds already in place of its own.
          */
         ChatPush: {
             /**
@@ -105,7 +105,7 @@ export interface components {
              * @enum {string}
              */
             type: "chat";
-            said: components["schemas"]["SaidInPanel"];
+            entry: components["schemas"]["HeldInPanel"];
         };
         /**
          * Check
@@ -282,6 +282,7 @@ export interface components {
                 [key: string]: components["schemas"]["ThreadAsHanded"];
             };
         };
+        HeldInPanel: components["schemas"]["SaidInPanel"] | components["schemas"]["RoundInPanel"];
         /**
          * ItemBlock
          * @description One thing a list of the overview holds, by where it stands in the list, counted from 0.
@@ -470,8 +471,31 @@ export interface components {
             after: number;
         };
         /**
+         * RoundInPanel
+         * @description A round the reader sent, as a page draws it: their turn, which the agent answers as it answers a message.
+         */
+        RoundInPanel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "round";
+            /** Said Id */
+            said_id: string;
+            /** Number */
+            number: number;
+            /** Summary */
+            summary: string;
+            /** At */
+            at: number;
+            /** Threads */
+            threads: string[];
+            /** Taken At */
+            taken_at: number | null;
+        };
+        /**
          * RoundPush
-         * @description How the rounds now stand, whole: one was sent and the next begun, or an agent took it or worked it through.
+         * @description The round now being written, after one was sent and the review stayed open.
          */
         RoundPush: {
             /**
@@ -481,19 +505,6 @@ export interface components {
             type: "round";
             /** Number */
             number: number;
-            under_way: components["schemas"]["RoundUnderWay"] | null;
-        };
-        /**
-         * RoundUnderWay
-         * @description The round sent last, until the agent has worked it through: when it was sent, and taken.
-         */
-        RoundUnderWay: {
-            /** Number */
-            number: number;
-            /** Sent At */
-            sent_at: number;
-            /** Taken At */
-            taken_at: number | null;
         };
         /**
          * SaidAsHanded
@@ -508,9 +519,14 @@ export interface components {
         };
         /**
          * SaidInPanel
-         * @description One thing said in the panel, as a page draws it: the reader's message or round, or the agent's words.
+         * @description Words said in the panel, as a page draws them: the reader's message, or the agent's words.
          */
         SaidInPanel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "said";
             /** Said Id */
             said_id: string;
             /** Message Id */
@@ -528,8 +544,8 @@ export interface components {
             files: components["schemas"]["NamedFile"][];
             /** Taken Back At */
             taken_back_at: number | null;
-            /** Round */
-            round: number | null;
+            /** Taken At */
+            taken_at: number | null;
         };
         ServerPush: components["schemas"]["ReplyPush"] | components["schemas"]["HandedPush"] | components["schemas"]["AnswererPush"] | components["schemas"]["ChatPush"] | components["schemas"]["ProgressPush"] | components["schemas"]["ShowPush"] | components["schemas"]["StatusPush"] | components["schemas"]["PointPush"] | components["schemas"]["ChangedPush"] | components["schemas"]["RoundPush"] | components["schemas"]["DiffPush"] | components["schemas"]["StoryPush"] | components["schemas"]["StoryAskingPush"] | components["schemas"]["ChecksPush"] | components["schemas"]["FindingsPush"] | components["schemas"]["EndedPush"];
         /**

@@ -10,8 +10,9 @@
 /** Said in place of how long it has been worked on, or waited for, once the agent has stopped listening. */
 export const AGENT_STOPPED_LISTENING = 'The agent stopped listening before it answered';
 
-/** Said of a round sent while it waits in the agent's queue, behind whatever the agent is on. */
-export const IN_THE_AGENTS_QUEUE = "In the agent's queue: it takes the round once it finishes what it is on";
+/** Said of a message, and of a round, while it waits in the agent's queue, behind whatever the agent is on. */
+export const MESSAGE_IN_THE_QUEUE = "In the agent's queue: it takes the message once it finishes what it is on";
+export const ROUND_IN_THE_QUEUE = "In the agent's queue: it takes the round once it finishes what it is on";
 
 /** Said of a round the agent took, while it says nothing of what it is doing. */
 export function workingThrough(round: number): string {

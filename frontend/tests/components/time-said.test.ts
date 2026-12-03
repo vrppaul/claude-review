@@ -29,13 +29,14 @@ afterEach(() => {
 /** What was said in the panel: the reader's message two minutes before `now`, the answer forty seconds before. */
 function saidInThePanel(now: number): SaidInPanel[] {
 	const asked = {
+		kind: 'said' as const,
 		said_id: 'panel-1',
 		message_id: 'panel-1',
 		images: [],
 		threads: [],
 		files: [],
 		taken_back_at: null,
-		round: null
+		taken_at: null
 	};
 	return [
 		{ ...asked, author: 'reader', body: 'Run the tests.', at: now - TWO_MINUTES },

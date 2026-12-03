@@ -20,7 +20,7 @@ import {
 } from '$lib/review/panel-notes';
 import type { Review } from '$lib/review/review.svelte';
 import type { HeardPush } from '$lib/review/telling.svelte';
-import type { DiffPush, PointPush, ServerPush, TellingPosition } from '$lib/types';
+import type { DiffPush, HeldInPanel, PointPush, ServerPush, TellingPosition } from '$lib/types';
 import { AGENT } from '$lib/utils/speakers';
 
 /** A push that says something of the review's facts, which the draft does not keep. */
@@ -46,9 +46,9 @@ function handlePush(review: Review, push: ServerPush, heard: HeardPush): void {
 			review.threads.agentHas(push.handed);
 			return;
 		case 'chat':
-			// Read from the review as the page opened, it is in the panel already; a round the reader sent is their
-			// own turn, and only the agent's words are news to them
-			if (!review.conversation.receive(push.said) || push.said.author !== AGENT) return;
+			// Held already, read as the page opened or said here, it changed in place; only the agent's words are
+			// news to the reader, never their own message or round
+			if (!review.conversation.receive(push.entry) || !isAgentsWords(push.entry)) return;
 			review.layout.agentPanel.noteAnswer();
 			review.sound.announce();
 			return;
@@ -69,6 +69,16 @@ function handlePush(review: Review, push: ServerPush, heard: HeardPush): void {
 			return;
 		default:
 			if (!heard.factsHoldIt) learnFrom(review, push);
+	}
+}
+
+/** Whether what the panel holds is the agent's words. */
+function isAgentsWords(held: HeldInPanel): boolean {
+	switch (held.kind) {
+		case 'said':
+			return held.author === AGENT;
+		case 'round':
+			return false;
 	}
 }
 
@@ -94,7 +104,7 @@ function learnFrom(review: Review, push: FactPush): void {
 			review.diff.treeMoved.note(push.moved_count);
 			return;
 		case 'round':
-			review.rounds.learn(push.number, push.under_way);
+			review.rounds.reach(push.number);
 			return;
 		case 'story_asking':
 			review.story.learnAsking(push.asking);

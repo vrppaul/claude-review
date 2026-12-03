@@ -112,7 +112,6 @@ export function reviewResponse(given: Partial<ReviewResponse> = {}): ReviewRespo
 		where: IN_THE_REPOSITORY,
 		identity: REVIEW_IDENTITY,
 		round: 1,
-		round_under_way: null,
 		answerer_attached: false,
 		agent: { model: null, context: null, at: null },
 		work: null,

@@ -147,7 +147,7 @@ def test_the_next_round_after_a_restart_carries_the_number_the_browser_kept(revi
         sent = review_page.post("/api/submit", json={"threads": [A_THREAD], "end": False}).json()
 
         assert sent["markdown"].startswith(f"## Code Review Comments — round {ROUND_THE_PAGE_KEPT}")
-        assert next_push(socket, RoundPush).number == ROUND_THE_PAGE_KEPT + 1
+        assert next_push(socket, RoundPush) == RoundPush(number=ROUND_THE_PAGE_KEPT + 1)
 
 
 def test_a_browser_opened_fresh_does_not_drag_the_review_back(review_page: TestClient) -> None:

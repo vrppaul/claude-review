@@ -27,7 +27,7 @@ from claude_review.domain.models import (
     OverviewBlock,
     OverviewText,
     ReaderSettings,
-    RoundUnderWay,
+    RoundInPanel,
     SaidAsHanded,
     SaidInPanel,
     StoryWriting,
@@ -88,7 +88,7 @@ SAID = SaidInPanel(
     threads=["thread-1"],
     files=[NamedFile(path="src/moved.py", held_by_base=True)],
     taken_back_at=None,
-    round=None,
+    taken_at=None,
 )
 # When the message above is taken back, forty seconds after it was said
 TAKEN_BACK_AT = 1_760_000_040_000
@@ -149,7 +149,7 @@ TAKEN_AT = 1_760_000_004_000
 ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=None, stopped=False)
 TAKEN_ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=TAKEN_AT, stopped=False)
 # A round sent and waiting in the agent's inbox, which an agent takes a few seconds later
-ROUND_SENT = RoundUnderWay(number=2, sent_at=ASKED_AT, taken_at=None)
+ROUND_SENT = RoundInPanel(said_id="round-1", number=2, summary="Names first.", at=ASKED_AT, threads=[], taken_at=None)
 # A story kept as it was told, in the first round, and a round's work that moved the code on under it
 KEPT_STORY = KeptStory(told=TOLD_STORY, told_on="a tree written down", round=1, moved_on=None)
 # A check held, with everything a report may say: a summary, and a place it failed, with why
@@ -266,6 +266,7 @@ MADE = [
     MadeFrom(
         what="a round taken by an agent", source=ROUND_SENT, made=ROUND_SENT.taken(TAKEN_AT), replaced={"taken_at"}
     ),
+    MadeFrom(what="a message taken by an agent", source=SAID, made=SAID.taken(TAKEN_AT), replaced={"taken_at"}),
     MadeFrom(
         what="a story kept, as a later take found its code",
         source=KEPT_STORY,

@@ -534,7 +534,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/diff/retake": {
+    "/api/retake": {
         parameters: {
             query?: never;
             header?: never;
@@ -545,17 +545,17 @@ export interface paths {
         put?: never;
         /**
          * Retake Diff
-         * @description Take the diff again at the reader's word, as the agent does after a round's work.
+         * @description Take the diff again, after the work a round asked for: the agent asks, and so does the page.
          *
          *     The pages on screen are told to reload it rather than being handed the
          *     files: a page has its own view of the diff — which files are folded,
          *     whether whitespace counts — and asking it to fetch keeps that one path.
          *     They are also told which files moved: a file the reader had ticked off
          *     keeps its tick through a retake, so without this they walk past code the
-         *     agent rewrote under them. A round the agent took stays with it: the
-         *     reader looking at its work half done has not seen it through.
+         *     agent rewrote under them. The agent is told which of its checks the
+         *     change left out of date, to run again.
          */
-        post: operations["retake_diff_api_diff_retake_post"];
+        post: operations["retake_diff_api_retake_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -720,30 +720,6 @@ export interface paths {
          *     empty one takes the line away.
          */
         post: operations["report_progress_api_progress_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/retake": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retake After Work
-         * @description Take the diff again, done with the work of the round taken: the pages reload it, and the round is through.
-         *
-         *     The agent is told which files changed since the round began, so one
-         *     that has come back to a review it left reads only those again, and
-         *     which of its checks the change left out of date, to run again.
-         */
-        post: operations["retake_after_work_api_retake_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1144,16 +1120,15 @@ export interface components {
         CommentSeverity: "note" | "question" | "blocker";
         /**
          * ConversationResponse
-         * @description Response for GET /api/conversation — what was said in the panel, for a page opening to draw.
+         * @description Response for GET /api/conversation — what the panel holds, for a page opening to draw.
          *
          *     Everything the review heard, oldest first: what was said before any page
          *     was open, and what a page in another browser saw. Read once, as the page
-         *     opens; from then on what the agent says, and each round sent, is pushed
-         *     under the same ids.
+         *     opens; from then on each change to it is pushed under the same ids.
          */
         ConversationResponse: {
             /** Said */
-            said: components["schemas"]["SaidInPanel"][];
+            said: components["schemas"]["HeldInPanel"][];
         };
         /**
          * DefinitionKind
@@ -1490,6 +1465,7 @@ export interface components {
             /** Feedback Introduced */
             feedback_introduced: boolean;
         };
+        HeldInPanel: components["schemas"]["SaidInPanel"] | components["schemas"]["RoundInPanel"];
         /**
          * ImageResponse
          * @description Response for POST /api/images — what the image is kept under.
@@ -2086,7 +2062,7 @@ export interface components {
         };
         /**
          * RetakeResponse
-         * @description Response for POST /api/retake and POST /api/diff/retake — the diff taken again, by the agent or the reader.
+         * @description Response for POST /api/retake — the diff taken again.
          *
          *     The files that changed are named, so an agent that has come back to a
          *     review it left knows which ones to read again rather than all of them.
@@ -2117,7 +2093,6 @@ export interface components {
             identity: string;
             /** Round */
             round: number;
-            round_under_way: components["schemas"]["RoundUnderWay"] | null;
             /** Answerer Attached */
             answerer_attached: boolean;
             agent: components["schemas"]["AgentStatus"];
@@ -2165,28 +2140,41 @@ export interface components {
             round: components["schemas"]["RoundSubmission"];
         };
         /**
+         * RoundInPanel
+         * @description A round the reader sent, as a page draws it: their turn, which the agent answers as it answers a message.
+         */
+        RoundInPanel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "round";
+            /** Said Id */
+            said_id: string;
+            /** Number */
+            number: number;
+            /** Summary */
+            summary: string;
+            /** At */
+            at: number;
+            /** Threads */
+            threads: string[];
+            /** Taken At */
+            taken_at: number | null;
+        };
+        /**
          * RoundSubmission
          * @description One round of a review, on its way to whoever answers it.
          */
         RoundSubmission: {
             /** Number */
             number: number;
+            /** Message Id */
+            message_id: string;
             /** Markdown */
             markdown: string;
             /** Comment Count */
             comment_count: number;
-        };
-        /**
-         * RoundUnderWay
-         * @description The round sent last, until the agent has worked it through: when it was sent, and taken.
-         */
-        RoundUnderWay: {
-            /** Number */
-            number: number;
-            /** Sent At */
-            sent_at: number;
-            /** Taken At */
-            taken_at: number | null;
         };
         /**
          * SaidAsHanded
@@ -2201,9 +2189,14 @@ export interface components {
         };
         /**
          * SaidInPanel
-         * @description One thing said in the panel, as a page draws it: the reader's message or round, or the agent's words.
+         * @description Words said in the panel, as a page draws them: the reader's message, or the agent's words.
          */
         SaidInPanel: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "said";
             /** Said Id */
             said_id: string;
             /** Message Id */
@@ -2221,8 +2214,8 @@ export interface components {
             files: components["schemas"]["NamedFile"][];
             /** Taken Back At */
             taken_back_at: number | null;
-            /** Round */
-            round: number | null;
+            /** Taken At */
+            taken_at: number | null;
         };
         /**
          * SayRequest
@@ -4112,7 +4105,7 @@ export interface operations {
             };
         };
     };
-    retake_diff_api_diff_retake_post: {
+    retake_diff_api_retake_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4469,44 +4462,6 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Refusal"];
-                };
-            };
-        };
-    };
-    retake_after_work_api_retake_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RetakeResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Refusal"];
-                };
-            };
-            /** @description Not Found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

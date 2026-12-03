@@ -17,8 +17,7 @@ from claude_review.domain.models import (
     ChangedSinceRound,
     CommentSeverity,
     FilePath,
-    RoundUnderWay,
-    SaidInPanel,
+    HeldInPanel,
     ThreadAsHanded,
 )
 from claude_review.domain.story import StoryAsking
@@ -55,13 +54,13 @@ class AnswererChanged(PageEventBase):
     attached: bool
 
 
-class SaidInThePanel(PageEventBase):
-    """Something said in the panel, as the review holds it: the agent's words, or a round the reader sent.
+class PanelEntryChanged(PageEventBase):
+    """Something in the panel as the review now holds it, whole: just said or sent, taken by an agent, or taken back.
 
-    Told as held, so a page reading the conversation as it opens knows it by the same id, and draws it once.
+    Under the id a page reading the conversation as it opens knows it by, so a page draws each once.
     """
 
-    said: SaidInPanel
+    entry: HeldInPanel
 
 
 class WorkReported(PageEventBase):
@@ -97,13 +96,10 @@ class TreeMoved(PageEventBase):
     moved_count: int
 
 
-class RoundsChanged(PageEventBase):
-    """How the rounds now stand, whole: one was sent and the next begun, or an agent took it or worked it through."""
+class RoundBegan(PageEventBase):
+    """The round now being written, after one was sent and the review stayed open."""
 
-    # The round being written
-    writing: int
-    # The round sent last, until the agent has worked it through
-    under_way: RoundUnderWay | None
+    number: int
 
 
 class DiffRetaken(PageEventBase):
@@ -163,13 +159,13 @@ type PageEvent = (
     ThreadAnswered
     | ThreadsHandedOver
     | AnswererChanged
-    | SaidInThePanel
+    | PanelEntryChanged
     | WorkReported
     | FileShown
     | StatusReported
     | ThreadRaised
     | TreeMoved
-    | RoundsChanged
+    | RoundBegan
     | DiffRetaken
     | StoryTold
     | StoryAskingChanged

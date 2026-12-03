@@ -6,10 +6,10 @@ from typing import Annotated, Literal
 from pydantic import ConfigDict, Field, StrictBool
 
 from claude_review.domain.models import CommentSeverity, FilePath
-from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, SaidInPanel
+from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, HeldInPanel
 from claude_review.presentation.schemas.base import Schema
 from claude_review.presentation.schemas.checks import Check
-from claude_review.presentation.schemas.content import ChangesSince, RoundUnderWay, StoryAsking
+from claude_review.presentation.schemas.content import ChangesSince, StoryAsking
 from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.threads import Anchor, ThreadAsHanded
 
@@ -20,13 +20,13 @@ class PushKind(StrEnum):
     REPLY — an answer in a thread.
     HANDED — what the agent now has of a thread, which stays as it has it.
     ANSWERER — whether anything is waiting to answer.
-    CHAT — something said in the panel: the agent's words, or a round sent.
+    CHAT — something in the panel as it now stands: said, sent, taken or taken back.
     PROGRESS — what the agent is doing right now.
     SHOW — bring a file into view.
     STATUS — what the agent said about itself.
     POINT — a thread the agent raised on a line.
     CHANGED — the working tree moved away from the diff on screen.
-    ROUND — the round being written, and the one under way.
+    ROUND — the round now being written.
     DIFF — the diff was taken again.
     STORY — a story was told of the change.
     STORY_ASKING — how the reader's asking for a story now stands.
@@ -81,14 +81,14 @@ class AnswererPush(Push):
 
 
 class ChatPush(Push):
-    """Something said in the panel: the agent's words, or a round the reader sent.
+    """Something in the panel as the review now holds it: said or sent, taken by an agent, or taken back.
 
-    Said as GET /api/conversation says it, under the same id: a page that read
-    it there as it opened takes it in once.
+    As GET /api/conversation says it, under the same id: a page takes in an
+    entry it holds already in place of its own.
     """
 
     type: Literal[PushKind.CHAT] = PushKind.CHAT
-    said: SaidInPanel
+    entry: HeldInPanel
 
 
 class ProgressPush(Push):
@@ -126,13 +126,10 @@ class ChangedPush(Push):
 
 
 class RoundPush(Push):
-    """How the rounds now stand, whole: one was sent and the next begun, or an agent took it or worked it through."""
+    """The round now being written, after one was sent and the review stayed open."""
 
     type: Literal[PushKind.ROUND] = PushKind.ROUND
-    # The round being written
     number: int
-    # The round sent last, until the agent has worked it through
-    under_way: RoundUnderWay | None
 
 
 class DiffPush(Push):

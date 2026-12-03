@@ -14,8 +14,7 @@
 	import { timeAgo } from '$lib/utils/time';
 	import { COMMENTS, counted } from '$lib/utils/words';
 	import AgentAtWork from './AgentAtWork.svelte';
-	import AgentOnItsWay from './AgentOnItsWay.svelte';
-	import { ASKED_TO_DROP_IT, IN_THE_AGENTS_QUEUE, workingThrough } from './agent-waits';
+	import { ASKED_TO_DROP_IT, MESSAGE_IN_THE_QUEUE, ROUND_IN_THE_QUEUE, workingThrough } from './agent-waits';
 	import AttachByHand from './AttachByHand.svelte';
 	import FileChip from './FileChip.svelte';
 	import MarkdownRenderer from './MarkdownRenderer.svelte';
@@ -40,8 +39,6 @@
 
 	const attached = $derived(review.answerer.attached);
 	const working = $derived(review.conversation.working);
-	// The round sent last, until the agent has worked it through, as the review says it stands
-	const underWay = $derived(review.rounds.underWay);
 
 	/** The thread a turn names, if it is still in the review. */
 	function threadNamed(threadId: string | undefined) {
@@ -108,7 +105,7 @@
 	<!-- Work showing outranks the empty state: an agent doing something
 		before anybody has said anything is exactly the case a reader has
 		no other way of seeing. -->
-	{#if review.conversation.turns.length === 0 && !review.answerer.work && !underWay}
+	{#if review.conversation.turns.length === 0 && !review.answerer.work}
 		{#if attached}
 			<!-- The note in the middle of the panel's height, as it stands alone in it -->
 			<div data-testid="panel-empty-room" class="flex h-full flex-col justify-center">
@@ -203,21 +200,27 @@
 				{/if}
 			{/each}
 
-			{#if working}
-				<AgentAtWork since={working.at} messageId={working.id} whatRemains={() => stream} />
-			{:else if underWay && underWay.taken_at === null}
-				<!-- Handed in, and no agent has taken it: the agent is on something before it -->
-				<AgentOnItsWay testId="panel-round-queued" waited={timeAgo(underWay.sent_at, review.clock.now)}>
-					<p class="text-sm">{IN_THE_AGENTS_QUEUE}</p>
-				</AgentOnItsWay>
-			{:else if underWay && underWay.taken_at !== null}
-				<!-- The round the agent took: what it says it is doing, as on a message, or that it works the round -->
-				<AgentAtWork since={underWay.taken_at} untold={workingThrough(underWay.number)} />
+			<!-- What the reader handed over and the agent has not answered: in its queue, behind whatever it is on, until
+				it takes it, then what it says it is doing, timed from the sending -->
+			{#if working && working.round === undefined}
+				<!-- A message: the reader's to take back -->
+				<AgentAtWork
+					since={working.at}
+					messageId={working.id}
+					whatRemains={() => stream}
+					whileQueued={working.takenAt === undefined ? MESSAGE_IN_THE_QUEUE : undefined}
+				/>
+			{:else if working && working.round !== undefined}
+				<!-- A round: never taken back, and said worked through until the agent says what it does -->
+				<AgentAtWork
+					since={working.at}
+					whileQueued={working.takenAt === undefined ? ROUND_IN_THE_QUEUE : undefined}
+					untilReported={workingThrough(working.round)}
+				/>
 			{:else if review.answerer.work}
-				<!-- Work nobody is waiting on: what the agent took on itself, or
-					goes on with once a round is through. Without a row of its own it
-					could not be shown at all, and a reader watching a silent panel
-					cannot tell work from a hang. -->
+				<!-- Work nobody is waiting on: what the agent took on itself.
+					Without a row of its own it could not be shown at all, and a
+					reader watching a silent panel cannot tell work from a hang. -->
 				<AgentAtWork since={review.answerer.work.at} />
 			{/if}
 		</Conversation>

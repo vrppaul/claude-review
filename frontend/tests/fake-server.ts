@@ -70,7 +70,7 @@ const ROUTES = [
 	'POST /api/cancel',
 	'POST /api/anchors/follow',
 	'POST /api/submit',
-	'POST /api/diff/retake',
+	'POST /api/retake',
 	'POST /api/end',
 	'POST /api/feedback'
 ] as const;

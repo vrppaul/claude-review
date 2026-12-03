@@ -15,9 +15,9 @@ from claude_review.domain.page_events import (
     FileShown,
     FindingsChanged,
     PageEvent,
+    PanelEntryChanged,
     ReviewEnded,
-    RoundsChanged,
-    SaidInThePanel,
+    RoundBegan,
     StatusReported,
     StoryAskingChanged,
     StoryTold,
@@ -27,10 +27,10 @@ from claude_review.domain.page_events import (
     TreeMoved,
     WorkReported,
 )
-from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, SaidInPanel
+from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, held_from_domain
 from claude_review.presentation.schemas.base import made_or_none
 from claude_review.presentation.schemas.checks import Check
-from claude_review.presentation.schemas.content import RoundUnderWay, StoryAsking
+from claude_review.presentation.schemas.content import StoryAsking
 from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.pushes import (
     AnswererPush,
@@ -66,8 +66,8 @@ def push_of(event: PageEvent) -> ServerPush:
             )
         case AnswererChanged():
             return AnswererPush(attached=event.attached)
-        case SaidInThePanel():
-            return ChatPush(said=SaidInPanel.from_domain(event.said))
+        case PanelEntryChanged():
+            return ChatPush(entry=held_from_domain(event.entry))
         case WorkReported():
             return ProgressPush(work=made_or_none(AgentWork.from_domain, event.work))
         case FileShown():
@@ -83,8 +83,8 @@ def push_of(event: PageEvent) -> ServerPush:
             )
         case TreeMoved():
             return ChangedPush(moved_count=event.moved_count)
-        case RoundsChanged():
-            return RoundPush(number=event.writing, under_way=made_or_none(RoundUnderWay.from_domain, event.under_way))
+        case RoundBegan():
+            return RoundPush(number=event.number)
         case DiffRetaken():
             return DiffPush(file_count=event.file_count, changes=made_or_none(changes_since_round, event.changes))
         case StoryTold():

@@ -6,8 +6,9 @@
 - **A round sent says where it is with the agent.** A note under Send
   says the round went; the panel draws it as your turn, with its summary
   and a chip to each comment, then says whether it waits in the agent's
-  queue or is being worked through, until the agent retakes the diff or
-  says it is done. Every tab, and a page opened later, shows the same.
+  queue or is being worked through, until the agent answers it there as
+  it answers a message. A message waiting in the agent's queue says so
+  too. Every tab, and a page opened later, shows the same.
 
 ### Fixed
 - **The round's pane stays inside the window over many comments.** Opened

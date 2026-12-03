@@ -4,8 +4,9 @@ import type { Review } from '$lib/review/review.svelte';
 import { threadOnTheWire } from '$lib/api/thread-wire';
 import type {
 	ChatPush,
+	HeldInPanel,
 	NamedFile,
-	RoundUnderWay,
+	RoundInPanel,
 	SaidInPanel,
 	ServerPush,
 	TellingPosition,
@@ -61,36 +62,36 @@ export function agentWords(body: string, said: Partial<Omit<SaidInPanel, 'body'>
 		threads: [],
 		files: [],
 		taken_back_at: null,
-		round: null,
-		...said
+		taken_at: null,
+		...said,
+		kind: 'said'
 	};
+}
+
+/** A message of the reader's, as the review holds it: under the id its page gave it, taken by an agent or not. */
+export function readersMessage(id: string, body: string, takenAt: number | null): SaidInPanel {
+	return agentWords(body, { said_id: id, message_id: id, author: 'reader', taken_at: takenAt });
+}
+
+/** A round the reader sent, as the panel holds it: its summary, the threads that went, taken by an agent or not. */
+export function roundSent(round: number, summary: string, threads: string[], takenAt: number | null): RoundInPanel {
+	return {
+		kind: 'round',
+		said_id: `round-${round}`,
+		number: round,
+		summary,
+		at: Date.now(),
+		threads,
+		taken_at: takenAt
+	};
+}
+
+/** Something in the panel as the review pushes it whenever it changes. */
+export function heldPush(entry: HeldInPanel): ChatPush {
+	return { type: 'chat', entry };
 }
 
 /** What the agent says in the panel, as the review pushes it. */
 export function chatPush(body: string, said: Partial<Omit<SaidInPanel, 'body'>> = {}): ChatPush {
-	return { type: 'chat', said: agentWords(body, said) };
-}
-
-/** How the rounds stand, as the review pushes it whenever that moves: the one being written, and the one under way. */
-export function roundPush(writing: number, underWay: RoundUnderWay | null): ServerPush {
-	return { type: 'round', number: writing, under_way: underWay };
-}
-
-/** A round the reader sent, as the review pushes it said in the panel: its summary, and the threads that went. */
-export function roundSaidPush(round: number, summary: string, threads: string[]): ChatPush {
-	return {
-		type: 'chat',
-		said: {
-			said_id: `round-${round}`,
-			message_id: null,
-			author: 'reader',
-			body: summary,
-			at: Date.now(),
-			images: [],
-			threads,
-			files: [],
-			taken_back_at: null,
-			round
-		}
-	};
+	return heldPush(agentWords(body, said));
 }
