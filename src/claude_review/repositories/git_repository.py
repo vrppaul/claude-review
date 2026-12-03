@@ -620,7 +620,7 @@ class GitRepository(ReviewedRepository):
         """
         blamed = await _run(root, [*BLAME_WRITTEN, revision, END_OF_REVISIONS, path])
         # Off the loop: a long file is a few lines of git's to read for each of its own
-        return FileBlame(path=path, runs=await asyncio.to_thread(_runs_blamed, blamed))
+        return FileBlame(runs=await asyncio.to_thread(_runs_blamed, blamed))
 
     @override
     async def changes_of_lines(

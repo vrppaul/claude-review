@@ -82,3 +82,44 @@ async def test_a_file_the_base_lacks_has_no_one_who_changed_its_lines(
 
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert response.json() == {"detail": "the review's base holds no file at src/new.py"}
+
+
+async def test_a_moved_files_lines_are_blamed_where_the_base_holds_it(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {"before.py": FIRST_WRITTEN})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", FIRST_SUMMARY)
+    git(tmp_git_repo, "mv", "before.py", "after.py")
+    write_files(tmp_git_repo, {"after.py": SECOND_WRITTEN})
+
+    async with http_client(reviews.app(await repository_opening(tmp_git_repo))) as client:
+        response = await client.get(BLAME_ROUTE, params={"path": "after.py"})
+
+    assert [(run["first"], run["last"], run["commit"]["summary"]) for run in response.json()["runs"]] == [
+        (1, 5, FIRST_SUMMARY)
+    ]
+
+
+async def test_the_history_of_lines_stops_at_thirty_changes_and_says_how_many_older_ones_there_are(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    for written in range(33):
+        write_files(tmp_git_repo, {BLAMED_FILE: f"written {written} times\n"})
+        git(tmp_git_repo, "add", ".")
+        git(tmp_git_repo, "commit", "-m", f"write it again, {written}")
+
+    async with http_client(reviews.app(await repository_opening(tmp_git_repo))) as client:
+        response = await client.get(LINE_HISTORY_ROUTE, params={"path": BLAMED_FILE, "first": 1, "last": 1})
+
+    history = response.json()
+    assert (len(history["changes"]), history["older"]) == (30, 3)
+    assert history["changes"][0]["commit"]["summary"] == "write it again, 32"
+
+
+async def test_the_history_of_lines_past_the_files_end_is_refused(tmp_git_repo: Path, reviews: ReviewFactory) -> None:
+    async with await _review_of_a_file_written_twice(tmp_git_repo, reviews) as client:
+        response = await client.get(LINE_HISTORY_ROUTE, params={"path": BLAMED_FILE, "first": 6, "last": 6})
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    assert response.json() == {"detail": "src/app.py has 5 lines, not 6-6"}

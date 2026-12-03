@@ -359,7 +359,9 @@ async def get_blame(
 
 @router.get(
     "/line-history",
-    responses=refusals(NoRepositoryError, FileNotInBaseError, LineRangeError, takes=Takes.PARAMETERS),
+    responses=refusals(
+        NoRepositoryError, FileNotInBaseError, LineRangeError, FileUnreadableError, takes=Takes.PARAMETERS
+    ),
 )
 async def get_line_history(
     # The file as the diff names it: the review finds where it stood in its base

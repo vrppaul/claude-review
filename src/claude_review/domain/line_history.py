@@ -34,7 +34,6 @@ class BlameRun(BaseModel):
 class FileBlame(BaseModel):
     """Who changed each line of a file last, its lines in runs by commit from its first on."""
 
-    path: str
     runs: list[BlameRun]
 
 
@@ -71,7 +70,5 @@ class LinesHistory(BaseModel):
     """How some lines of a file came to be: each commit that changed them, newest first, and how many older ones were
     left out."""
 
-    path: str
-    lines: LineSpan
     changes: list[LinesChange]
     older: int

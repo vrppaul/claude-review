@@ -225,7 +225,7 @@ class RepositoryWithoutGit(ReviewedRepository):
 
     @override
     async def blame(self, root: Path, revision: str, path: str) -> FileBlame:
-        return FileBlame(path=path, runs=[])
+        return FileBlame(runs=[])
 
     @override
     async def changes_of_lines(

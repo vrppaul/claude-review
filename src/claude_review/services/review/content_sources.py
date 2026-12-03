@@ -493,7 +493,8 @@ class RepositorySource(ContentSource):
 
         Raises:
             FileNotInBaseError: if the base holds no file where the file stood before the change.
-            LineRangeError: if the lines run backwards, or start below the first.
+            LineRangeError: if the lines run backwards, start below the first, or run past the file's end.
+            FileUnreadableError: if the review reads no lines of the file: it is too large.
         """
         return await self._history.history(self._versions.pinned_base, self._path_in_base(path), lines)
 

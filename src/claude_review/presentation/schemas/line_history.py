@@ -36,14 +36,12 @@ class BlameRun(Schema):
 class BlameResponse(Schema):
     """Response for GET /api/blame — who changed each line of a file last, as the review's base holds it."""
 
-    # Where the base holds the file: where it moved from, if the change moved it
-    path: str
     # From the file's first line to its last, in runs by commit
     runs: list[BlameRun]
 
     @classmethod
     def from_domain(cls, blame: line_history.FileBlame) -> Self:
-        return cls(path=blame.path, runs=[BlameRun.from_domain(run) for run in blame.runs])
+        return cls(runs=[BlameRun.from_domain(run) for run in blame.runs])
 
 
 class LinesChange(Schema):
@@ -66,20 +64,10 @@ class LinesChange(Schema):
 class LineHistoryResponse(Schema):
     """Response for GET /api/line-history — how some lines of a file came to be, newest change first."""
 
-    # Where the base holds the file: where it moved from, if the change moved it
-    path: str
-    first: int
-    last: int
     changes: list[LinesChange]
     # How many older changes were left out
     older: int
 
     @classmethod
     def from_domain(cls, history: line_history.LinesHistory) -> Self:
-        return cls(
-            path=history.path,
-            first=history.lines.first,
-            last=history.lines.last,
-            changes=[LinesChange.from_domain(change) for change in history.changes],
-            older=history.older,
-        )
+        return cls(changes=[LinesChange.from_domain(change) for change in history.changes], older=history.older)

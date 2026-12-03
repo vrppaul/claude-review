@@ -1014,8 +1014,6 @@ export interface components {
          * @description Response for GET /api/blame — who changed each line of a file last, as the review's base holds it.
          */
         BlameResponse: {
-            /** Path */
-            path: string;
             /** Runs */
             runs: components["schemas"]["BlameRun"][];
         };
@@ -1685,12 +1683,6 @@ export interface components {
          * @description Response for GET /api/line-history — how some lines of a file came to be, newest change first.
          */
         LineHistoryResponse: {
-            /** Path */
-            path: string;
-            /** First */
-            first: number;
-            /** Last */
-            last: number;
             /** Changes */
             changes: components["schemas"]["LinesChange"][];
             /** Older */
