@@ -34,13 +34,14 @@ NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
 FOUND_CAPTURE = "found"
 
 PYTHON_NAMED_FUNCTIONS = "(function_definition name: (identifier) @name) @found"
-# A function declared, and one written as a value and given a name by a declaration; one handed to a call has none
+# A function declared, and one of statements written as a value and given a name by a declaration. One handed to a
+# call has no name, and an arrow function of one expression is a lambda, named only to be handed on
 SCRIPT_NAMED_FUNCTIONS = """
 (function_declaration name: (identifier) @name) @found
 (generator_function_declaration name: (identifier) @name) @found
 (variable_declarator
   name: (identifier) @name
-  value: [(arrow_function) (function_expression) (generator_function)]) @found
+  value: [(arrow_function body: (statement_block)) (function_expression) (generator_function)]) @found
 """
 
 

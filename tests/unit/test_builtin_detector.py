@@ -67,8 +67,20 @@ NESTED_FUNCTIONS = {
     "typescript: a function declared in a function": Example(
         path="src/outer.ts", content=b"function outer() {\n  function inner() {}\n}\n", lines=[2]
     ),
-    "typescript: an arrow function named in an arrow function": Example(
-        path="src/arrow.ts", content=b"const outer = () => {\n  const inner = () => 1;\n};\n", lines=[2]
+    "typescript: an arrow function of statements named in an arrow function": Example(
+        path="src/arrow.ts",
+        content=b"const outer = () => {\n  const inner = () => {\n    return 1;\n  };\n};\n",
+        lines=[2],
+    ),
+    "typescript: an arrow function of one expression, named to be handed on, passes": Example(
+        path="src/handler.ts",
+        content=(
+            b"export function listen(drawing: HTMLElement) {\n"
+            b"  const pressed = (press: MouseEvent) => follow(press);\n"
+            b"  drawing.addEventListener('click', pressed);\n"
+            b"  return () => drawing.removeEventListener('click', pressed);\n}\n"
+        ),
+        lines=[],
     ),
     "typescript: a function expression named in a method": Example(
         path="src/method.ts",
@@ -96,7 +108,9 @@ NESTED_FUNCTIONS = {
         path="src/outer.js", content=b"function outer() {\n  const inner = function () {};\n}\n", lines=[2]
     ),
     "tsx: an arrow function named in a function": Example(
-        path="src/outer.tsx", content=b"function outer() {\n  const inner = () => <b />;\n}\n", lines=[2]
+        path="src/outer.tsx",
+        content=b"function outer() {\n  const inner = () => {\n    return <b />;\n  };\n}\n",
+        lines=[2],
     ),
     "svelte: a function in a function of the script": Example(
         path="src/Shown.svelte",
