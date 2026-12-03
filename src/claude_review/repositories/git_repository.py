@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import itertools
 import os
 import re
 import shutil
@@ -12,6 +13,7 @@ import structlog
 from pydantic import BaseModel
 
 from claude_review.domain.interfaces import GitError, ReviewedRepository, StagedTree
+from claude_review.domain.line_history import BlameRun, Commit, FileBlame, LinesChangesWritten, LinesChangeWritten
 from claude_review.domain.models import (
     BLOB_ID,
     HEAD,
@@ -22,6 +24,7 @@ from claude_review.domain.models import (
     FilesRead,
     FileStatus,
     GitRef,
+    LineSpan,
     OnBranch,
     OnCommit,
 )
@@ -209,6 +212,27 @@ PATH_STEP_SEPARATOR = "/"
 # Git reads a path starting with one of these steps against the working tree, and fails the batch if it leaves it
 WORKING_TREE_STEPS = frozenset({".", ".."})
 
+# How git is asked who changed each line of a file last: in its format for machines, which heads each line with
+# the commit's id, says each commit's facts a key and a value to a line the first time it heads one, and gives
+# the line itself after a tab
+BLAME_WRITTEN = ["blame", "--porcelain"]
+BLAMED_LINE_MARK = "\t"
+BLAME_KEY_SEPARATOR = " "
+# The facts of a commit blame says, by their keys: who wrote it, when, in seconds, and its summary
+BLAME_AUTHOR = "author"
+BLAME_AUTHOR_TIME = "author-time"
+BLAME_SUMMARY = "summary"
+
+# How git is asked which commits changed lines of a file, and what each did to them: each commit's facts, a NUL
+# before each, then the diff of those lines written as every diff here is. Its message's body is said whole and
+# its trailers apart, which git finds as `interpret-trailers` does, to be taken off the body's end
+LOG_OF_LINES = ["log", "--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--no-textconv"]
+LINES_TRACED = "-L{first},{last}:{path}"
+FIELD_END = "\0"
+COMMIT_OF_LINES_WRITTEN = "--format=%x00%H%x00%an%x00%at%x00%s%x00%b%x00%(trailers)%x00"
+# The fields each commit is written in: its six facts, and the diff after the last NUL
+LOGGED_FIELDS = 7
+
 # Where in an object store git finds the other stores it reads objects from,
 # and what ends each one's line there
 ALTERNATES_FILE = Path("info") / "alternates"
@@ -233,6 +257,20 @@ class StoredBlob(BaseModel):
 
     object_id: str
     size: int
+
+
+class BlameHead(BaseModel):
+    """What heads a line blame said: the commit that changed it last, and its number in the file blamed."""
+
+    sha: str
+    number: int
+
+
+class BlamedLine(BaseModel):
+    """A line of a file blamed: its number, and the commit that changed it last."""
+
+    number: int
+    commit: Commit
 
 
 class OwnPaths(BaseModel):
@@ -573,6 +611,34 @@ class GitRepository(ReviewedRepository):
         # Off the loop: a large tree lists tens of thousands of entries
         return await asyncio.to_thread(_blobs_listed, listed)
 
+    @override
+    async def blame(self, root: Path, revision: str, path: str) -> FileBlame:
+        """Who changed each line of a file last, as `git blame` says at the commit, its lines in runs by commit.
+
+        Raises:
+            GitError: if git cannot say it: the commit holds no file at the path, say.
+        """
+        blamed = await _run(root, [*BLAME_WRITTEN, revision, END_OF_REVISIONS, path])
+        # Off the loop: a long file is a few lines of git's to read for each of its own
+        return FileBlame(path=path, runs=await asyncio.to_thread(_runs_blamed, blamed))
+
+    @override
+    async def changes_of_lines(
+        self, root: Path, revision: str, path: str, lines: LineSpan, *, depth: int
+    ) -> LinesChangesWritten:
+        """The commits that changed these lines, as `git log -L` follows them back from the commit.
+
+        Every one is read, so how many older ones there are can be said:
+        git walks the whole history to follow the lines all the same.
+
+        Raises:
+            GitError: if git cannot say it: the file has fewer lines, say.
+        """
+        traced = LINES_TRACED.format(first=lines.first, last=lines.last, path=path)
+        logged = await _run(root, [*LOG_OF_LINES, traced, COMMIT_OF_LINES_WRITTEN, END_OF_OPTIONS, revision])
+        changes = await asyncio.to_thread(_changes_logged, logged)
+        return LinesChangesWritten(changes=changes[:depth], older=max(len(changes) - depth, 0))
+
     def _reading_trees_written(self) -> dict[str, str]:
         """What points a command at the object store trees are written down into, the only one that holds them.
 
@@ -815,6 +881,78 @@ def _blob_described(description: str) -> StoredBlob | None:
             return StoredBlob(object_id=object_id, size=int(size))
         case _:
             return None
+
+
+def _runs_blamed(blamed: str) -> list[BlameRun]:
+    """The lines `blame --porcelain` blamed, in runs of one after another by the same commit.
+
+    Each line is a head naming its commit and its number, the commit's facts
+    the first time it heads one, and the line itself.
+    """
+    lines: list[BlamedLine] = []
+    commits: dict[str, Commit] = {}
+    facts: dict[str, str] = {}
+    head: BlameHead | None = None
+    # Every line git writes ends in a line end: what follows the last is nothing, and an empty file blames none
+    for written in blamed.split(LINE_END)[:-1]:
+        if head is None:
+            head = _blame_head(written)
+        elif written.startswith(BLAMED_LINE_MARK):
+            commit = commits.get(head.sha) or _commit_blamed(head.sha, facts)
+            commits[head.sha] = commit
+            lines.append(BlamedLine(number=head.number, commit=commit))
+            head = None
+            facts = {}
+        else:
+            key, _, value = written.partition(BLAME_KEY_SEPARATOR)
+            facts[key] = value
+    return _runs_of(lines)
+
+
+def _blame_head(written: str) -> BlameHead:
+    """What heads a blamed line: its commit's id, the line's number there, its number now and, on a group's first, how
+    many follow."""
+    sha, _, number, *_ = written.split(BLAME_KEY_SEPARATOR)
+    return BlameHead(sha=sha, number=int(number))
+
+
+def _commit_blamed(sha: str, facts: dict[str, str]) -> Commit:
+    """A commit blame named, from the facts it said of it."""
+    return Commit(
+        sha=sha,
+        author=facts[BLAME_AUTHOR],
+        at=int(facts[BLAME_AUTHOR_TIME]) * MILLISECONDS_PER_SECOND,
+        summary=facts[BLAME_SUMMARY],
+    )
+
+
+def _runs_of(lines: list[BlamedLine]) -> list[BlameRun]:
+    """Blamed lines in runs: each a stretch of lines one after another that the same commit changed last."""
+    runs: list[BlameRun] = []
+    for line in lines:
+        last = runs[-1] if runs else None
+        if last is not None and last.commit == line.commit and last.lines.last + 1 == line.number:
+            runs[-1] = BlameRun(lines=LineSpan(first=last.lines.first, last=line.number), commit=last.commit)
+        else:
+            runs.append(BlameRun(lines=LineSpan(first=line.number, last=line.number), commit=line.commit))
+    return runs
+
+
+def _changes_logged(logged: str) -> list[LinesChangeWritten]:
+    """The commits `log -L` wrote, newest first: each one's facts, NUL after NUL, then what it did to the lines."""
+    # What comes before the first NUL is nothing: each commit begins with one
+    written = logged.split(FIELD_END)[1:]
+    return [_change_logged(fields) for fields in itertools.batched(written, LOGGED_FIELDS, strict=True)]
+
+
+def _change_logged(fields: tuple[str, ...]) -> LinesChangeWritten:
+    """One commit `log -L` wrote: its id, author, time in seconds, summary, body, trailers, and the lines' diff."""
+    sha, author, at, summary, body, trailers, diff = fields
+    return LinesChangeWritten(
+        commit=Commit(sha=sha, author=author, at=int(at) * MILLISECONDS_PER_SECOND, summary=summary),
+        body=body.rstrip().removesuffix(trailers.rstrip()).rstrip(),
+        diff=diff,
+    )
 
 
 def _contents_of(read: bytes) -> list[bytes]:

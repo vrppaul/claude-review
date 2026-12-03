@@ -1,5 +1,5 @@
-"""What a review asks of the world around it: git, the disk, the clock, the pages open on it, a reader's changes, and
-whatever finds things in its code.
+"""What a review asks of the world around it: git, the disk, the clock, the pages open on it, a reader's changes,
+whatever finds things in its code, and who wrote it.
 
 The services build on these and never on what implements them, which sits
 in a layer the services do not import. Each is an abstract class its
@@ -14,7 +14,8 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from claude_review.domain.findings import Detection, FileToDetect
-from claude_review.domain.models import BlobsAt, Checkout, DiffFile, EpochMillis, FilesRead, GitRef
+from claude_review.domain.line_history import FileBlame, LinesChangesWritten
+from claude_review.domain.models import BlobsAt, Checkout, DiffFile, EpochMillis, FilesRead, GitRef, LineSpan
 from claude_review.domain.page_events import PageEvent
 
 
@@ -164,6 +165,29 @@ class TreesRead(ABC):
         """
 
 
+class HistoryRead(ABC):
+    """Who changed a repository's lines, and how they came to be, read from the commits before a revision."""
+
+    @abstractmethod
+    async def blame(self, root: Path, revision: str, path: str) -> FileBlame:
+        """Who changed each line of a file last, as the commit `revision` names holds it.
+
+        Raises:
+            GitError: if git cannot say it: the commit holds no file at the path, say.
+        """
+
+    @abstractmethod
+    async def changes_of_lines(
+        self, root: Path, revision: str, path: str, lines: LineSpan, *, depth: int
+    ) -> LinesChangesWritten:
+        """The commits that changed these lines of a file as `revision` holds it, newest first, `depth` of them at
+        most, with how many older ones were left out.
+
+        Raises:
+            GitError: if git cannot say it: the file has fewer lines, say.
+        """
+
+
 class OutlinesKept(ABC):
     """What the names outlining a file's content came to, kept across reviews by a key naming that content.
 
@@ -197,7 +221,7 @@ class Detector(ABC):
         """
 
 
-class ReviewedRepository(Repository, TreesRead):
+class ReviewedRepository(Repository, TreesRead, HistoryRead):
     """Everything a review asks of the repository it reviews."""
 
 

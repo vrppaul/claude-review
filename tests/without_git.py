@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import override
 
 from claude_review.domain.interfaces import OutlinesKept, ReviewedRepository, StagedTree, TreesRead
+from claude_review.domain.line_history import FileBlame, LinesChangesWritten
 from claude_review.domain.models import (
     BlobsAt,
     Checkout,
@@ -31,6 +32,7 @@ from claude_review.domain.models import (
     FilesRead,
     FileStatus,
     GitRef,
+    LineSpan,
     LineType,
     OnBranch,
     Unshown,
@@ -220,6 +222,16 @@ class RepositoryWithoutGit(ReviewedRepository):
     @override
     async def blobs_in(self, root: Path, tree: str) -> BlobsAt:
         return BlobsAt(object_ids={}, too_large=frozenset())
+
+    @override
+    async def blame(self, root: Path, revision: str, path: str) -> FileBlame:
+        return FileBlame(path=path, runs=[])
+
+    @override
+    async def changes_of_lines(
+        self, root: Path, revision: str, path: str, lines: LineSpan, *, depth: int
+    ) -> LinesChangesWritten:
+        return LinesChangesWritten(changes=[], older=0)
 
 
 class OutlinesHeld(OutlinesKept):

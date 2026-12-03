@@ -18,6 +18,7 @@ const NEW_READER: ReaderSettings = {
 	theme: 'system',
 	diff_layout: 'unified',
 	ignore_whitespace: false,
+	blame_every_file: false,
 	sound_on_replies: false,
 	story_writing: 'ask_first'
 };

@@ -20,6 +20,8 @@ class ReaderSettings(Schema):
     diff_layout: DiffLayout
     # Leave out changes that only alter whitespace
     ignore_whitespace: StrictBool
+    # Say beside every changed file's lines who changed each last, not only beside those the reader asks it of
+    blame_every_file: StrictBool
     # A tick when an answer arrives while the review is in a background tab
     sound_on_replies: StrictBool
     # When a review's story is written: asked first, at once at a press on Story, or as each review opens
@@ -31,6 +33,7 @@ class ReaderSettings(Schema):
             theme=settings.theme,
             diff_layout=settings.diff_layout,
             ignore_whitespace=settings.ignore_whitespace,
+            blame_every_file=settings.blame_every_file,
             sound_on_replies=settings.sound_on_replies,
             story_writing=settings.story_writing,
         )
@@ -79,6 +82,7 @@ class SettingsChange(Schema, RecordChange[models.ReaderSettings]):
     theme: Theme | None = None
     diff_layout: DiffLayout | None = None
     ignore_whitespace: StrictBool | None = None
+    blame_every_file: StrictBool | None = None
     sound_on_replies: StrictBool | None = None
     story_writing: StoryWriting | None = None
 
@@ -89,6 +93,7 @@ class SettingsChange(Schema, RecordChange[models.ReaderSettings]):
             theme=_sent_or_kept(self.theme, record.theme),
             diff_layout=_sent_or_kept(self.diff_layout, record.diff_layout),
             ignore_whitespace=_sent_or_kept(self.ignore_whitespace, record.ignore_whitespace),
+            blame_every_file=_sent_or_kept(self.blame_every_file, record.blame_every_file),
             sound_on_replies=_sent_or_kept(self.sound_on_replies, record.sound_on_replies),
             story_writing=_sent_or_kept(self.story_writing, record.story_writing),
         )

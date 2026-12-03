@@ -360,6 +360,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/blame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Blame
+         * @description Say who changed each line of a file of the change last, as the review's base holds it.
+         *
+         *     Those are the lines a removed line and a kept one stand on, numbered as
+         *     the diff numbers its old side.
+         */
+        get: operations["get_blame_api_blame_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/line-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Line History
+         * @description Say how some lines of a file of the change came to be, as the review's base holds them: each commit that
+         *     changed them, newest first, and what it did to them.
+         */
+        get: operations["get_line_history_api_line_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/findings": {
         parameters: {
             query?: never;
@@ -966,6 +1010,27 @@ export interface components {
             thread: components["schemas"]["ThreadDraft-Input"];
         };
         /**
+         * BlameResponse
+         * @description Response for GET /api/blame — who changed each line of a file last, as the review's base holds it.
+         */
+        BlameResponse: {
+            /** Path */
+            path: string;
+            /** Runs */
+            runs: components["schemas"]["BlameRun"][];
+        };
+        /**
+         * BlameRun
+         * @description Lines of a file one after another that one commit changed last, numbered as the review's base holds them.
+         */
+        BlameRun: {
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            commit: components["schemas"]["Commit"];
+        };
+        /**
          * BlobLinesResponse
          * @description Response for GET /api/blob-lines — every line of one side of a file of a diff, to highlight it whole.
          */
@@ -1151,6 +1216,20 @@ export interface components {
          * @enum {string}
          */
         CommentSeverity: "note" | "question" | "blocker";
+        /**
+         * Commit
+         * @description A commit as the reader is told of it: its whole id, who wrote it, when, and the line that sums it up.
+         */
+        Commit: {
+            /** Sha */
+            sha: string;
+            /** Author */
+            author: string;
+            /** At */
+            at: number;
+            /** Summary */
+            summary: string;
+        };
         /**
          * ConversationResponse
          * @description Response for GET /api/conversation — what the panel holds, for a page opening to draw.
@@ -1602,6 +1681,22 @@ export interface components {
             standing: components["schemas"]["LineStanding"];
         };
         /**
+         * LineHistoryResponse
+         * @description Response for GET /api/line-history — how some lines of a file came to be, newest change first.
+         */
+        LineHistoryResponse: {
+            /** Path */
+            path: string;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            /** Changes */
+            changes: components["schemas"]["LinesChange"][];
+            /** Older */
+            older: number;
+        };
+        /**
          * LineSide
          * @description Which version of the file a line belongs to.
          *
@@ -1654,6 +1749,17 @@ export interface components {
          * @enum {string}
          */
         LineType: "context" | "add" | "delete";
+        /**
+         * LinesChange
+         * @description A commit that changed some lines, and what it did to them.
+         */
+        LinesChange: {
+            commit: components["schemas"]["Commit"];
+            /** Body */
+            body: string;
+            /** Hunks */
+            hunks: components["schemas"]["DiffHunk"][];
+        };
         /**
          * LinesOnSide
          * @description Lines of a file on one side of the diff, the first and the last both among them.
@@ -2031,6 +2137,8 @@ export interface components {
             diff_layout: components["schemas"]["DiffLayout"];
             /** Ignore Whitespace */
             ignore_whitespace: boolean;
+            /** Blame Every File */
+            blame_every_file: boolean;
             /** Sound On Replies */
             sound_on_replies: boolean;
             story_writing: components["schemas"]["StoryWriting"];
@@ -2330,6 +2438,8 @@ export interface components {
             diff_layout?: components["schemas"]["DiffLayout"] | null;
             /** Ignore Whitespace */
             ignore_whitespace?: boolean | null;
+            /** Blame Every File */
+            blame_every_file?: boolean | null;
             /** Sound On Replies */
             sound_on_replies?: boolean | null;
             story_writing?: components["schemas"]["StoryWriting"] | null;
@@ -3684,6 +3794,115 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    get_blame_api_blame_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlameResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    get_line_history_api_line_history_get: {
+        parameters: {
+            query: {
+                path: string;
+                first: number;
+                last: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineHistoryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

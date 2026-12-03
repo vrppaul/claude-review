@@ -94,6 +94,10 @@ class FileNotInReviewError(NotFoundError):
     """Raised when a file is asked for that what the review reads does not hold: its diff, or the take's tree."""
 
 
+class FileNotInBaseError(NotFoundError):
+    """Raised when who changed a file's lines is asked where the review's base holds no file: the change made it."""
+
+
 class FileUnreadableError(RefusedError):
     """Raised when a file the review holds cannot be read as text, or is too large to read."""
 

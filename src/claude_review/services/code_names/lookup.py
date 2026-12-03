@@ -16,7 +16,7 @@ import structlog
 from claude_review.domain.code_names import CodePlace, NameFound, NamePlace
 from claude_review.domain.exceptions import FileNotInReviewError
 from claude_review.domain.interfaces import TreesRead
-from claude_review.domain.models import DiffFile, LineSide
+from claude_review.domain.models import DiffFile, LineSide, path_before_in
 from claude_review.services.code_names.reading import places_of, word_at
 from claude_review.services.code_names.timing import milliseconds_between
 
@@ -47,7 +47,7 @@ class NameLookup:
             case LineSide.NEW:
                 revision, path = tree, place.path
             case LineSide.OLD:
-                revision, path = base, _old_path_of(place.path, files)
+                revision, path = base, path_before_in(files, place.path)
             case _:
                 assert_never(place.side)
         asked = (await self._repository.files_of(self._root, revision, [path])).contents.get(path)
@@ -72,11 +72,6 @@ class NameLookup:
             parsed_ms=milliseconds_between(read, time.perf_counter()),
         )
         return NameFound(name=name, places=places)
-
-
-def _old_path_of(path: str, files: list[DiffFile]) -> str:
-    """Where a file stood before the change: where it moved from, if the take's diff says it moved."""
-    return next((file.path_before for file in files if file.path == path), path)
 
 
 def _added_lines(files: list[DiffFile]) -> dict[str, frozenset[int]]:

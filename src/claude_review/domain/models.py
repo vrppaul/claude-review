@@ -221,6 +221,11 @@ class DiffFile(BaseModel):
         )
 
 
+def path_before_in(files: list[DiffFile], path: str) -> str:
+    """Where a file stood before the change: where it moved from, if these files of a diff say it moved."""
+    return next((file.path_before for file in files if file.path == path), path)
+
+
 class FileOfTake(BaseModel):
     """A text file of the take on screen, read whole: what a reader opens of it, and a new-side thread is read in."""
 
@@ -1302,6 +1307,8 @@ class ReaderSettings(BaseModel):
     diff_layout: DiffLayout = DiffLayout.UNIFIED
     # Leave out changes that only alter whitespace
     ignore_whitespace: bool = False
+    # Say beside every changed file's lines who changed each last, not only beside those the reader asks it of
+    blame_every_file: bool = False
     # A tick when an answer arrives while the review is in a background tab
     sound_on_replies: bool = False
     story_writing: StoryWriting = StoryWriting.ASK_FIRST

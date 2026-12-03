@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.checks import CheckFailure, CheckReport, CheckStatus
 from claude_review.domain.code_names import DefinitionKind, NameDefined
+from claude_review.domain.line_history import Commit, LinesChangeWritten
 from claude_review.domain.models import (
     ChapterBlock,
     ChapterText,
@@ -128,6 +129,7 @@ SETTINGS = ReaderSettings(
     theme=Theme.DARK,
     diff_layout=DiffLayout.SPLIT,
     ignore_whitespace=True,
+    blame_every_file=True,
     sound_on_replies=True,
     story_writing=StoryWriting.AS_THE_REVIEW_OPENS,
 )
@@ -175,6 +177,12 @@ TAKE_FOUND_IN = 4
 # What a built-in rule found in a content, the same at a path, and as a finding of the take
 HIT = RuleHit(rule="builtin/nested-function", line=2, message="`inner` is defined inside another function")
 DETECTION = HIT.at("src/outer.py")
+# A commit that changed some lines, as git wrote what it did to them, and the same read into hunks
+LINES_CHANGE_WRITTEN = LinesChangeWritten(
+    commit=Commit(sha="0a1b2c3d", author="Test", at=ASKED_AT, summary="rework the middle"),
+    body="The middle read two ways.",
+    diff="diff --git a/src/app.py b/src/app.py\n",
+)
 MADE = [
     MadeFrom(what="a piece of a file", source=FILE, made=FILE.showing(OTHER_ROWS), replaced={"hunks"}),
     MadeFrom(
@@ -297,6 +305,12 @@ MADE = [
         source=DETECTION,
         made=DETECTION.found("0a1b2c3d4e5f6a7b-0"),
         replaced={"fingerprint"},
+    ),
+    MadeFrom(
+        what="a change of lines, its diff read",
+        source=LINES_CHANGE_WRITTEN,
+        made=LINES_CHANGE_WRITTEN.read(OTHER_ROWS),
+        replaced={"diff", "hunks"},
     ),
 ]
 EACH_MADE = pytest.mark.parametrize("model", MADE, ids=[model.what for model in MADE])

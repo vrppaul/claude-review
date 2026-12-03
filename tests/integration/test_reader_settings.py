@@ -45,6 +45,7 @@ async def test_a_reader_who_never_chose_gets_the_defaults_and_is_told_so(reviews
             "theme": "system",
             "diff_layout": "unified",
             "ignore_whitespace": False,
+            "blame_every_file": False,
             "sound_on_replies": False,
             "story_writing": "ask_first",
         },

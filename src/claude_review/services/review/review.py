@@ -40,6 +40,7 @@ from claude_review.domain.exceptions import ReviewEndedError, UnknownFileError
 from claude_review.domain.findings import TakeFindings
 from claude_review.domain.interfaces import Clock, PageChannel
 from claude_review.domain.kept_review import KeptReview
+from claude_review.domain.line_history import FileBlame, LinesHistory
 from claude_review.domain.models import (
     AgentEvent,
     AgentWork,
@@ -50,6 +51,7 @@ from claude_review.domain.models import (
     HeldInPanel,
     LineAnchor,
     LineSide,
+    LineSpan,
     NamedFile,
     OpenedFileOfTake,
     PanelCancel,
@@ -297,6 +299,14 @@ class Review:
     async def file_of_take(self, path: str) -> OpenedFileOfTake:
         """A file of the take on screen as the reader opens it: whole, or saying why none of its lines are read."""
         return await self._source.file_of_take(path)
+
+    async def blame(self, path: str) -> FileBlame:
+        """Who changed each line of a file of the change last, as the review's base holds it."""
+        return await self._source.blame(path)
+
+    async def line_history(self, path: str, lines: LineSpan) -> LinesHistory:
+        """How some lines of a file of the change came to be, as the review's base holds them, newest change first."""
+        return await self._source.line_history(path, lines)
 
     def findings_held(self) -> TakeFindings:
         """The findings on the lines the latest take added, as far as their reading has got."""

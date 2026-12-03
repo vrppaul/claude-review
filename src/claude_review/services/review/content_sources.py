@@ -3,8 +3,9 @@
 A review of a repository can be read against other bases, widened past its
 hunks, taken again after a round, watched for the tree moving under it,
 asked where a name in it stands and which names the change touched, read
-for findings on the lines it added, and opened at a file the change did not
-touch. Files and a conversation can do none of that. Each kind of review
+for findings on the lines it added, opened at a file the change did not
+touch, and asked who changed its base's lines. Files and a conversation can
+do none of that. Each kind of review
 answers for itself here, and its host picks the kind by what was opened
 (`content_source`). The one thing the review asks a source about its kind
 is whether its content is a change (`is_a_change`), once, as it makes its
@@ -27,21 +28,25 @@ import structlog
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.code_names import CodePlace, FileNamesTouched, NameFound, NamesFound, NamesTouched
-from claude_review.domain.exceptions import NoRepositoryError, TakeNotWrittenError
+from claude_review.domain.exceptions import FileNotInBaseError, NoRepositoryError, TakeNotWrittenError
 from claude_review.domain.findings import TakeFindings
 from claude_review.domain.interfaces import Clock, Detector, GitError, ReviewedRepository, StagedTree
+from claude_review.domain.line_history import FileBlame, LinesHistory
 from claude_review.domain.models import (
     ChangedSinceRound,
     DiffFile,
     FileWindow,
+    LineSpan,
     OfConversation,
     OfFiles,
     OpenedFileOfTake,
     ReviewKey,
     VersionKey,
     VersionOnOffer,
+    path_before_in,
 )
 from claude_review.services.anchor_service import LineAnchorHandler, TakeRead, TakeUnread
+from claude_review.services.code_history import CodeHistory
 from claude_review.services.code_names.found import read_names_found
 from claude_review.services.code_names.lookup import NameLookup
 from claude_review.services.code_names.outlines import NamesParsing, Outlines, SearchWaits
@@ -171,6 +176,14 @@ class ContentSource(TakesCompared, TreesWritten, FindingsSource):
         """A file of the take on screen as the reader opens it: whole, or saying why none of its lines are read."""
 
     @abstractmethod
+    async def blame(self, path: str) -> FileBlame:
+        """Who changed each line of a file of the change last, as the review's base holds it."""
+
+    @abstractmethod
+    async def line_history(self, path: str, lines: LineSpan) -> LinesHistory:
+        """How some lines of a file of the change came to be, as the review's base holds them, newest change first."""
+
+    @abstractmethod
     def base_holds(self, path: str) -> bool:
         """Whether the review's base holds a file at the path: what is told of every file the agent names."""
 
@@ -208,6 +221,7 @@ class RepositorySource(ContentSource):
         self._outlines = Outlines(repository, opened.root, code.parsing)
         self._detection = TakeDetection(repository, opened.root, detectors)
         self._files_of_take = FilesOfTake(repository, opened.root)
+        self._history = CodeHistory(repository, opened.root)
         self._versions = ReviewVersions(repository, clock, opened)
         # Held while the diff is taken again, so two retakes never interleave
         self._retaking = asyncio.Lock()
@@ -465,6 +479,37 @@ class RepositorySource(ContentSource):
         return await self._files_of_take.file(_tree_written(self._content), path)
 
     @override
+    async def blame(self, path: str) -> FileBlame:
+        """Read at the review's own base, which never moves: the lines a removed line and a kept one stand on there.
+
+        Raises:
+            FileNotInBaseError: if the base holds no file where the file stood before the change.
+        """
+        return await self._history.blame(self._versions.pinned_base, self._path_in_base(path))
+
+    @override
+    async def line_history(self, path: str, lines: LineSpan) -> LinesHistory:
+        """Read back from the review's own base, the lines numbered as it holds them.
+
+        Raises:
+            FileNotInBaseError: if the base holds no file where the file stood before the change.
+            LineRangeError: if the lines run backwards, or start below the first.
+        """
+        return await self._history.history(self._versions.pinned_base, self._path_in_base(path), lines)
+
+    def _path_in_base(self, path: str) -> str:
+        """Where a file of the change stood in the review's base: where it moved from, if it moved.
+
+        Raises:
+            FileNotInBaseError: if the base holds no file there.
+        """
+        path_before = path_before_in(self._content.files, path)
+        if not self.base_holds(path_before):
+            msg = f"the review's base holds no file at {path_before}"
+            raise FileNotInBaseError(msg)
+        return path_before
+
+    @override
     def base_holds(self, path: str) -> bool:
         return path in self._base_files
 
@@ -611,6 +656,18 @@ class FixedSource(ContentSource):
     async def file_of_take(self, path: str) -> OpenedFileOfTake:
         """Raises: NoRepositoryError, always: what was read once is every file there is to open."""
         msg = "No repository to open a file the review does not hold from"
+        raise NoRepositoryError(msg)
+
+    @override
+    async def blame(self, path: str) -> FileBlame:
+        """Raises: NoRepositoryError, always: what was read once has no commits."""
+        msg = "No repository whose commits changed these lines"
+        raise NoRepositoryError(msg)
+
+    @override
+    async def line_history(self, path: str, lines: LineSpan) -> LinesHistory:
+        """Raises: NoRepositoryError, always: what was read once has no commits."""
+        msg = "No repository whose commits changed these lines"
         raise NoRepositoryError(msg)
 
     @override

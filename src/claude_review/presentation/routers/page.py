@@ -10,6 +10,7 @@ from claude_review.domain.code_names import FIRST_COLUMN, CodePlace
 from claude_review.domain.exceptions import (
     AnchorLinesNotShownError,
     BlobTooLargeError,
+    FileNotInBaseError,
     FileNotInReviewError,
     FileUnreadableError,
     HandedWordsChangedError,
@@ -29,7 +30,7 @@ from claude_review.domain.exceptions import (
     UnknownImageError,
     UnknownVersionError,
 )
-from claude_review.domain.models import BLOB_ID, FIRST_LINE, MAX_ID_LENGTH, MAX_PATH_LENGTH, LineSide
+from claude_review.domain.models import BLOB_ID, FIRST_LINE, MAX_ID_LENGTH, MAX_PATH_LENGTH, LineSide, LineSpan
 from claude_review.presentation.dependencies import BroadcastDep, ReleaseDep, ReviewDep
 from claude_review.presentation.errors import Takes, refusals
 from claude_review.presentation.schemas.agent import (
@@ -59,6 +60,7 @@ from claude_review.presentation.schemas.content import (
     where_from_domain,
 )
 from claude_review.presentation.schemas.findings import TakeFindings
+from claude_review.presentation.schemas.line_history import BlameResponse, LineHistoryResponse
 from claude_review.presentation.schemas.story import StoryHeld, StoryResponse
 from claude_review.presentation.schemas.threads import (
     AskRequest,
@@ -339,6 +341,37 @@ async def get_file_of_take(
     Whole where the review reads its lines; one that is not text, or too large, says so and shows none.
     """
     return FileOfTakeResponse.from_domain(await review.file_of_take(path))
+
+
+@router.get("/blame", responses=refusals(NoRepositoryError, FileNotInBaseError, takes=Takes.PARAMETERS))
+async def get_blame(
+    # The file as the diff names it: the review finds where it stood in its base
+    path: Annotated[str, Query(min_length=1, max_length=MAX_PATH_LENGTH)],
+    review: ReviewDep,
+) -> BlameResponse:
+    """Say who changed each line of a file of the change last, as the review's base holds it.
+
+    Those are the lines a removed line and a kept one stand on, numbered as
+    the diff numbers its old side.
+    """
+    return BlameResponse.from_domain(await review.blame(path))
+
+
+@router.get(
+    "/line-history",
+    responses=refusals(NoRepositoryError, FileNotInBaseError, LineRangeError, takes=Takes.PARAMETERS),
+)
+async def get_line_history(
+    # The file as the diff names it: the review finds where it stood in its base
+    path: Annotated[str, Query(min_length=1, max_length=MAX_PATH_LENGTH)],
+    # Numbered as the review's base holds the file, the diff's old side
+    first: Annotated[int, Query(ge=FIRST_LINE)],
+    last: Annotated[int, Query(ge=FIRST_LINE)],
+    review: ReviewDep,
+) -> LineHistoryResponse:
+    """Say how some lines of a file of the change came to be, as the review's base holds them: each commit that
+    changed them, newest first, and what it did to them."""
+    return LineHistoryResponse.from_domain(await review.line_history(path, LineSpan(first=first, last=last)))
 
 
 @router.get("/findings")
