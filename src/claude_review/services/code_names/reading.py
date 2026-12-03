@@ -5,8 +5,9 @@ a string holds is never a place a name stands. What no grammar reads — a
 file of no language here, a Svelte component's markup — is read as text,
 each whole word in it taken for a name. The names outlining a file, those
 standing at its top, are read off the same definitions' patterns of a kind
-that can stand there, each with the lines it is defined on. Parsing is the
-CPU's work: whoever asks runs this off the event loop.
+that can stand there, each with the lines it is defined on. A file's code as
+its grammar reads it (`read_code`) is what the built-in findings' rules read.
+Parsing is the CPU's work: whoever asks runs this off the event loop.
 """
 
 import re
@@ -214,7 +215,7 @@ def word_at(path: str, content: bytes, line: int, column: int) -> str:
 def places_of(path: str, content: bytes, name: str, added_lines: frozenset[int]) -> list[NamePlace]:
     """Every place a name stands in a file, in the order of the file; `added_lines` are those the change wrote."""
     source = SourceLines.of(content)
-    code = _read_code(path, content)
+    code = _code_looked_up(path, content)
     named = [] if code is None else _named_places(path, source, code, name, added_lines)
     texts = _text_places(path, source, code, name, added_lines)
     return sorted([*named, *texts], key=lambda place: (place.line, place.column))
@@ -224,7 +225,7 @@ def outline(path: str, content: bytes) -> list[OutlinedName] | None:
     """The names outlining a file, each once, in the order of the file; none in a file of no grammar, and None
     where its parse was given up, so nothing can be said of what it outlines."""
     try:
-        code = _code_of(path, content)
+        code = read_code(path, content)
     except ParseGivenUpError:
         return None
     if code is None:
@@ -241,7 +242,7 @@ def outline(path: str, content: bytes) -> list[OutlinedName] | None:
 
 def _name_at(path: str, source: SourceLines, position: LinePosition) -> str | None:
     """The name the file's grammar reads at a character, if the character is code and a name's."""
-    code = _read_code(path, source.content)
+    code = _code_looked_up(path, source.content)
     start = source.offset_of(position)
     if code is None or not code.holds(start):
         return None
@@ -250,16 +251,16 @@ def _name_at(path: str, source: SourceLines, position: LinePosition) -> str | No
     return None if name is None else code.text_of(name)
 
 
-def _read_code(path: str, content: bytes) -> ReadCode | None:
+def _code_looked_up(path: str, content: bytes) -> ReadCode | None:
     """A file's code read by its grammar, for the lookup; None where it has none to read, or its parse was given up:
     the lookup then reads the file as text."""
     try:
-        return _code_of(path, content)
+        return read_code(path, content)
     except ParseGivenUpError:
         return None
 
 
-def _code_of(path: str, content: bytes) -> ReadCode | None:
+def read_code(path: str, content: bytes) -> ReadCode | None:
     """A file's code read by its grammar; None for a file of no grammar here, or none of whose stretches is code.
 
     Raises:

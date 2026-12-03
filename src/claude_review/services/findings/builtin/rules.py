@@ -1,0 +1,125 @@
+"""The rules the review brings: a row each in `BUILTIN_RULES`, each a class reading a file's syntax tree.
+
+A rule reads the tree its file's grammar parsed (`read_code`), so a word in a
+comment, a string or a component's markup is never code it finds anything
+in. What a rule needs of each language is data beside it, by the grammar's
+language; a language it has none for it passes over.
+"""
+
+from abc import ABC, abstractmethod
+from typing import override
+
+from pydantic import BaseModel, ConfigDict
+from tree_sitter import Language, Node, Query, QueryCursor
+
+from claude_review.domain.findings import SOURCE_ENDS, Detection, RuleId
+from claude_review.domain.models import FIRST_LINE
+from claude_review.services.code_names.languages import (
+    JAVASCRIPT_LANGUAGE,
+    NAME_CAPTURE,
+    PYTHON_FUNCTIONS,
+    PYTHON_LANGUAGE,
+    SCRIPT_FUNCTIONS,
+    TSX_LANGUAGE,
+    TYPESCRIPT_LANGUAGE,
+)
+from claude_review.services.code_names.reading import ReadCode
+
+# Whose rules these are: the first part of each one's id
+BUILTIN_SOURCE = "builtin"
+NESTED_FUNCTION = f"{BUILTIN_SOURCE}{SOURCE_ENDS}nested-function"
+NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
+
+# What a rule's query captures the node it is about as; the name that node defines is captured as `@name`
+FOUND_CAPTURE = "found"
+
+PYTHON_NAMED_FUNCTIONS = "(function_definition name: (identifier) @name) @found"
+# A function declared, and one written as a value and given a name by a declaration; one handed to a call has none
+SCRIPT_NAMED_FUNCTIONS = """
+(function_declaration name: (identifier) @name) @found
+(generator_function_declaration name: (identifier) @name) @found
+(variable_declarator
+  name: (identifier) @name
+  value: [(arrow_function) (function_expression) (generator_function)]) @found
+"""
+
+
+class RuleHit(BaseModel):
+    """What a built-in rule found at a line of a file's content, wherever the file stands."""
+
+    model_config = ConfigDict(frozen=True)
+
+    rule: RuleId
+    line: int
+    message: str
+
+    def at(self, path: str) -> Detection:
+        """The hit as found in the file at this path."""
+        return Detection(rule=self.rule, path=path, line=self.line, message=self.message)
+
+
+class SyntaxRule(ABC):
+    """A built-in rule: what it finds in a file's code, as the file's grammar read it."""
+
+    @abstractmethod
+    def hits(self, code: ReadCode) -> list[RuleHit]:
+        """What it finds in the code."""
+
+
+class NamedFunctions(BaseModel):
+    """How one language names its functions: a query of each function given a name, and the nodes that are
+    functions."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
+
+    # Each function a name is given, captured as `@found`
+    named: Query
+    functions: frozenset[str]
+
+
+class NestedFunction(SyntaxRule):
+    """A function defined inside another, which a helper never is: it is a function of its module, read and tested
+    by itself. A function handed to a call is given no name, and is none."""
+
+    def __init__(self, languages: dict[Language, NamedFunctions]) -> None:
+        self._languages = languages
+
+    @override
+    def hits(self, code: ReadCode) -> list[RuleHit]:
+        named = self._languages.get(code.grammar.language)
+        if named is None:
+            return []
+        hits = []
+        for _, captures in QueryCursor(named.named).matches(code.root):
+            [function] = captures[FOUND_CAPTURE]
+            [name] = captures[NAME_CAPTURE]
+            if _inside_function(function, code.grammar.scopes, named.functions):
+                hits.append(
+                    RuleHit(
+                        rule=NESTED_FUNCTION,
+                        line=name.start_point.row + FIRST_LINE,
+                        message=NESTED_FUNCTION_SAYS.format(name=code.text_of(name)),
+                    )
+                )
+        return hits
+
+
+def _inside_function(node: Node, scopes: frozenset[str], functions: frozenset[str]) -> bool:
+    """Whether the nearest node holding this one that opens a scope is a function, not a class or a namespace."""
+    holding = node.parent
+    while holding is not None and holding.type not in scopes:
+        holding = holding.parent
+    return holding is not None and holding.type in functions
+
+
+# A Svelte component's scripts are read as TypeScript
+NAMED_FUNCTIONS = {
+    PYTHON_LANGUAGE: NamedFunctions(named=Query(PYTHON_LANGUAGE, PYTHON_NAMED_FUNCTIONS), functions=PYTHON_FUNCTIONS),
+    **{
+        language: NamedFunctions(named=Query(language, SCRIPT_NAMED_FUNCTIONS), functions=SCRIPT_FUNCTIONS)
+        for language in (JAVASCRIPT_LANGUAGE, TYPESCRIPT_LANGUAGE, TSX_LANGUAGE)
+    },
+}
+
+# Every rule the built-in detector runs: a rule is added by a row here and its class
+BUILTIN_RULES: list[SyntaxRule] = [NestedFunction(NAMED_FUNCTIONS)]

@@ -40,6 +40,7 @@ from claude_review.domain.models import (
 from claude_review.domain.story import CodeMovedOn, Chapter, KeptStory, LeftOut, Step, StepNow, StoryAsking
 from claude_review.presentation.schemas.records import GuideChange, SettingsChange
 from claude_review.services.code_names.found import FoundSoFar
+from claude_review.services.findings.builtin.rules import RuleHit
 from claude_review.presentation.schemas.refusal import FieldRefusal
 from tests.helpers import line_anchor, story_anchor
 from tests.stories import canvas_story, hunk
@@ -162,6 +163,9 @@ FOUND = FoundSoFar(
     complete=False,
 )
 TAKE_FOUND_IN = 4
+# What a built-in rule found in a content, the same at a path, and as a finding of the take
+HIT = RuleHit(rule="builtin/nested-function", line=2, message="`inner` is defined inside another function")
+DETECTION = HIT.at("src/outer.py")
 
 MADE = [
     MadeFrom(what="a piece of a file", source=FILE, made=FILE.showing(OTHER_ROWS), replaced={"hunks"}),
@@ -269,6 +273,13 @@ MADE = [
         replaced={"changed_since"},
     ),
     MadeFrom(what="the names found, of a take", source=FOUND, made=FOUND.in_take(TAKE_FOUND_IN), replaced={"take"}),
+    MadeFrom(what="a rule's hit, found in a file", source=HIT, made=DETECTION, replaced={"path"}),
+    MadeFrom(
+        what="a detection, as a finding of the take",
+        source=DETECTION,
+        made=DETECTION.found("0a1b2c3d4e5f6a7b-0"),
+        replaced={"fingerprint"},
+    ),
 ]
 EACH_MADE = pytest.mark.parametrize("model", MADE, ids=[model.what for model in MADE])
 

@@ -203,10 +203,9 @@ SVELTE_SCRIPTS = f"(script_element (raw_text) @{CODE_CAPTURE})"
 PYTHON_WRAPPERS = frozenset({"decorated_definition"})
 SCRIPT_WRAPPERS = frozenset({"export_statement"})
 
-# What opens a scope of its own, as a grammar's `locals.scm` marks `@local.scope`: a function of any form, a
-# class's body, and in TypeScript a namespace. A block of an `if` or a `try` does not
-PYTHON_SCOPES = frozenset({"function_definition", "class_definition"})
-SCRIPT_SCOPES = frozenset(
+# A function of any form, declared, written as a value or a method
+PYTHON_FUNCTIONS = frozenset({"function_definition"})
+SCRIPT_FUNCTIONS = frozenset(
     {
         "function_declaration",
         "generator_function_declaration",
@@ -214,9 +213,13 @@ SCRIPT_SCOPES = frozenset(
         "generator_function",
         "arrow_function",
         "method_definition",
-        "class_body",
     }
 )
+
+# What opens a scope of its own, as a grammar's `locals.scm` marks `@local.scope`: a function, a class's body, and
+# in TypeScript a namespace. A block of an `if` or a `try` does not
+PYTHON_SCOPES = PYTHON_FUNCTIONS | {"class_definition"}
+SCRIPT_SCOPES = SCRIPT_FUNCTIONS | {"class_body"}
 TYPESCRIPT_SCOPES = SCRIPT_SCOPES | {"internal_module", "module"}
 
 PYTHON = Grammar.reading(

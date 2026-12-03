@@ -1,4 +1,5 @@
-"""What a review asks of the world around it: git, the disk, the clock, the pages open on it, and a reader's changes.
+"""What a review asks of the world around it: git, the disk, the clock, the pages open on it, a reader's changes, and
+whatever finds things in its code.
 
 The services build on these and never on what implements them, which sits
 in a layer the services do not import. Each is an abstract class its
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from claude_review.domain.findings import Detection, FileToDetect
 from claude_review.domain.models import BlobsAt, Checkout, DiffFile, EpochMillis, FilesRead, GitRef
 from claude_review.domain.page_events import PageEvent
 
@@ -167,6 +169,23 @@ class OutlinesKept(ABC):
     @abstractmethod
     async def keep(self, kept: dict[str, bytes]) -> None:
         """Keep each of these under its key, in place of what was kept there."""
+
+
+class Detector(ABC):
+    """A source of findings: what its rules found in files of a take."""
+
+    @property
+    @abstractmethod
+    def source(self) -> str:
+        """Whose rules it runs: the first part of the id of every rule it reports."""
+
+    @abstractmethod
+    async def detect(self, files: list[FileToDetect]) -> list[Detection]:
+        """What its rules found in these files, on any of their lines; a file of no language it reads is passed over.
+
+        Raises:
+            DetectorFailedError: if it can say nothing of the files.
+        """
 
 
 class ReviewedRepository(Repository, TreesRead):
