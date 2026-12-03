@@ -1,10 +1,11 @@
 """The findings of the take on screen, as the review's `ReviewFindings` holds them: their one owner.
 
 Each take is looked at in the background, from the moment it is taken: the
-pages are told it is being read, then what was found. A later take takes
-the place of one still being read, whose findings no page is ever told.
-The source works the findings out; a test puts one in its place that
-answers each take when the test lets it.
+pages are told it is being read, then what was found, or that it could not
+be read. A later take takes the place of one still being read, whose
+findings no page is ever told, and a review that ends calls off a look
+under way. The source works the findings out; a test puts one in its place
+that answers each take as the test says, when the test says.
 """
 
 import asyncio
@@ -12,10 +13,11 @@ from typing import override
 
 from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
 from claude_review.domain.models import TreeState
-from claude_review.domain.page_events import FindingsChanged
+from claude_review.domain.page_events import FindingsChanged, ReviewEnded
 from claude_review.services.review.content_sources import FixedSource
 from claude_review.services.review.review_content import ReviewContent
 from claude_review.services.review.review_findings import FindingsSource, ReviewFindings
+from claude_review.services.review.review_lifetime import EndReason, ReviewLifetime
 from tests.helpers import SETTLE_SECONDS, RecordingPage, files_opening_of, one_line_file
 
 NO_TREE: TreeState = frozenset()
@@ -36,55 +38,90 @@ def found_in(take: int) -> TakeFindings:
 
 
 class SourceOfTheTest(FindingsSource):
-    """A source that answers each take with what `found_in` says of it, once the test lets that take through."""
+    """A source that answers each take with what the test sets on its answer, once the test sets it."""
 
     def __init__(self) -> None:
-        self.let_through: dict[int, asyncio.Event] = {OPENED.take: asyncio.Event(), RETAKEN.take: asyncio.Event()}
+        loop = asyncio.get_running_loop()
+        self.answers: dict[int, asyncio.Future[TakeFindings]] = {
+            OPENED.take: loop.create_future(),
+            RETAKEN.take: loop.create_future(),
+        }
 
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
-        await self.let_through[content.take].wait()
-        return found_in(content.take)
+        return await self.answers[content.take]
 
 
-async def until_read(findings: ReviewFindings) -> None:
-    """Return once the take looked at last is read, the loop turned as often as that takes, failing the test where it
-    never is."""
+class FindingsOfTheTest:
+    """The findings of a review, its pages, its lifetime and the source behind them, as one test holds them."""
+
+    def __init__(self) -> None:
+        self.page = RecordingPage()
+        self.source = SourceOfTheTest()
+        self.lifetime = ReviewLifetime(self.page)
+        self.findings = ReviewFindings(self.source, self.page, self.lifetime)
+
+
+async def until_reading(findings: ReviewFindings, reading: FindingsReading) -> None:
+    """Return once the take looked at last has got so far, the loop turned as often as that takes, failing the test
+    where it never does."""
     async with asyncio.timeout(SETTLE_SECONDS):
-        while findings.held.reading is not FindingsReading.READ:
+        while findings.held.reading is not reading:
             await asyncio.sleep(0)
 
 
 async def test_the_pages_are_told_a_take_is_being_read_and_then_what_was_found() -> None:
-    page = RecordingPage()
-    source = SourceOfTheTest()
-    findings = ReviewFindings(source, page)
+    held = FindingsOfTheTest()
 
-    findings.look_at(OPENED)
-    source.let_through[OPENED.take].set()
-    await until_read(findings)
+    held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_in(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
 
-    assert page.told == [
+    assert held.page.told == [
         FindingsChanged(findings=TakeFindings.detecting(OPENED.take)),
         FindingsChanged(findings=found_in(OPENED.take)),
     ]
 
 
 async def test_a_later_take_takes_the_place_of_one_still_being_read() -> None:
-    """The earlier take's findings, worked out after all, are told to no page and held by nobody."""
-    page = RecordingPage()
-    source = SourceOfTheTest()
-    findings = ReviewFindings(source, page)
+    """The earlier take's reading is called off: its findings are told to no page and held by nobody."""
+    held = FindingsOfTheTest()
 
-    findings.look_at(OPENED)
+    held.findings.look_at(OPENED)
     await asyncio.sleep(0)
-    findings.look_at(RETAKEN)
-    source.let_through[OPENED.take].set()
-    source.let_through[RETAKEN.take].set()
-    await until_read(findings)
+    held.findings.look_at(RETAKEN)
+    held.source.answers[RETAKEN.take].set_result(found_in(RETAKEN.take))
+    await until_reading(held.findings, FindingsReading.READ)
 
-    assert (findings.held, page.told[-1]) == (found_in(RETAKEN.take), FindingsChanged(findings=found_in(RETAKEN.take)))
-    assert FindingsChanged(findings=found_in(OPENED.take)) not in page.told
+    assert (held.findings.held, held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
+        found_in(RETAKEN.take),
+        FindingsChanged(findings=found_in(RETAKEN.take)),
+        True,
+    )
+
+
+async def test_a_take_whose_reading_failed_is_told_unread() -> None:
+    held = FindingsOfTheTest()
+
+    held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_exception(ValueError("a detector's own fault"))
+    await until_reading(held.findings, FindingsReading.UNREAD)
+
+    assert held.page.told[-1] == FindingsChanged(findings=TakeFindings.unread(OPENED.take))
+
+
+async def test_a_review_that_ends_calls_off_the_reading_under_way_and_tells_nothing_after() -> None:
+    held = FindingsOfTheTest()
+
+    held.findings.look_at(OPENED)
+    await asyncio.sleep(0)
+    held.lifetime.end(EndReason.FINISHED)
+    async with asyncio.timeout(SETTLE_SECONDS):
+        await asyncio.wait({held.source.answers[OPENED.take]})
+
+    await asyncio.sleep(0)
+
+    assert (held.source.answers[OPENED.take].cancelled(), held.page.told[-1]) == (True, ReviewEnded(finished=True))
 
 
 async def test_a_review_of_files_finds_nothing_in_them() -> None:

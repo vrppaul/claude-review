@@ -147,7 +147,7 @@ class Review:
         self._story = ReviewStory(clock, takes=source, takes_a_story=source.is_a_change)
         self._inbox = AgentInbox(self._lifetime, standing=self._story)
         self._checks = ReviewChecks(source, clock, page)
-        self._findings = ReviewFindings(source, page)
+        self._findings = ReviewFindings(source, page, self._lifetime)
         self._record = record
         # Chosen once: a review of a conversation quotes what each comment is
         # on, since the agent will not have the conversation in front of it
