@@ -27,6 +27,7 @@ from claude_review.domain.models import (
     OverviewBlock,
     OverviewText,
     ReaderSettings,
+    RoundUnderWay,
     SaidAsHanded,
     SaidInPanel,
     StoryWriting,
@@ -146,6 +147,8 @@ ASKED_AT = 1_760_000_000_000
 TAKEN_AT = 1_760_000_004_000
 ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=None, stopped=False)
 TAKEN_ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=TAKEN_AT, stopped=False)
+# A round sent and waiting in the agent's inbox, which an agent takes a few seconds later
+ROUND_SENT = RoundUnderWay(number=2, sent_at=ASKED_AT, taken_at=None)
 # A story kept as it was told, in the first round, and a round's work that moved the code on under it
 KEPT_STORY = KeptStory(told=TOLD_STORY, told_on="a tree written down", round=1, moved_on=None)
 # A check held, with everything a report may say: a summary, and a place it failed, with why
@@ -258,6 +261,9 @@ MADE = [
         source=TAKEN_ASKING,
         made=TAKEN_ASKING.stopped_by_the_reader(),
         replaced={"stopped"},
+    ),
+    MadeFrom(
+        what="a round taken by an agent", source=ROUND_SENT, made=ROUND_SENT.taken(TAKEN_AT), replaced={"taken_at"}
     ),
     MadeFrom(
         what="a story kept, as a later take found its code",

@@ -207,6 +207,19 @@ class StoryAsking(Schema):
         return cls(asked_at=asking.asked_at, taken_at=asking.taken_at, stopped=asking.stopped)
 
 
+class RoundUnderWay(Schema):
+    """The round sent last, until the agent has worked it through: when it was sent, and taken."""
+
+    number: int
+    sent_at: EpochMillis
+    # When an agent took it from its inbox; None while it waits there
+    taken_at: EpochMillis | None
+
+    @classmethod
+    def from_domain(cls, under_way: models.RoundUnderWay) -> Self:
+        return cls(number=under_way.number, sent_at=under_way.sent_at, taken_at=under_way.taken_at)
+
+
 class OnBranch(Schema):
     """A branch checked out, by its name: the branch the change is made on."""
 
@@ -319,8 +332,10 @@ class ReviewResponse(Schema):
     # nothing of what it is made of: the page keeps the reader's unsent work
     # under it, and knows by it a review on this port that is not its own
     identity: str
-    # Which round is being written, and whether anything is there to answer it
+    # Which round is being written, the one sent last until the agent has
+    # worked it through, and whether anything is there to answer it
     round: int
+    round_under_way: RoundUnderWay | None
     answerer_attached: StrictBool
     # What the agent last said about itself, and what it says it is doing now
     agent: AgentStatus
@@ -395,7 +410,7 @@ class VersionsResponse(Schema):
 
 
 class RetakeResponse(Schema):
-    """Response for POST /api/retake — the diff taken again.
+    """Response for POST /api/retake and POST /api/diff/retake — the diff taken again, by the agent or the reader.
 
     The files that changed are named, so an agent that has come back to a
     review it left knows which ones to read again rather than all of them.

@@ -72,7 +72,7 @@ describe('when the tree moves under the review', () => {
 	it('takes the diff again when the reader asks for it', async () => {
 		const user = userEvent.setup({ delay: null });
 		const server = fakeServer();
-		server.answer('POST /api/retake', {
+		server.answer('POST /api/diff/retake', {
 			file_count: 1,
 			round: 2,
 			changes: { since_round: 1, base_key: 'round:1', paths: [] }
@@ -82,7 +82,7 @@ describe('when the tree moves under the review', () => {
 		const { getByTestId } = render(DiffNotice, inReview(review));
 		await user.click(getByTestId('retake-diff'));
 
-		expect(server.requests).toMatchObject([{ method: 'POST', path: '/api/retake' }]);
+		expect(server.requests).toMatchObject([{ method: 'POST', path: '/api/diff/retake' }]);
 	});
 
 	it('stays dismissed until something moves again', async () => {
@@ -216,7 +216,7 @@ describe('a bar that could not do what it was asked', () => {
 		const user = userEvent.setup({ delay: null });
 		const server = fakeServer();
 		server.answer('GET /api/diff', diffResponse({ base: sinceRound(1) }));
-		server.refuse('POST /api/retake', SERVER_ERROR, 'The repository is locked');
+		server.refuse('POST /api/diff/retake', SERVER_ERROR, 'The repository is locked');
 		await review.diff.setBase('round:1');
 		review.diff.treeMoved.note(1);
 

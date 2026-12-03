@@ -20,7 +20,15 @@ from claude_review.domain.models import (
     VersionKey,
     VersionOnOffer,
 )
-from claude_review.presentation.schemas.content import ChangesSince, ReviewVersion, ShownBase, VersionKind
+from claude_review.presentation.schemas.base import made_or_none
+from claude_review.presentation.schemas.content import (
+    ChangesSince,
+    RetakeResponse,
+    ReviewVersion,
+    ShownBase,
+    VersionKind,
+)
+from claude_review.services.review.review import TakenAgain
 from claude_review.services.review_opening import UNCOMMITTED, changes_since
 
 # The keys, as the page holds them: the review's own base, and the prefixes
@@ -128,4 +136,15 @@ def changes_since_round(changes: ChangedSinceRound) -> ChangesSince:
     """What changed since a round began, with the key that shows just that."""
     return ChangesSince(
         since_round=changes.round, base_key=key_text(RoundKey(round=changes.round)), paths=changes.paths
+    )
+
+
+def retaken_answer(taken: TakenAgain) -> RetakeResponse:
+    """The diff taken again, as whoever asked reads it: what changed since its round began, with the key showing it."""
+    retaken = taken.retaken
+    return RetakeResponse(
+        file_count=retaken.file_count,
+        round=retaken.round,
+        changes=made_or_none(changes_since_round, retaken.changes),
+        checks_out_of_date=taken.checks_out_of_date,
     )

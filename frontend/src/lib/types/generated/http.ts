@@ -534,7 +534,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/retake": {
+    "/api/diff/retake": {
         parameters: {
             query?: never;
             header?: never;
@@ -545,17 +545,17 @@ export interface paths {
         put?: never;
         /**
          * Retake Diff
-         * @description Take the diff again, after the work a round asked for: the agent asks, and so does the page.
+         * @description Take the diff again at the reader's word, as the agent does after a round's work.
          *
          *     The pages on screen are told to reload it rather than being handed the
          *     files: a page has its own view of the diff — which files are folded,
          *     whether whitespace counts — and asking it to fetch keeps that one path.
          *     They are also told which files moved: a file the reader had ticked off
          *     keeps its tick through a retake, so without this they walk past code the
-         *     agent rewrote under them. The agent is told which of its checks the
-         *     change left out of date, to run again.
+         *     agent rewrote under them. A round the agent took stays with it: the
+         *     reader looking at its work half done has not seen it through.
          */
-        post: operations["retake_diff_api_retake_post"];
+        post: operations["retake_diff_api_diff_retake_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -720,6 +720,30 @@ export interface paths {
          *     empty one takes the line away.
          */
         post: operations["report_progress_api_progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/retake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retake After Work
+         * @description Take the diff again, done with the work of the round taken: the pages reload it, and the round is through.
+         *
+         *     The agent is told which files changed since the round began, so one
+         *     that has come back to a review it left reads only those again, and
+         *     which of its checks the change left out of date, to run again.
+         */
+        post: operations["retake_after_work_api_retake_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2061,7 +2085,7 @@ export interface components {
         };
         /**
          * RetakeResponse
-         * @description Response for POST /api/retake — the diff taken again.
+         * @description Response for POST /api/retake and POST /api/diff/retake — the diff taken again, by the agent or the reader.
          *
          *     The files that changed are named, so an agent that has come back to a
          *     review it left knows which ones to read again rather than all of them.
@@ -2092,6 +2116,7 @@ export interface components {
             identity: string;
             /** Round */
             round: number;
+            round_under_way: components["schemas"]["RoundUnderWay"] | null;
             /** Answerer Attached */
             answerer_attached: boolean;
             agent: components["schemas"]["AgentStatus"];
@@ -2149,6 +2174,18 @@ export interface components {
             markdown: string;
             /** Comment Count */
             comment_count: number;
+        };
+        /**
+         * RoundUnderWay
+         * @description The round sent last, until the agent has worked it through: when it was sent, and taken.
+         */
+        RoundUnderWay: {
+            /** Number */
+            number: number;
+            /** Sent At */
+            sent_at: number;
+            /** Taken At */
+            taken_at: number | null;
         };
         /**
          * SaidAsHanded
@@ -4072,7 +4109,7 @@ export interface operations {
             };
         };
     };
-    retake_diff_api_retake_post: {
+    retake_diff_api_diff_retake_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4429,6 +4466,44 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    retake_after_work_api_retake_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetakeResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

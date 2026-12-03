@@ -11,8 +11,9 @@ by the part that answers for it.
 `ReviewLifetime` of when the review ends and why, `BrowserPresence` of
 whether it is on the reader's screen, `Answerer` of the agent answering it,
 `AgentInbox` of what the reader handed over for the agent, `RoundTracker`
-of which round is being written, `Conversation` of what was said in the
-panel, `ReaderThreads` of the threads the page holds, `ReviewStory` of the
+of which round is being written and how far the agent is with the one sent
+last, `Conversation` of what was said in the panel, `ReaderThreads` of the
+threads the page holds, `ReviewStory` of the
 story told of its change and of the reader's asking for one,
 `ReviewChecks` of the checks the agent ran, `ReviewFindings` of what its
 detectors found on the lines a take added, the `ReviewRecord` of what it
@@ -70,7 +71,6 @@ from claude_review.domain.page_events import (
     AgentSaid,
     DiffRetaken,
     FileShown,
-    RoundBegan,
     StoryAskingChanged,
     StoryTold,
     ThreadAnswered,
@@ -138,7 +138,7 @@ class Review:
             reload_grace=RELOAD_GRACE_SECONDS, first_page_deadline=FIRST_PAGE_DEADLINE_SECONDS
         )
         self._lifetime = ReviewLifetime(page)
-        self._rounds = RoundTracker()
+        self._rounds = RoundTracker(page, clock)
         self._answerer = Answerer(page, clock, lease_seconds=ANSWERER_LEASE_SECONDS)
         self._conversation = Conversation(clock)
         self._threads = ReaderThreads()
@@ -166,6 +166,7 @@ class Review:
             identity=self._identity,
             opened_against=self._opened_against,
             round=self._rounds.current,
+            round_under_way=self._rounds.under_way,
             answerer_attached=self._answerer.attached,
             agent=self._answerer.status,
             takes_a_story=self._story.takes_a_story,
@@ -225,6 +226,9 @@ class Review:
         """
         named = self._named(files)
         self._answerer.report_work(message_id=message_id, text=text, files=named, steps=steps)
+        # The work line put out says the agent is done with the round it took, where there is no diff to retake
+        if self._answerer.work is None:
+            self._rounds.worked_through()
 
     def report_status(self, *, model: str | None, context: str | None) -> None:
         """Take what the agent says about itself."""
@@ -340,6 +344,8 @@ class Review:
             if isinstance(taken, StoryRequested):
                 self._tell_asking(self._story.asking)
                 log.info("story_request_taken")
+            elif isinstance(taken, RoundSubmission):
+                self._rounds.taken(taken)
             return taken
 
     def ask(self, question_id: str, thread: ThreadDraft) -> None:
@@ -498,13 +504,13 @@ class Review:
             anchors=self._anchors_of_the_diff,
         )
         submission = RoundSubmission(number=number, markdown=result.markdown, comment_count=result.comment_count)
-        self._rounds.sent(submission)
         self._inbox.hand_in(submission)
 
         if ends:
+            self._rounds.ended_with(submission)
             self._lifetime.end(EndReason.FINISHED)
         else:
-            self._page.tell(RoundBegan(number=self._rounds.begin_next()))
+            self._rounds.sent(submission)
 
         log.info("review_submitted", comment_count=result.comment_count, round=number, ended=ends)
         await self._keep()
@@ -568,8 +574,18 @@ class Review:
         """The story the review holds, on the take of its change on screen: None while nobody has told one."""
         return self._story.held
 
+    async def retake_after_work(self) -> TakenAgain:
+        """Take the diff again at the agent's word, done with the work of the round it took, and tell the pages so.
+
+        Raises:
+            NoRepositoryError: if the review's content did not come from a repository.
+        """
+        taken = await self.retake()
+        self._rounds.worked_through()
+        return taken
+
     async def retake(self) -> TakenAgain:
-        """Take the diff again, after the work a round asked for, follow the story told onto it, and tell the pages.
+        """Take the diff again, the reader or the agent asking, follow the story told onto it, and tell the pages.
 
         The source takes one retake at a time and reads the round from the
         review's rounds once its turn comes, so a round sent while git works

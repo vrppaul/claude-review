@@ -904,6 +904,25 @@ class RoundSubmission(BaseModel):
     comment_count: int
 
 
+class RoundUnderWay(BaseModel):
+    """The round sent last, from its sending until the agent has worked it through: when it was sent, and taken.
+
+    It ends once the agent, having taken it, takes the diff again or puts its
+    work line out: nothing else, and no clock, says it is worked through.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    number: int = Field(ge=FIRST_ROUND)
+    sent_at: EpochMillis
+    # When an agent took it from its inbox; None while it waits there
+    taken_at: EpochMillis | None
+
+    def taken(self, at: EpochMillis) -> RoundUnderWay:
+        """The round once an agent has taken it, at this moment."""
+        return RoundUnderWay(number=self.number, sent_at=self.sent_at, taken_at=at)
+
+
 class StaleStep(BaseModel):
     """A step of the story told whose code a round changed after it was told: its chapter, its file, its lines now."""
 

@@ -9,7 +9,7 @@ from claude_review.domain.models import CommentSeverity, FilePath
 from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, NamedFile
 from claude_review.presentation.schemas.base import Schema
 from claude_review.presentation.schemas.checks import Check
-from claude_review.presentation.schemas.content import ChangesSince, StoryAsking
+from claude_review.presentation.schemas.content import ChangesSince, RoundUnderWay, StoryAsking
 from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.threads import Anchor, ThreadAsHanded
 
@@ -26,7 +26,7 @@ class PushKind(StrEnum):
     STATUS — what the agent said about itself.
     POINT — a thread the agent raised on a line.
     CHANGED — the working tree moved away from the diff on screen.
-    ROUND — the round now being written.
+    ROUND — the round being written, and the one under way.
     DIFF — the diff was taken again.
     STORY — a story was told of the change.
     STORY_ASKING — how the reader's asking for a story now stands.
@@ -127,10 +127,13 @@ class ChangedPush(Push):
 
 
 class RoundPush(Push):
-    """The round now being written, after one was sent and the review stayed open."""
+    """How the rounds now stand, whole: one was sent and the next begun, or an agent took it or worked it through."""
 
     type: Literal[PushKind.ROUND] = PushKind.ROUND
+    # The round being written
     number: int
+    # The round sent last, until the agent has worked it through
+    under_way: RoundUnderWay | None
 
 
 class DiffPush(Push):

@@ -17,7 +17,7 @@ from claude_review.domain.page_events import (
     FindingsChanged,
     PageEvent,
     ReviewEnded,
-    RoundBegan,
+    RoundsChanged,
     StatusReported,
     StoryAskingChanged,
     StoryTold,
@@ -30,7 +30,7 @@ from claude_review.domain.page_events import (
 from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, NamedFile
 from claude_review.presentation.schemas.base import made_or_none
 from claude_review.presentation.schemas.checks import Check
-from claude_review.presentation.schemas.content import StoryAsking
+from claude_review.presentation.schemas.content import RoundUnderWay, StoryAsking
 from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.pushes import (
     AnswererPush,
@@ -88,8 +88,8 @@ def push_of(event: PageEvent) -> ServerPush:
             )
         case TreeMoved():
             return ChangedPush(moved_count=event.moved_count)
-        case RoundBegan():
-            return RoundPush(number=event.number)
+        case RoundsChanged():
+            return RoundPush(number=event.writing, under_way=made_or_none(RoundUnderWay.from_domain, event.under_way))
         case DiffRetaken():
             return DiffPush(file_count=event.file_count, changes=made_or_none(changes_since_round, event.changes))
         case StoryTold():

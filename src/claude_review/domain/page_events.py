@@ -18,6 +18,7 @@ from claude_review.domain.models import (
     CommentSeverity,
     FilePath,
     NamedFile,
+    RoundUnderWay,
     ThreadAsHanded,
 )
 from claude_review.domain.story import StoryAsking
@@ -97,10 +98,13 @@ class TreeMoved(PageEventBase):
     moved_count: int
 
 
-class RoundBegan(PageEventBase):
-    """The round now being written, after one was sent and the review stayed open."""
+class RoundsChanged(PageEventBase):
+    """How the rounds now stand, whole: one was sent and the next begun, or an agent took it or worked it through."""
 
-    number: int
+    # The round being written
+    writing: int
+    # The round sent last, until the agent has worked it through
+    under_way: RoundUnderWay | None
 
 
 class DiffRetaken(PageEventBase):
@@ -166,7 +170,7 @@ type PageEvent = (
     | StatusReported
     | ThreadRaised
     | TreeMoved
-    | RoundBegan
+    | RoundsChanged
     | DiffRetaken
     | StoryTold
     | StoryAskingChanged

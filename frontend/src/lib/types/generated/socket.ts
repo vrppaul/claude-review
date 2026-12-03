@@ -475,7 +475,7 @@ export interface components {
         };
         /**
          * RoundPush
-         * @description The round now being written, after one was sent and the review stayed open.
+         * @description How the rounds now stand, whole: one was sent and the next begun, or an agent took it or worked it through.
          */
         RoundPush: {
             /**
@@ -485,6 +485,19 @@ export interface components {
             type: "round";
             /** Number */
             number: number;
+            under_way: components["schemas"]["RoundUnderWay"] | null;
+        };
+        /**
+         * RoundUnderWay
+         * @description The round sent last, until the agent has worked it through: when it was sent, and taken.
+         */
+        RoundUnderWay: {
+            /** Number */
+            number: number;
+            /** Sent At */
+            sent_at: number;
+            /** Taken At */
+            taken_at: number | null;
         };
         /**
          * SaidAsHanded

@@ -43,6 +43,7 @@ from claude_review.presentation.schemas.agent import (
 )
 from claude_review.presentation.schemas.base import DEFAULT_WAIT_SECONDS, MAX_WAIT_SECONDS, SafeId
 from claude_review.presentation.schemas.checks import Check, CheckRequest
+from claude_review.presentation.schemas.content import RetakeResponse
 from claude_review.presentation.schemas.story import StoryRequest, StoryTakenResponse
 from claude_review.presentation.schemas.threads import (
     PointRequest,
@@ -50,6 +51,7 @@ from claude_review.presentation.schemas.threads import (
     Thread,
     ThreadSummary,
 )
+from claude_review.presentation.version_labels import retaken_answer
 from claude_review.services.review.agent_inbox import Silence
 
 
@@ -178,6 +180,17 @@ async def report_progress(request: ProgressRequest, review: ReviewDep) -> None:
         files=request.files,
         steps=[step.to_domain() for step in request.steps],
     )
+
+
+@router.post("/retake", responses=refusals(NoRepositoryError, takes=Takes.NOTHING))
+async def retake_after_work(review: ReviewDep) -> RetakeResponse:
+    """Take the diff again, done with the work of the round taken: the pages reload it, and the round is through.
+
+    The agent is told which files changed since the round began, so one
+    that has come back to a review it left reads only those again, and
+    which of its checks the change left out of date, to run again.
+    """
+    return retaken_answer(await review.retake_after_work())
 
 
 @router.post("/show", status_code=HTTPStatus.NO_CONTENT, responses=refusals(UnknownFileError, takes=Takes.JSON_BODY))
