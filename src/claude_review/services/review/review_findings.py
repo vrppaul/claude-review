@@ -51,30 +51,33 @@ class ReviewFindings:
         if self._looking is not None:
             self._looking.cancel()
         self._tell(TakeFindings.detecting(content.take))
-        looking = asyncio.create_task(self._look(content))
-        looking.add_done_callback(lambda looked: self._looked(content.take, looked))
-        self._looking = looking
+        self._looking = asyncio.create_task(self._look(content))
 
     async def _look(self, content: ReviewContent) -> None:
-        """Read a take for findings and tell the pages what was found, unless the review ends first, which calls the
-        reading off.
+        """Read a take for findings and tell the pages what was found, or that the reading failed, unless the review
+        ends first or a later take takes its place, either of which calls the reading off.
 
-        Raises:
-            Whatever the reading failed with: a detector's fault the review did not foresee.
+        Told in the look itself, so a look called off tells nothing and a later take's state stands. A failure is
+        logged as the reading ends, whether or not the look was called off meanwhile.
         """
-        found = asyncio.ensure_future(self._source.findings_of(content))
-        if await self._lifetime.before_the_end(found):
-            self._tell(found.result())
-
-    def _looked(self, take: int, looked: asyncio.Task[None]) -> None:
-        """Tell the pages a take could not be read where its reading failed, unless a later take took its place."""
-        # Called a turn of the loop after the reading ended, by when a later take may be read in its place
-        if looked is not self._looking or looked.cancelled() or looked.exception() is None:
-            return
-        log.error("findings_reading_failed", take=take, exc_info=looked.exception())
-        self._tell(TakeFindings.unread(take))
+        reading = asyncio.ensure_future(self._source.findings_of(content))
+        reading.add_done_callback(lambda read: _log_failure(content.take, read))
+        try:
+            if not await self._lifetime.before_the_end(asyncio.wait({reading})):
+                return
+        finally:
+            # A look called off, or a review ended, calls the reading off with it
+            reading.cancel()
+        failure = reading.exception()
+        self._tell(reading.result() if failure is None else TakeFindings.unread(content.take))
 
     def _tell(self, findings: TakeFindings) -> None:
         """Hold the findings of the take on screen as they now stand, and tell the pages."""
         self._held = findings
         self._page.tell(FindingsChanged(findings=findings))
+
+
+def _log_failure(take: int, read: asyncio.Future[TakeFindings]) -> None:
+    """Log the reading of a take that failed: a detector's fault the review did not foresee."""
+    if not read.cancelled() and read.exception() is not None:
+        log.error("findings_reading_failed", take=take, exc_info=read.exception())

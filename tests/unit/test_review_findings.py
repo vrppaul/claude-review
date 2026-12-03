@@ -12,6 +12,8 @@ import asyncio
 from pathlib import Path
 from typing import override
 
+from structlog.typing import EventDict
+
 from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
 from claude_review.domain.interfaces import GitError
 from claude_review.domain.models import BlobsAt, TreeState
@@ -119,6 +121,53 @@ async def test_a_take_whose_reading_failed_is_told_unread() -> None:
     await until_reading(held.findings, FindingsReading.UNREAD)
 
     assert held.page.told[-1] == FindingsChanged(findings=TakeFindings.unread(OPENED.take))
+
+
+class SourceRetakenAsItFails(SourceOfTheTest):
+    """A source whose reading of the opened take fails just as the review looks at the take after it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.findings: ReviewFindings | None = None
+
+    @override
+    async def findings_of(self, content: ReviewContent) -> TakeFindings:
+        return await READINGS[content.take](self, content)
+
+    async def _fails_as_retaken(self, content: ReviewContent) -> TakeFindings:
+        self.findings.look_at(RETAKEN)
+        msg = "a detector's own fault"
+        raise ValueError(msg)
+
+    async def _answers(self, content: ReviewContent) -> TakeFindings:
+        return await self.answers[content.take]
+
+
+# How the source of `SourceRetakenAsItFails` reads each take
+READINGS = {OPENED.take: SourceRetakenAsItFails._fails_as_retaken, RETAKEN.take: SourceRetakenAsItFails._answers}
+
+
+async def test_a_failed_reading_a_later_take_replaced_is_logged_and_the_later_take_stands(
+    logged: list[EventDict],
+) -> None:
+    page = RecordingPage()
+    source = SourceRetakenAsItFails()
+    findings = ReviewFindings(source, page, ReviewLifetime(page))
+    source.findings = findings
+
+    findings.look_at(OPENED)
+    await asyncio.sleep(0)
+    source.answers[RETAKEN.take].set_result(found_in(RETAKEN.take))
+    await until_reading(findings, FindingsReading.READ)
+    await asyncio.sleep(0)
+
+    assert (findings.held, FindingsChanged(findings=TakeFindings.unread(OPENED.take)) in page.told) == (
+        found_in(RETAKEN.take),
+        False,
+    )
+    assert [(entry["event"], entry["log_level"], entry["take"]) for entry in logged] == [
+        ("findings_reading_failed", "error", OPENED.take)
+    ]
 
 
 async def test_a_review_that_ends_calls_off_the_reading_under_way_and_tells_nothing_after() -> None:

@@ -19,11 +19,11 @@ from tests.without_git import PARSED_IN_TESTS, held_object_id
 
 NESTED_FUNCTION = "builtin/nested-function"
 
-# A function holding a run of comment lines Python's grammar reads in time that grows with its square, and how long
-# the test lets one file's parse take, short so the test stays cheap
-PADDING_LINES = 3000
-SLOW_TO_PARSE = b"def big():\n    def hidden():\n        pass\n" + b"    # pad\n" * PADDING_LINES
-SHORT_PARSE_SECONDS = 0.01
+# No time at all for a parse, which gives up any parse long enough for tree-sitter to ask its time, whatever the
+# machine's speed: it asks every so many steps, and a file of a few hundred lines takes that many
+NO_PARSE_SECONDS = 0
+PADDING_LINES = 300
+LONG_ENOUGH_TO_ASK = b"def big():\n    def hidden():\n        pass\n" + b"    # pad\n" * PADDING_LINES
 
 
 class Example(BaseModel):
@@ -174,11 +174,11 @@ async def test_a_function_defined_inside_another_is_said_by_its_rule_and_its_nam
 async def test_a_file_whose_parse_runs_too_long_yields_nothing_and_the_others_are_still_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(reading, "LONGEST_PARSE_SECONDS", SHORT_PARSE_SECONDS)
+    monkeypatch.setattr(reading, "LONGEST_PARSE_SECONDS", NO_PARSE_SECONDS)
     example = NESTED_FUNCTIONS["python: a function in a function"]
-    slow = FileToDetect(path="src/big.py", object_id=held_object_id(SLOW_TO_PARSE), content=SLOW_TO_PARSE)
+    given_up = FileToDetect(path="src/big.py", object_id=held_object_id(LONG_ENOUGH_TO_ASK), content=LONG_ENOUGH_TO_ASK)
 
-    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([slow, file_of(example)])
+    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([given_up, file_of(example)])
 
     assert [(detection.path, detection.line) for detection in detected] == [(example.path, 2)]
 
