@@ -281,6 +281,21 @@ Each waits on the owner's word; asked on 2026-11-23, not answered yet.
       `StepNow(...)`'s arguments on one line; a trailing comma would set one
       to a line, which the owner asked about.
 
+## Findings on added lines, beside the chunks planned
+
+What the server's first two chunks left that no later chunk of the design
+names.
+
+- [ ] `feat(findings)`: a detector says which files it could not read (a
+      parse given up), as the design's `Detected.unread`: the built-in one
+      now finds nothing in such a file, which a finding judged fixed would
+      take for its line made right. Comes with FIXED.
+- [ ] `perf(findings)`: every take reads each blob with added lines again,
+      though the built-in detector holds what it found in each content: a
+      retake of 10 files in a change of 410 takes 150–220 ms, most of it
+      reading. A detector that asks for content only where it has none
+      held would read 10.
+
 ## Finding your way in a review
 
 The owner's idea of 2026-11-18, a language server built in to find a name
