@@ -235,19 +235,8 @@ describe('where the checks failed', () => {
 });
 
 describe('what the rules found', () => {
-	/** A function defined inside another on new line 30, its rule sending it by itself; and one passing its call on. */
+	/** A function defined inside another on new line 30, its rule sending it by itself. */
 	const NESTED = finding({ path: 'src/app.py', line: 30, column: 0, words: 'there', message: 'a helper inside' });
-	const PASSES_ON = finding({
-		fingerprint: 'b2c3d4e5f6a7b8c9-0',
-		rule: 'builtin/pass-through',
-		title: 'Passes its call on',
-		path: 'src/app.py',
-		line: 30,
-		column: 0,
-		words: 'there',
-		message: 'only calls another',
-		sends: false
-	});
 
 	/** Make the review one whose rules found these on the take it opens on. */
 	function foundOnLine30(found: (typeof NESTED)[]): void {

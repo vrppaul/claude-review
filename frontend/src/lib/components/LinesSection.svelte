@@ -109,10 +109,10 @@
 	{@render apart?.()}
 	{#if findingsAsked.asked !== null}
 		{@const asked = findingsAsked.asked}
-		{@const [first, ...more] = review.findings.inFile(file.path).filter((found) => found.line === asked.line)}
+		{@const [first, ...more] = review.findings.onLine(file.path, asked.line)}
 		<!-- None where the rules no longer find anything on it: the take on screen moved on under the card -->
 		{#if first !== undefined}
-			<FindingsCard found={[first, ...more]} pressed={asked.pressed} close={() => findingsAsked.close()} />
+			<FindingsCard found={[first, ...more]} tag={asked.tag} close={() => findingsAsked.close()} />
 		{/if}
 	{/if}
 </section>

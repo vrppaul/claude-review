@@ -1,24 +1,28 @@
 <script lang="ts">
 	import type { Finding } from '$lib/types';
+	import Heading from '$lib/ui/Heading.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import type { UnderHead } from '$lib/ui/pane';
 	import Popover from '$lib/ui/Popover.svelte';
 	import Tag from '$lib/ui/Tag.svelte';
+	import { rulesBroken } from './findings-said';
 	import MarkdownRenderer from './MarkdownRenderer.svelte';
 
 	interface Props {
 		/** What the rules found on the line, in the order the review says them. */
 		found: [Finding, ...Finding[]];
-		/** What was pressed on the line: its tag, or the words underlined. */
-		pressed: HTMLElement;
+		/** The line's tag, which the card stands by and gives the keyboard back to. */
+		tag: HTMLElement;
 		/** Called once the card closes, by Escape, a press outside it or its close. */
 		close: () => void;
 	}
 
-	let { found, pressed, close }: Props = $props();
+	let { found, tag, close }: Props = $props();
 
 	const goes = $derived(found.filter((finding) => finding.sends).length);
-	const heading = $derived(found.length === 1 ? found[0].title : `${found.length} rules broken by ${found[0].words}`);
+	// One rule broken, however often, is named; more are counted
+	const rules = $derived(rulesBroken(found));
+	const heading = $derived(rules.length === 1 ? rules[0] : `${rules.length} rules broken on this line`);
 	const under = $derived<UnderHead>({ voice: 'reader', says: goingWithTheRound });
 
 	/** How many of what was found go with the reader's round by their rules, in words. */
@@ -36,11 +40,11 @@
 	<span class="min-w-0 flex-1">{goingSaid(found.length, goes)}</span>
 {/snippet}
 
-<!-- What the rules found on a line, in a card by what was pressed: the tag at the code's edge or the words underlined,
-	drawn apart from the lines, whose room left undrawn off screen would cut it. Each rule by its name where there are
-	more than one, and why, as its detector said it -->
+<!-- What the rules found on a line, in a card by the line's tag, opened by it or by the words underlined: drawn apart
+	from the lines, whose room left undrawn off screen would cut it. Each rule by its name where there are more than
+	one, and why, as its detector said it -->
 <Popover
-	control={pressed}
+	control={tag}
 	bind:open={() => true, (opened) => !opened && close()}
 	label={heading}
 	{heading}
@@ -52,13 +56,13 @@
 	<ul class="flex flex-col gap-3 p-3">
 		{#each found as finding (finding.fingerprint)}
 			<li class="flex flex-col gap-1">
-				{#if found.length > 1}
-					<p class="flex items-center justify-between gap-2 text-sm font-semibold">
-						{finding.title}
+				{#if rules.length > 1}
+					<div class="flex items-center justify-between gap-2">
+						<Heading tag="h3" heads="list" testId="finding-rule">{finding.title}</Heading>
 						{#if finding.sends}
 							<Tag tone="reader" title="Its rule sends it with your round" testId="finding-auto">Auto</Tag>
 						{/if}
-					</p>
+					</div>
 				{/if}
 				<div data-testid="finding-why">
 					<MarkdownRenderer text={finding.message} dense />

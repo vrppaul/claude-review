@@ -117,6 +117,8 @@ body {
 	);
 	content-visibility: auto;
 	contain-intrinsic-size: auto var(--cr-lines-room);
+	/* The room its code has, which a line's tag of what was found on it reads (LineTag) */
+	container: code-area / inline-size;
 }
 /* Where a file's lines go before they are built, as tall as they will be */
 .cr-file-placeholder {

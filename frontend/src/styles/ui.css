@@ -564,71 +564,52 @@
 }
 /*
  * The words a rule found breaking it (broken-words.ts): underlined in the warning's wave as an editor marks them, the
- * line's own highlighting kept; pressed, the card of what the rules found on the line opens
+ * line's own highlighting kept, and nothing more under the pointer; pressed, the card of what the rules found on the
+ * line opens
  */
 .cr-ui-broken-words {
 	cursor: pointer;
 	text-decoration: underline wavy var(--color-warning);
 	text-decoration-skip-ink: none;
 	text-decoration-thickness: var(--cr-line);
-	text-underline-offset: var(--cr-underline-offset);
-}
-.cr-ui-broken-words:hover {
-	border-radius: var(--radius-field);
-	background-color: var(--cr-warning-tint);
+	text-underline-offset: var(--cr-wave-offset);
 }
 /*
  * What was found on a line (LineTag), at the code's right edge: floated before the code in its cell, set in the
- * middle of its line. The warning's chip, and joined to it the reader's, edged in the warning while pointed at or
- * open
+ * middle of its line. Two of the library's tags joined, rounded as one, edged in the warning while pointed at or
+ * open; the keyboard's ring stays its own
  */
 .cr-ui-line-tag {
 	display: inline-flex;
 	float: right;
-	align-items: stretch;
-	margin-top: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
+	margin-top: calc((var(--cr-row-height) - var(--text-2xs--line-height) - 2 * var(--cr-line)) / 2);
 	margin-inline-start: --spacing(4);
 	overflow: hidden;
 	border-radius: var(--radius-field);
-	font-family: var(--font-sans);
-	font-size: var(--text-2xs);
-	font-weight: var(--font-weight-medium);
-	line-height: var(--text-2xs--line-height);
-	white-space: nowrap;
 }
-.cr-ui-line-tag:hover,
-.cr-ui-line-tag[aria-expanded='true'] {
+.cr-ui-line-tag > .cr-ui-tag {
+	border-radius: 0;
+}
+.cr-ui-line-tag:hover:not(:focus-visible),
+.cr-ui-line-tag[aria-expanded='true']:not(:focus-visible) {
 	outline: var(--cr-line) solid var(--color-warning);
 	outline-offset: calc(-1 * var(--cr-line));
-}
-.cr-ui-line-tag-found,
-.cr-ui-line-tag-goes {
-	display: inline-flex;
-	align-items: center;
-	gap: --spacing(1);
-	padding: 0 --spacing(1.5);
-}
-.cr-ui-line-tag-found {
-	background-color: var(--cr-warning-chip);
-	color: var(--color-warning);
 }
 .cr-ui-line-tag-more,
 .cr-ui-line-tag-count {
 	font-weight: var(--font-weight-semibold);
 }
-/* How many go with the reader's round by themselves, on their chip */
-.cr-ui-line-tag-goes {
+/* How many go with the reader's round by themselves, in bold figures as wide as one another, over the tag's own weight */
+.cr-ui-line-tag > .cr-ui-line-tag-goes {
 	gap: --spacing(0.5);
-	background-color: var(--cr-mark-chip);
-	color: var(--cr-mark-text);
 	font-weight: var(--font-weight-semibold);
 	font-variant-numeric: tabular-nums;
 }
-/* Where the line has room, the first found in words and how many more; where it has not, how many alone */
+/* Where the code area has room, the first found in words and how many more; where it has not, how many alone */
 .cr-ui-line-tag-count {
 	display: none;
 }
-@media (width < theme(--breakpoint-cr-line-tag-in-words)) {
+@container code-area (width < 60rem) {
 	.cr-ui-line-tag-words,
 	.cr-ui-line-tag-more {
 		display: none;

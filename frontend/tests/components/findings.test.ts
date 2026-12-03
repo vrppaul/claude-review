@@ -59,4 +59,31 @@ describe('the card of what the rules found on a line', () => {
 
 		expect(screen.getAllByTestId('finding-why').map(read)).toEqual(['a helper inside']);
 	});
+
+	it('names a rule broken twice on the line once, as the one rule it is', async () => {
+		drawnFinding([NESTED, { ...NESTED, fingerprint: 'c3d4e5f6a7b8c9d0-1', words: 'twice' }]);
+
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		expect(screen.getByTestId('finding-card-heading').textContent).toBe('Function inside a function');
+	});
+
+	it('closes on a second press of the line’s tag', async () => {
+		drawnFinding([NESTED]);
+		const tag = await screen.findByTestId('finding-tag');
+		await userEvent.click(tag);
+
+		await userEvent.click(tag);
+
+		expect(screen.queryByTestId('finding-card')).toBeNull();
+	});
+
+	it('gives the keyboard to the line’s tag as it closes, though the words opened it', async () => {
+		drawnFinding([NESTED]);
+		await userEvent.click(await screen.findByText('there'));
+
+		await userEvent.keyboard('{Escape}');
+
+		expect(document.activeElement).toBe(screen.getByTestId('finding-tag'));
+	});
 });

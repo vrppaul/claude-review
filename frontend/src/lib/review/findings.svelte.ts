@@ -14,7 +14,7 @@ export const NO_FINDINGS: readonly Finding[] = [];
 export class Findings {
 	#held: TakeFindings;
 	readonly #takeOnScreen: () => number;
-	// Asked for each file the tree lists and each file drawn, so grouped once a telling
+	// Asked for each file the tree lists and each line drawn, so grouped once a telling
 	readonly #byFile: ReadonlyMap<string, readonly Finding[]>;
 
 	/**
@@ -37,5 +37,10 @@ export class Findings {
 	/** What the rules found in a file of the take on screen, in the order of its lines. */
 	inFile(path: string): readonly Finding[] {
 		return this.#byFile.get(path) ?? NO_FINDINGS;
+	}
+
+	/** What the rules found on a line of a file of the take on screen, numbered on its new side. */
+	onLine(path: string, line: number): readonly Finding[] {
+		return this.inFile(path).filter((found) => found.line === line);
 	}
 }

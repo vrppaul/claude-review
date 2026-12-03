@@ -14,6 +14,7 @@
  * built, so what lies below stays where it is as they are.
  */
 
+import { SvelteMap } from 'svelte/reactivity';
 import { type Numbering, STORY_PIECES_NUMBERING } from '$lib/anchors/numbering';
 import { type DrawnFile, LineCommenting } from '$lib/components/line-commenting.svelte';
 import { LineNaming } from '$lib/components/line-naming';
@@ -250,8 +251,8 @@ export class FileDrawing implements DrawnFile {
 	readonly #end: ContextGap | null;
 	// Where the checks failed in the file, by the line of it as it stands: asked of every line drawn
 	readonly #failuresByLine: ReadonlyMap<number, readonly FailureFound[]>;
-	// What the rules found in the file, by the line of it as it stands: asked of every line drawn
-	readonly #findingsByLine: ReadonlyMap<number, readonly Finding[]>;
+	// The tag of what the rules found on each line that has one, by the line's number: as each tag announced itself
+	readonly #tags = new SvelteMap<number, HTMLElement>();
 	// The line the page took the reader to in its section, while the keyboard stays on it: asked of every line drawn
 	readonly #arrived: LineArrivedAt | null;
 	// The name gone to on it, found in the line as it is drawn while the line is lit
@@ -282,7 +283,6 @@ export class FileDrawing implements DrawnFile {
 		this.#failuresByLine = $derived(
 			Map.groupBy(review.checks.failuresIn(source.file().path), ({ failure }) => failure.line)
 		);
-		this.#findingsByLine = $derived(Map.groupBy(review.findings.inFile(source.file().path), (found) => found.line));
 		this.#arrived = $derived(review.sections.arrived.lineIn(source.section()));
 		this.#arrivedName = $derived(nameArrivedAt(review.sections, source.file().path, this.#arrived));
 		this.commenting = new LineCommenting(review, this);
@@ -313,7 +313,7 @@ export class FileDrawing implements DrawnFile {
 	 * review's own in every drawing.
 	 */
 	findingsOn(place: LinePlace): readonly Finding[] {
-		return place.side === 'new' ? (this.#findingsByLine.get(place.number) ?? NO_FINDINGS) : NO_FINDINGS;
+		return place.side === 'new' ? this.#review.findings.onLine(this.#source.file().path, place.number) : NO_FINDINGS;
 	}
 
 	/** A line's markup with the words a rule found breaking it underlined. */
@@ -327,19 +327,33 @@ export class FileDrawing implements DrawnFile {
 		);
 	}
 
-	/** Open the card of what the rules found on a line of the file as it stands, by what was pressed. */
-	askFindings(line: number, pressed: HTMLElement): void {
-		this.#source.findingsAsked().ask(line, pressed);
+	/** A line's tag of what the rules found on it announces itself as it is drawn, and is let go as it goes. */
+	holdTag(line: number, tag: HTMLElement): () => void {
+		this.#tags.set(line, tag);
+		return () => this.#letGoOfTag(line, tag);
+	}
+
+	/** A tag no longer drawn is let go, unless the line's next tag already took its place. */
+	#letGoOfTag(line: number, tag: HTMLElement): void {
+		if (this.#tags.get(line) === tag) this.#tags.delete(line);
+	}
+
+	/** A press on a line's tag: the card of what the rules found on the line opens by it, or closes where it is open. */
+	pressTag(line: number, tag: HTMLElement): void {
+		const asked = this.#source.findingsAsked();
+		if (asked.asked?.line === line) asked.close();
+		else asked.ask(line, tag);
 	}
 
 	/**
 	 * A press on a line's code: on the words a rule found breaking it, the card of what the rules found on the line
-	 * opens by them. One the lookup of a name took is its own.
+	 * opens by the line's tag, which takes the keyboard back as it closes. One the lookup of a name took is its own.
 	 */
 	pressBrokenWords(event: MouseEvent, drawn: DrawnLine): void {
 		if (event.defaultPrevented || !(event.target instanceof Element)) return;
-		const words = event.target.closest(`[data-role="${BROKEN_WORDS_ROLE}"]`);
-		if (words instanceof HTMLElement) this.askFindings(drawn.place.number, words);
+		const pressedWords = event.target.closest(`[data-role="${BROKEN_WORDS_ROLE}"]`) !== null;
+		const tag = this.#tags.get(drawn.place.number);
+		if (pressedWords && tag !== undefined) this.#source.findingsAsked().ask(drawn.place.number, tag);
 	}
 
 	/** Whether the card of what the rules found on a line is open. */

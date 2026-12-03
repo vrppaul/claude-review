@@ -171,19 +171,10 @@
 									<LineGutter drawn={row.right} side="new" reach="row-stop" {commenting} />
 								{/if}
 							</td>
-							<td
-								data-testid="split-new-code"
-								data-role={LINE_CODE_ROLE}
-								class={['cr-side-add cr-code-cell px-2 pr-4 whitespace-pre-wrap', tint(row.right, 'new')]}
-								onmousemove={(event) => row.right && naming?.point(event, event.currentTarget, row.right)}
-								onmouseleave={(event) => row.right && naming?.point(event, event.currentTarget, row.right)}
-								onclick={(event) => {
-									if (row.right === null) return;
-									naming?.press(event, event.currentTarget, row.right);
-									drawing.pressBrokenWords(event, row.right);
-								}}
-							>
-								<!-- What the rules found on it at the code's right edge, its count alone in half the room -->
+							<!-- What the rules found on it at the code's right edge, its count alone in half the room, before the
+								code so the code runs beside it; the code a block of its own, so whatever reads the line reads its
+								code alone -->
+							<td class={['cr-side-add cr-code-cell px-2 pr-4', tint(row.right, 'new')]}>
 								{#if row.right}{@const right = row.right}{@const [first, ...more] = drawing.findingsOn(
 										right.place
 									)}{#if first !== undefined}<FindingsTag
@@ -191,7 +182,21 @@
 											line={right.place.number}
 											found={[first, ...more]}
 											says="count"
-										/>{/if}{@html drawing.markupOf(right)}{/if}
+										/>{/if}
+									<div
+										data-testid="split-new-code"
+										data-role={LINE_CODE_ROLE}
+										role="presentation"
+										class="whitespace-pre-wrap"
+										onmousemove={(event) => naming?.point(event, event.currentTarget, right)}
+										onmouseleave={(event) => naming?.point(event, event.currentTarget, right)}
+										onclick={(event) => {
+											naming?.press(event, event.currentTarget, right);
+											drawing.pressBrokenWords(event, right);
+										}}
+									>
+										{@html drawing.markupOf(right)}
+									</div>{/if}
 							</td>
 						</tr>
 

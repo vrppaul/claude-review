@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- **What the review's rules find in a change.** A rule the review brings
+  underlines the words on an added line that break it, as an editor does,
+  and tags the line at the code's edge with the rule and how many of what
+  it found go with your round by themselves; pressing either opens a card
+  of why. The tree counts them on a file's row. The first rule finds a
+  function defined inside another.
 - **Who changed each line last.** The commit icon on a changed file's bar
   shows, in a column before its line numbers, who changed each line last
   at the review's base: the commit's age and summary on the first row of

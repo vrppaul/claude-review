@@ -22,7 +22,7 @@ import { fakeServer, SERVER_ERROR, takingStoryAskings, type FakeServer } from '.
 import { THIS_RUN } from './fake-socket';
 import { newComment, storyComment } from './new-comment';
 import { inReview, openReview, settingsWritingStories } from './review';
-import { takeFindings } from './findings';
+import { finding, takeFindings } from './findings';
 import { chatPush, handedOf, handedPush, handOverNext, namedFile, pushedAt } from './pushes';
 import { settled } from './settled';
 import { ASKED, codeMovedOn, readTheStoryAgain, STOPPED, storyHeld, storyResponse, TAKEN } from './story';
@@ -135,6 +135,15 @@ describe('what the server pushes, taken in', () => {
 		handOverNext(review, { type: 'checks', checks: [ranAgain] });
 
 		expect(review.checks.all).toEqual([ranAgain]);
+	});
+
+	it('holds what the rules found as the review opens, and what is pushed in its place, whole', () => {
+		const found = finding({ path: 'a.py', line: 3 });
+		review = openReview({ findings: takeFindings({ findings: [finding({ path: 'a.py', line: 1 })] }) });
+
+		handOverNext(review, { type: 'findings', findings: takeFindings({ findings: [found] }) });
+
+		expect(review.findings.inFile('a.py')).toEqual([found]);
 	});
 
 	it('brings the file the agent shows into view, and makes it the one being read', () => {
@@ -456,6 +465,15 @@ describe('catching up on what the server could not hand over again', () => {
 		expect(review.answerer.status).toEqual(status);
 		expect(review.answerer.work).toEqual(underWay);
 		expect(review.layout.agentPanel.open).toBe(true);
+	});
+
+	it('learns again what the rules found: a push missed in the gap is read', async () => {
+		const found = finding({ path: 'a.py', line: 3 });
+		caughtUpFrom().answer('GET /api/findings', takeFindings({ findings: [found] }));
+
+		await catchUp(review, GOES_ON_FROM);
+
+		expect(review.findings.inFile('a.py')).toEqual([found]);
 	});
 
 	it('reads the story the review holds now, in case one was told among what was missed', async () => {

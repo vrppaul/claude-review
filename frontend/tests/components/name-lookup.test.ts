@@ -8,6 +8,7 @@ import { caretByRangeAlone, caretFallsAt, caretRangeFallsAt, firstTextIn, noCare
 import { A_LATER_TAKE, addedLine, contextLine, diffFile, diffResponse, hunk, OF_FILES, removedLine } from '../diff';
 import { type FakeServer, fakeServer, SERVER_ERROR } from '../fake-server';
 import { frames } from '../frames';
+import { finding, takeFindings } from '../findings';
 import { openReview } from '../review';
 import { settled } from '../settled';
 import { storyResponse } from '../story';
@@ -99,6 +100,17 @@ describe('asking where a name is defined and used', () => {
 	it('asks the review about the character pressed, its column counted in characters as the review counts them', async () => {
 		server.answer('GET /api/name', TOTAL);
 		opened();
+
+		await pressWithTheKey(1, 8);
+
+		expect(namesAsked()).toEqual([{ path: 'src/notes.txt', side: 'new', line: '2', column: '7' }]);
+	});
+
+	it('asks about the same column on a line a rule found something on: the tag beside its code is none of it', async () => {
+		server.answer('GET /api/name', TOTAL);
+		opened({
+			findings: takeFindings({ findings: [finding({ path: 'src/notes.txt', line: 2, column: 0, words: 'say' })] })
+		});
 
 		await pressWithTheKey(1, 8);
 

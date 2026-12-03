@@ -117,24 +117,30 @@
 									{SIGNS[drawn.line.kind]}
 								</td>
 							{/if}
-							<td
-								data-testid="line-code"
-								data-role={LINE_CODE_ROLE}
-								class="cr-code-cell px-2 pr-4 whitespace-pre-wrap"
-								onmousemove={(event) => naming?.point(event, event.currentTarget, drawn)}
-								onmouseleave={(event) => naming?.point(event, event.currentTarget, drawn)}
-								onclick={(event) => {
-									naming?.press(event, event.currentTarget, drawn);
-									drawing.pressBrokenWords(event, drawn);
-								}}
-							>
-								<!-- What the rules found on it at the code's right edge, before the code so the code runs beside it -->
+							<!-- What the rules found on it at the code's right edge, before the code so the code runs beside it and
+								wraps under it; the code a block of its own, which alone keeps its spaces, so whatever reads the line
+								reads its code alone -->
+							<td class="cr-code-cell px-2 pr-4">
 								{#if first !== undefined}<FindingsTag
 										{drawing}
 										line={drawn.place.number}
 										found={[first, ...more]}
 										says="words"
-									/>{/if}{@html drawing.markupOf(drawn)}
+									/>{/if}
+								<div
+									data-testid="line-code"
+									data-role={LINE_CODE_ROLE}
+									role="presentation"
+									class="whitespace-pre-wrap"
+									onmousemove={(event) => naming?.point(event, event.currentTarget, drawn)}
+									onmouseleave={(event) => naming?.point(event, event.currentTarget, drawn)}
+									onclick={(event) => {
+										naming?.press(event, event.currentTarget, drawn);
+										drawing.pressBrokenWords(event, drawn);
+									}}
+								>
+									{@html drawing.markupOf(drawn)}
+								</div>
 							</td>
 						</tr>
 

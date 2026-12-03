@@ -4,10 +4,10 @@
  * lines, whose room left undrawn off screen would cut it.
  */
 
-/** A line asked about: its number as the file stands, and the tag or words pressed, which the card stands by. */
+/** A line asked about: its number as the file stands, and its tag, which the card stands by. */
 export interface LineAsked {
 	line: number;
-	pressed: HTMLElement;
+	tag: HTMLElement;
 }
 
 export class FindingsAsked {
@@ -18,9 +18,9 @@ export class FindingsAsked {
 		return this.#asked;
 	}
 
-	/** Open the card of what the rules found on a line, by what was pressed. */
-	ask(line: number, pressed: HTMLElement): void {
-		this.#asked = { line, pressed };
+	/** Open the card of what the rules found on a line, by its tag. */
+	ask(line: number, tag: HTMLElement): void {
+		this.#asked = { line, tag };
 	}
 
 	close(): void {

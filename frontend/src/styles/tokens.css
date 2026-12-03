@@ -477,6 +477,8 @@
 	--cr-ring-reach: calc(var(--cr-focus-ring-width) + var(--cr-focus-ring-offset));
 	/* How far under the words that lead somewhere their line is drawn, under the pointer */
 	--cr-underline-offset: 0.2em;
+	/* How far under the words a rule found breaking it their wave runs: clear of the letters, as an editor draws it */
+	--cr-wave-offset: 0.2em;
 	/* An answer or a thread from the agent that the reader has not looked at yet: an arrival of the agent's */
 	--cr-unread: var(--cr-agent);
 	/* A figure on that colour, how many answers wait unread: the page's plainest ground, as the board draws it */
@@ -599,12 +601,6 @@
 	--breakpoint-cr-header-narrow: 75.0625rem;
 	--breakpoint-cr-header-narrower: 60.0625rem;
 	--breakpoint-cr-header-narrowest: 47.5625rem;
-	/*
-	 * Where a line's tag of what was found on it says how many alone, as the
-	 * design board draws it at 960 px: the first in words beside the code
-	 * would push its lines into wraps
-	 */
-	--breakpoint-cr-line-tag-in-words: 64rem;
 	/*
 	 * Where the column of who changed each line last keeps the age alone, as
 	 * the design board draws it at 1200 px: narrower, its summaries would

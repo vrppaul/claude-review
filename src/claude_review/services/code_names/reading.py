@@ -59,6 +59,11 @@ class ParseGivenUpError(Exception):
     """A file's parse ran past `LONGEST_PARSE_SECONDS` and was given up: its grammar says nothing of it."""
 
 
+def characters_in(text: bytes) -> int:
+    """How many characters some bytes of a file are, as the page counts a line's columns."""
+    return len(text.decode(TEXT_ENCODING, errors=NOT_TEXT))
+
+
 class LinePosition(BaseModel):
     """Where a character stands: its line, and its column in characters."""
 
@@ -95,8 +100,9 @@ class SourceLines(BaseModel):
     def position_of(self, offset: int) -> LinePosition:
         """Where the character starting at a byte stands."""
         index = bisect_right(self.starts, offset) - 1
-        before = self.lines[index][: offset - self.starts[index]].decode(TEXT_ENCODING, errors=NOT_TEXT)
-        return LinePosition(line=index + FIRST_LINE, column=len(before))
+        return LinePosition(
+            line=index + FIRST_LINE, column=characters_in(self.lines[index][: offset - self.starts[index]])
+        )
 
 
 class ReadCode(BaseModel):
@@ -116,8 +122,7 @@ class ReadCode(BaseModel):
 
     def column_of(self, node: Node) -> int:
         """Where a node starts on its line, in characters: the tree counts its columns in bytes."""
-        line_start = node.start_byte - node.start_point.column
-        return len(self.content[line_start : node.start_byte].decode(TEXT_ENCODING, errors=NOT_TEXT))
+        return characters_in(self.content[node.start_byte - node.start_point.column : node.start_byte])
 
     def holds(self, offset: int) -> bool:
         """Whether the byte is one of the file's code."""
