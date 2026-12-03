@@ -9,7 +9,8 @@
  */
 
 import type { BlameRun } from '$lib/types';
-import { type DrawnLine, NO_NUMBER } from '$lib/utils/drawn-file';
+import type { DrawnLine } from '$lib/utils/drawn-file';
+import { NO_NUMBER } from '$lib/utils/line-places';
 
 /** A stretch of drawn rows one commit changed last: its run, and the lines it spans. */
 export interface BlameStretch {

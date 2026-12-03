@@ -7,7 +7,7 @@
 	import CodeFramePath from '$lib/ui/CodeFramePath.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import ReadingOrFailed from '$lib/ui/ReadingOrFailed.svelte';
-	import { highlightHunk, languageOf } from '$lib/utils/highlight';
+	import { highlightHunk, languageOf, NO_WHOLE_SIDES } from '$lib/utils/highlight';
 	import { ageOf, calendarDate } from '$lib/utils/time';
 	import { counted, type CountedWords } from '$lib/utils/words';
 	import type { LineHistoryShown } from './line-history.svelte';
@@ -39,13 +39,15 @@
 	const readAt = $derived(read.kind === 'read' ? read.value.readAt : 0);
 	const older = $derived(read.kind === 'read' ? read.value.older : 0);
 	const shortSha = $derived(change?.commit.sha.slice(0, SHORT_SHA_LENGTH) ?? '');
-	// What the commit did to the lines, highlighted as the file is
+	// What the commit did to the lines, highlighted as the file is: as a document of its own, as no side of the file
+	// as that commit left it is read whole
 	const drawn = $derived(
 		change === null
 			? []
 			: highlightHunk(
 					change.hunks.flatMap((hunk) => hunk.lines),
-					languageOf(review.mode, path)
+					languageOf(review.mode, path),
+					NO_WHOLE_SIDES
 				)
 	);
 </script>
