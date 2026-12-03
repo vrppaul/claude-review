@@ -1130,15 +1130,29 @@
 	min-height: var(--cr-head-row);
 }
 /*
- * A section's keeps its controls on its one row: as the room it stands in
- * (section-bar) narrows, words of what it heads give way, and what still
- * does not fit is its name, cut where the room ends (FilePath)
+ * A section's keeps its controls on its one row: as it narrows, the words
+ * beside what it heads give way (BarWords), and what still does not fit is
+ * its name, cut where the room ends (FilePath)
  */
 .cr-ui-bar-section {
-	container: section-bar / inline-size;
 	top: var(--cr-top-room, 0);
 	z-index: var(--cr-layer-over-content);
 	padding-block: calc((var(--cr-head-row) - var(--cr-button-xs) - var(--cr-line)) / 2);
+}
+/*
+ * Words on a section's bar beside what it heads (BarWords), quieter than its
+ * name: they take the whole of the bar's narrowing, their share of it
+ * outweighing its name's by far, down to nothing, before the name is cut
+ */
+.cr-ui-bar-words {
+	flex-shrink: 1000000;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--cr-muted);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 .cr-ui-bar-column {
 	gap: --spacing(2);

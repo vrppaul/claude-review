@@ -40,12 +40,6 @@ tests. Remove items when done — don't check them off.
       history draw theirs: `FileAloneView` lays out its own failure and
       Try again under its bar, the fourth copy of that block.
 
-- [ ] `fix(ui)`: a file's bar cuts a long path while what became of the
-      file is still said in a word: the word gives way only where the bar
-      is narrower than 40rem (`section-bar`), so between that and a path
-      too long for the bar the name is cut first, against "words give way
-      first". The order wants the word to go wherever the path would be cut.
-
 - [ ] `feat(ui)`: let a turn be deleted. A comment can be removed and a
       thread resolved, but a reply — the reader's or the author's — stays
       whatever it says. A duplicate answer has no way out of the thread.

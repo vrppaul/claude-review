@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import BarWords from '$lib/ui/BarWords.svelte';
 	import Count from '$lib/ui/Count.svelte';
 	import Heading from '$lib/ui/Heading.svelte';
 	import type { HeadingTag } from '$lib/ui/heading';
@@ -36,7 +37,7 @@
 {@render beside?.()}
 {#if became !== null}
 	<!-- Said in a word, which gives way first where the bar narrows: what the change did shows in its lines -->
-	<span class="cr-muted text-xs whitespace-nowrap @max-cr-narrow/section-bar:sr-only">{became}</span>
+	<BarWords said={became} testId="{testId}-became" />
 {/if}
 {#if changed !== null}
 	<ChangedLines {changed} />
