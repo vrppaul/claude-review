@@ -381,15 +381,27 @@ export type PanelSpeaker = TurnAuthor | 'event';
  * the review holds its words under, so a page that heard them and reads
  * them again as it opens draws them once.
  */
-export interface PanelTurn {
+export type PanelTurn = WordsTurn | RoundTurn;
+
+/** Words said in the panel: the reader's message, the agent's, or the review's own note. */
+export interface WordsTurn extends PanelTurnBase {
+	kind: 'said';
+}
+
+/** A round the reader sent, its summary the words. */
+export interface RoundTurn extends PanelTurnBase {
+	kind: 'round';
+	round: number;
+}
+
+/** What every turn of the panel holds, whichever kind it is. */
+interface PanelTurnBase {
 	id: string;
 	author: PanelSpeaker;
 	body: string;
 	at: number;
 	/** Threads this message pointed at, or that went with a round, by id. */
 	threads?: string[];
-	/** The round the reader sent, where the turn is one rather than words. */
-	round?: number;
 	/** When an agent took the reader's message or round from its inbox. */
 	takenAt?: number;
 	/** Files worth opening at what was said. */

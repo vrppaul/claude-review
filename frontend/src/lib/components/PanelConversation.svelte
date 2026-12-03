@@ -149,7 +149,7 @@
 							<span class="cr-faint text-xs">{turn.body}</span>
 						{/if}
 					</TurnAside>
-				{:else if turn.author === READER && turn.round !== undefined}
+				{:else if turn.kind === 'round'}
 					<!-- A round the reader sent: its summary, how many comments went with it, and a chip to each -->
 					<Turn speaker="reader" testId="panel-round">
 						{#snippet head()}
@@ -202,7 +202,7 @@
 
 			<!-- What the reader handed over and the agent has not answered: in its queue, behind whatever it is on, until
 				it takes it, then what it says it is doing, timed from the sending -->
-			{#if working && working.round === undefined}
+			{#if working?.kind === 'said'}
 				<!-- A message: the reader's to take back -->
 				<AgentAtWork
 					since={working.at}
@@ -210,7 +210,7 @@
 					whatRemains={() => stream}
 					whileQueued={working.takenAt === undefined ? MESSAGE_IN_THE_QUEUE : undefined}
 				/>
-			{:else if working && working.round !== undefined}
+			{:else if working?.kind === 'round'}
 				<!-- A round: never taken back, and said worked through until the agent says what it does -->
 				<AgentAtWork
 					since={working.at}

@@ -130,9 +130,6 @@ tests. Remove items when done — don't check them off.
 - [ ] `fix(agent)`: an agent catching up is told no round in the panel
       (`Review._as_an_agent_reads`), so a round another agent took and
       never answered stays "worked through" with nobody to answer it.
-- [ ] `refactor(ui)`: the panel's turn on the page tells a round from words
-      by an optional `round` (`PanelTurn`), while the wire tags each kind:
-      tagging the turn too bumps the draft's shape (`draft-shapes.ts`).
 - [ ] `fix(ui)`: the round's pane says "round N" on a thread the agent
       raised (`FinishReview.svelte`), which its bar never says
       (`ThreadBar.svelte`: it went out with nobody's round).

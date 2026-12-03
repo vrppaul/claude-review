@@ -13,7 +13,16 @@
 import { threadsIn } from '$lib/anchors/mentions';
 import { cancelMessage, sendMessage } from '$lib/api/review-api';
 import { PanelComposer } from '$lib/review/panel-composer.svelte';
-import type { Composer, HeldInPanel, PanelTurn, RoundInPanel, SaidInPanel, Thread } from '$lib/types';
+import type {
+	Composer,
+	HeldInPanel,
+	PanelTurn,
+	RoundInPanel,
+	RoundTurn,
+	SaidInPanel,
+	Thread,
+	WordsTurn
+} from '$lib/types';
 import { EVENT_ID_PREFIX, IdSequence, MESSAGE_ID_PREFIX } from '$lib/utils/ids';
 import { threadOnTheWire } from '$lib/api/thread-wire';
 import { messageOf } from '$lib/utils/errors';
@@ -23,8 +32,9 @@ import { AGENT, READER, THE_REVIEW } from '$lib/utils/speakers';
 const ONE_AT_A_TIME = 'Another message is on its way to the agent: try again once it has gone.';
 
 /** The agent's words as a turn: under what they answer, with their files and the threads they mention by token. */
-function agentTurn(words: SaidInPanel, threads: Thread[]): PanelTurn {
+function agentTurn(words: SaidInPanel, threads: Thread[]): WordsTurn {
 	return {
+		kind: 'said',
 		id: words.said_id,
 		author: AGENT,
 		body: words.body,
@@ -37,9 +47,10 @@ function agentTurn(words: SaidInPanel, threads: Thread[]): PanelTurn {
 }
 
 /** Words the review holds as said, as the turn the page draws: the agent's, or a message of the reader's. */
-function turnOfSaid(said: SaidInPanel, threads: Thread[]): PanelTurn {
+function turnOfSaid(said: SaidInPanel, threads: Thread[]): WordsTurn {
 	if (said.author === AGENT) return agentTurn(said, threads);
 	return {
+		kind: 'said',
 		id: said.said_id,
 		author: READER,
 		body: said.body,
@@ -52,8 +63,9 @@ function turnOfSaid(said: SaidInPanel, threads: Thread[]): PanelTurn {
 }
 
 /** A round the reader sent, as their turn: its summary its words. */
-function turnOfRound(sent: RoundInPanel): PanelTurn {
+function turnOfRound(sent: RoundInPanel): RoundTurn {
 	return {
+		kind: 'round',
 		id: sent.said_id,
 		author: READER,
 		body: sent.summary,
@@ -198,6 +210,7 @@ export class Conversation {
 		this.#sending = true;
 		const id = this.#messageIds.next();
 		this.#say({
+			kind: 'said',
 			id,
 			author: READER,
 			body,
@@ -240,6 +253,7 @@ export class Conversation {
 	 */
 	note(body: string, threads: string[] = []): void {
 		this.#say({
+			kind: 'said',
 			id: this.#eventIds.next(),
 			author: THE_REVIEW,
 			body,

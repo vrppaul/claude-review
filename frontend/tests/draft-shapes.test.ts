@@ -211,10 +211,10 @@ const UP_TO_DATE_1_5_0: Draft = {
 	reviewBody: 'Overall fine',
 	// The message it kept as taken back, taken back when it was said: v1.5.0 never kept when it was taken back
 	panel: [
-		WRITTEN_BY_1_5_0.panel[0],
+		{ ...WRITTEN_BY_1_5_0.panel[0], kind: 'said' },
 		// Nobody said whether the base held the file it named: it is held by none
-		{ ...WRITTEN_BY_1_5_0.panel[1], files: [{ path: 'src/a.py', held_by_base: false }] },
-		{ id: 'message-3', author: 'reader', body: 'Never mind', at: 1400, takenBackAt: 1400 }
+		{ ...WRITTEN_BY_1_5_0.panel[1], kind: 'said', files: [{ path: 'src/a.py', held_by_base: false }] },
+		{ kind: 'said', id: 'message-3', author: 'reader', body: 'Never mind', at: 1400, takenBackAt: 1400 }
 	],
 	composer: { text: 'half a thought', images: ['pasted.png'], uploaded: [] },
 	// It kept no count: the comment ids and turn ids it holds are all there is
@@ -355,7 +355,14 @@ describe('the draft the pages since the last release kept, as they wrote it', ()
 			version: DRAFT_SHAPE,
 			read: { ...KEPT_SINCE_1_7_3.read, unread: {} },
 			panel: [
-				{ id: 'answer-1', author: 'author', body: 'Moved it.', at: 60, files: [{ path: 'a.py', held_by_base: false }] }
+				{
+					kind: 'said',
+					id: 'answer-1',
+					author: 'author',
+					body: 'Moved it.',
+					at: 60,
+					files: [{ path: 'a.py', held_by_base: false }]
+				}
 			]
 		});
 	});
@@ -393,6 +400,29 @@ describe('the draft the pages kept before an unread thread named its new answers
 	});
 });
 
+/** A draft as the pages kept it before each panel turn said its kind: shape 26, a message and its answer. */
+const KEPT_BEFORE_PANEL_KINDS = {
+	...KEPT_BEFORE_NEW_ANSWERS,
+	version: 26,
+	read: { folded: [], unread: {}, awaiting: {}, takenBack: {} },
+	panel: [
+		{ id: 'message-1', author: 'reader', body: 'Run the tests.', at: 50 },
+		{ id: 'answer-1', author: 'author', body: 'Two fail.', at: 60, answers: 'message-1', files: [] }
+	]
+};
+
+describe('the draft the pages kept before each panel turn said its kind', () => {
+	it('comes back in the current shape, each turn in its panel words said', () => {
+		storeDraft(KEPT_BEFORE_PANEL_KINDS);
+
+		expect(readKept()).toEqual({
+			...KEPT_BEFORE_PANEL_KINDS,
+			version: DRAFT_SHAPE,
+			panel: KEPT_BEFORE_PANEL_KINDS.panel.map((turn) => ({ ...turn, kind: 'said' }))
+		});
+	});
+});
+
 describe('a draft this release kept', () => {
 	it('comes back as it was kept', () => {
 		const kept: Draft = {
@@ -425,7 +455,7 @@ describe('a draft this release kept', () => {
 				}
 			],
 			reviewBody: 'Overall fine',
-			panel: [{ id: 'message-1', author: 'reader', body: 'Run the tests', at: 60, images: [] }],
+			panel: [{ kind: 'said', id: 'message-1', author: 'reader', body: 'Run the tests', at: 60, images: [] }],
 			composer: { text: 'half a thought', images: ['pasted.png', 'handed.png'], uploaded: ['pasted.png'] },
 			issued: { comments: 3, turns: 5 },
 			told: { instance: THIS_RUN, sequence: 4 },
@@ -660,7 +690,7 @@ describe('a draft written by an older release', () => {
 
 		const draft = readKept();
 
-		expect(draft?.panel).toEqual([said]);
+		expect(draft?.panel).toEqual([{ ...said, kind: 'said' }]);
 		expect(draft?.composer).toEqual({ text: '', images: [], uploaded: [] });
 	});
 });

@@ -14,9 +14,11 @@ import {
 	isCurrentDraft,
 	isDraftBeforeNamedFiles,
 	isDraftBeforeNewAnswers,
+	isDraftBeforePanelKinds,
 	isDraftBeforeStanding,
 	withNamedFiles,
 	withNewAnswers,
+	withPanelKinds,
 	withStanding
 } from '$lib/drafts/draft-shapes';
 import { isReleasedDraft, upToDate } from '$lib/drafts/released-draft';
@@ -129,10 +131,13 @@ export function readDraft(identity: string, title: string): KeptDraft {
 	try {
 		const kept = keptUnder(ownKey);
 		if (isCurrentDraft(kept)) return { draft: kept, setAside: false };
-		if (isDraftBeforeNewAnswers(kept)) return { draft: withNewAnswers(kept), setAside: false };
-		if (isDraftBeforeNamedFiles(kept)) return { draft: withNewAnswers(withNamedFiles(kept)), setAside: false };
+		if (isDraftBeforePanelKinds(kept)) return { draft: withPanelKinds(kept), setAside: false };
+		if (isDraftBeforeNewAnswers(kept)) return { draft: withPanelKinds(withNewAnswers(kept)), setAside: false };
+		if (isDraftBeforeNamedFiles(kept)) {
+			return { draft: withPanelKinds(withNewAnswers(withNamedFiles(kept))), setAside: false };
+		}
 		if (isDraftBeforeStanding(kept)) {
-			return { draft: withNewAnswers(withNamedFiles(withStanding(kept))), setAside: false };
+			return { draft: withPanelKinds(withNewAnswers(withNamedFiles(withStanding(kept)))), setAside: false };
 		}
 	} catch (error) {
 		return unreadable(ownKey, error);

@@ -23,6 +23,7 @@ import {
 	type ThreadBeforeStanding,
 	withNamedFiles,
 	withNewAnswers,
+	withPanelKinds,
 	withStanding
 } from '$lib/drafts/draft-shapes';
 import { COMMENT_ID_PREFIX, IdSequence, TURN_ID_PREFIX } from '$lib/utils/ids';
@@ -116,34 +117,36 @@ export function upToDate(kept: ReleasedDraft): Draft {
 		comments: commentIdsPast(kept.comments),
 		turns: turnIds.issued
 	};
-	return withNewAnswers(
-		withNamedFiles(
-			withStanding({
-				version: SHAPE_BEFORE_STANDING,
-				threads: comments.map(threadOf),
-				read: {
-					folded: comments.filter((comment) => comment.collapsed).map(idOf),
-					unread: comments.filter((comment) => comment.unread).map(idOf),
-					awaiting: Object.fromEntries(
-						comments.filter((comment) => comment.awaiting.length > 0).map((comment) => [comment.id, comment.awaiting])
-					),
-					// A question in a thread was never kept as taken back before
-					takenBack: {}
-				},
-				// Nothing being written was kept until the fields were held by the review
-				writing: [],
-				reviewBody: kept.reviewBody ?? '',
-				// The panel came after threads did; an older draft simply has nothing said
-				panel: (kept.panel ?? []).map(upToDatePanelTurn),
-				// The panel kept nothing half-written until it could hold images
-				// A composer kept before it said what it uploaded: its images count as handed in
-				composer: kept.composer ? { ...kept.composer, uploaded: [] } : emptyComposer(),
-				issued,
-				told: null,
-				// Which files were read was never kept before
-				files: emptyFilesRead(),
-				round: roundReached(comments, sent)
-			})
+	return withPanelKinds(
+		withNewAnswers(
+			withNamedFiles(
+				withStanding({
+					version: SHAPE_BEFORE_STANDING,
+					threads: comments.map(threadOf),
+					read: {
+						folded: comments.filter((comment) => comment.collapsed).map(idOf),
+						unread: comments.filter((comment) => comment.unread).map(idOf),
+						awaiting: Object.fromEntries(
+							comments.filter((comment) => comment.awaiting.length > 0).map((comment) => [comment.id, comment.awaiting])
+						),
+						// A question in a thread was never kept as taken back before
+						takenBack: {}
+					},
+					// Nothing being written was kept until the fields were held by the review
+					writing: [],
+					reviewBody: kept.reviewBody ?? '',
+					// The panel came after threads did; an older draft simply has nothing said
+					panel: (kept.panel ?? []).map(upToDatePanelTurn),
+					// The panel kept nothing half-written until it could hold images
+					// A composer kept before it said what it uploaded: its images count as handed in
+					composer: kept.composer ? { ...kept.composer, uploaded: [] } : emptyComposer(),
+					issued,
+					told: null,
+					// Which files were read was never kept before
+					files: emptyFilesRead(),
+					round: roundReached(comments, sent)
+				})
+			)
 		)
 	);
 }
