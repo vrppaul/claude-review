@@ -587,9 +587,6 @@
 	overflow: hidden;
 	border-radius: var(--radius-field);
 }
-.cr-ui-line-tag > .cr-ui-tag {
-	border-radius: 0;
-}
 .cr-ui-line-tag:hover:not(:focus-visible),
 .cr-ui-line-tag[aria-expanded='true']:not(:focus-visible) {
 	outline: var(--cr-line) solid var(--color-warning);
@@ -599,17 +596,15 @@
 .cr-ui-line-tag-count {
 	font-weight: var(--font-weight-semibold);
 }
-/* How many go with the reader's round by themselves, in bold figures as wide as one another, over the tag's own weight */
-.cr-ui-line-tag > .cr-ui-line-tag-goes {
-	gap: --spacing(0.5);
-	font-weight: var(--font-weight-semibold);
-	font-variant-numeric: tabular-nums;
-}
-/* Where the code area has room, the first found in words and how many more; where it has not, how many alone */
+
+/*
+ * Where the code area has room, the first found in words and how many more; where it has not, how many alone. The
+ * page names its code area (code-area), as it sets the height of a row of code the tag is set in the middle of
+ */
 .cr-ui-line-tag-count {
 	display: none;
 }
-@container code-area (width < 60rem) {
+@container code-area (width < theme(--container-cr-line-tag-in-words)) {
 	.cr-ui-line-tag-words,
 	.cr-ui-line-tag-more {
 		display: none;
@@ -2324,6 +2319,16 @@
 .cr-ui-tag-warning {
 	background-color: var(--cr-warning-chip);
 	color: var(--color-warning);
+}
+/* A tag joined to another, as a line's tag joins what was found to how many go (LineTag): its corners the pair's */
+.cr-ui-tag-joined {
+	border-radius: 0;
+}
+/* A tag of a figure alone after its icon: bold figures as wide as one another, close to the icon */
+.cr-ui-tag-figure {
+	gap: --spacing(0.5);
+	font-weight: var(--font-weight-semibold);
+	font-variant-numeric: tabular-nums;
 }
 /* How many of the reader's threads: on the control's fill, in bold figures as wide as one another */
 .cr-ui-count {

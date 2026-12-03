@@ -620,6 +620,13 @@
  */
 @theme {
 	--container-cr-narrow: 40rem;
+	/*
+	 * Where the code beside a line's tag of what was found on it would be
+	 * left fewer than 80 characters, the tag in words taking 12rem of it and
+	 * the numbers and the sign 7rem: the tag says how many alone, and the
+	 * code's lines do not wrap under it (LineTag)
+	 */
+	--container-cr-line-tag-in-words: 60rem;
 }
 
 [data-theme='dark'] {

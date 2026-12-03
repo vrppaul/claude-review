@@ -49,7 +49,7 @@
 	data-testid={testId}
 	onclick={(event) => onpress(event.currentTarget)}
 >
-	<span class="cr-ui-tag cr-ui-tag-warning" aria-hidden="true">
+	<span class="cr-ui-tag cr-ui-tag-warning cr-ui-tag-joined" aria-hidden="true">
 		<Icon name="warning" size="xs" />
 		<span class="cr-ui-line-tag-words">{first}</span>
 		{#if more > 0}
@@ -58,7 +58,7 @@
 		<span class="cr-ui-line-tag-count">{count}</span>
 	</span>
 	{#if goes > 0}
-		<span class="cr-ui-tag cr-ui-tag-reader cr-ui-line-tag-goes" aria-hidden="true"
+		<span class="cr-ui-tag cr-ui-tag-reader cr-ui-tag-joined cr-ui-tag-figure" aria-hidden="true"
 			><Icon name="round" size="xs" />{goes}</span
 		>
 	{/if}

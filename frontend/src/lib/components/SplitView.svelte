@@ -148,15 +148,19 @@
 									<LineGutter drawn={row.left} side="old" reach={leftReach(row)} {commenting} />
 								{/if}
 							</td>
-							<td
-								data-testid="split-old-code"
-								data-role={LINE_CODE_ROLE}
-								class={['cr-code-cell border-r border-base-300 px-2 whitespace-pre-wrap', tint(row.left, 'old')]}
-								onmousemove={(event) => row.left && naming?.point(event, event.currentTarget, row.left)}
-								onmouseleave={(event) => row.left && naming?.point(event, event.currentTarget, row.left)}
-								onclick={(event) => row.left && naming?.press(event, event.currentTarget, row.left)}
-							>
-								{#if row.left}{@html row.left.markup}{/if}
+							<!-- The code a block of its own in its cell, as on the side of the right -->
+							<td class={['cr-code-cell border-r border-base-300 px-2', tint(row.left, 'old')]}>
+								<div
+									data-testid="split-old-code"
+									data-role={LINE_CODE_ROLE}
+									role="presentation"
+									class="whitespace-pre-wrap"
+									onmousemove={(event) => row.left && naming?.point(event, event.currentTarget, row.left)}
+									onmouseleave={(event) => row.left && naming?.point(event, event.currentTarget, row.left)}
+									onclick={(event) => row.left && naming?.press(event, event.currentTarget, row.left)}
+								>
+									{#if row.left}{@html row.left.markup}{/if}
+								</div>
 							</td>
 
 							<td

@@ -19,17 +19,22 @@
 
 	let { found, tag, close }: Props = $props();
 
+	// How one rule, and more than one, are said to do what they do
+	const ONE_RULE = { whose: 'Its rule', sends: 'sends', shows: 'shows' };
+	const MORE_RULES = { whose: 'Their rules', sends: 'send', shows: 'show' };
+
 	const goes = $derived(found.filter((finding) => finding.sends).length);
 	// One rule broken, however often, is named; more are counted
 	const rules = $derived(rulesBroken(found));
 	const heading = $derived(rules.length === 1 ? rules[0] : `${rules.length} rules broken on this line`);
 	const under = $derived<UnderHead>({ voice: 'reader', says: goingWithTheRound });
 
-	/** How many of what was found go with the reader's round by their rules, in words. */
-	function goingSaid(count: number, byThemselves: number): string {
-		if (count === 1) return byThemselves === 1 ? 'Its rule sends it with your round' : 'Its rule only shows it';
-		if (byThemselves === 0) return 'Their rules only show them';
-		if (byThemselves === count) return 'Their rules send them with your round';
+	/** How many of what was found go with the reader's round by the rules that found them, in words. */
+	function goingSaid(rulesCount: number, count: number, byThemselves: number): string {
+		const rule = rulesCount === 1 ? ONE_RULE : MORE_RULES;
+		const what = count === 1 ? 'it' : 'them';
+		if (byThemselves === 0) return `${rule.whose} only ${rule.shows} ${what}`;
+		if (byThemselves === count) return `${rule.whose} ${rule.sends} ${what} with your round`;
 		return `${byThemselves} of ${count} go with your round by their rules`;
 	}
 </script>
@@ -37,7 +42,7 @@
 <!-- Under the card's head, held while what the rules found scrolls under it: how many go with the reader's round -->
 {#snippet goingWithTheRound()}
 	<Icon name="round" size="xs" />
-	<span class="min-w-0 flex-1">{goingSaid(found.length, goes)}</span>
+	<span class="min-w-0 flex-1">{goingSaid(rules.length, found.length, goes)}</span>
 {/snippet}
 
 <!-- What the rules found on a line, in a card by the line's tag, opened by it or by the words underlined: drawn apart
