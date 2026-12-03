@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { DiffLine } from '$lib/types';
 import { drawnHunks } from '$lib/utils/drawn-file';
+import { NO_WHOLE_SIDES } from '$lib/utils/highlight';
 import { splitRows } from '$lib/utils/split-rows';
 import { addedLine, contextLine, diffFile, hunk, removedLine } from './diff';
 
 /** The rows two columns draw these lines in, as one hunk of a file. */
 function buildSplitRows(lines: DiffLine[]) {
-	const [drawn] = drawnHunks(diffFile({ hunks: [hunk(lines)] }), null, true);
+	const [drawn] = drawnHunks(diffFile({ hunks: [hunk(lines)] }), null, NO_WHOLE_SIDES, true);
 	return splitRows(drawn?.lines ?? []);
 }
 

@@ -54,6 +54,7 @@ const ROUTES = [
 	'GET /api/diff',
 	'GET /api/versions',
 	'GET /api/file-window',
+	'GET /api/blob-lines',
 	'GET /api/file-of-take',
 	'GET /api/name',
 	'GET /api/names-touched',

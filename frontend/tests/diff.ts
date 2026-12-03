@@ -11,7 +11,10 @@ import type {
 } from '$lib/types';
 import { SEND_LIMITS } from './pasted-images';
 
-/** A file as the diff carries it: modified, shown line by line, open to comments, with no lines unless given some. */
+/**
+ * A file as the diff carries it: modified, shown line by line, open to comments, with no lines unless given some,
+ * and no side the page could read whole unless given its content's id.
+ */
 export function diffFile(given: Partial<DiffFile> = {}): DiffFile {
 	return {
 		path: 'file.ts',
@@ -20,6 +23,8 @@ export function diffFile(given: Partial<DiffFile> = {}): DiffFile {
 		unshown: null,
 		old_mode: null,
 		new_mode: null,
+		old_blob: null,
+		new_blob: null,
 		commentable: true,
 		...given
 	};

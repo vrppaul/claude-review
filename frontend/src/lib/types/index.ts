@@ -277,6 +277,8 @@ export type CancelRequest = Schemas['CancelRequest'];
 export type FollowRequest = Schemas['FollowRequest'];
 export type FollowResponse = Schemas['FollowResponse'];
 export type FileWindowResponse = Schemas['FileWindowResponse'];
+/** Every line of one side of a file of a diff, read by the id of what the file holds there. */
+export type BlobLinesResponse = Schemas['BlobLinesResponse'];
 /** A file of the take on screen whole, every line on its new side: one the change may not have touched. */
 export type FileOfTakeResponse = Schemas['FileOfTakeResponse'];
 /** The word at a place in the code, and every place it stands as a name: none where nothing in the code is called so. */

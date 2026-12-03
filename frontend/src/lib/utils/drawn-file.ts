@@ -8,18 +8,11 @@
  * taking the threads and the comment field under it along.
  */
 
-import type { DiffHunk, DiffLine, FileToDraw, LinePlace } from '$lib/types';
+import type { DiffHunk, FileToDraw, LinePlace } from '$lib/types';
 import { type ContextGap, gapAbove, hunkKey } from '$lib/utils/expansions';
-import { type HighlightedLine, highlightHunk } from '$lib/utils/highlight';
-import { placeKey } from '$lib/utils/line-places';
+import { type HighlightedLine, highlightHunk, type WholeSides } from '$lib/utils/highlight';
+import { placeKey, placeOf } from '$lib/utils/line-places';
 import { withWordMarks } from '$lib/utils/word-diff';
-
-/**
- * The number of a line that has none on its own side. The parser numbers
- * every line on its side; the wire type cannot say so, and nothing hangs on
- * a line numbered this.
- */
-export const NO_NUMBER = 0;
 
 /** A line as it is drawn: its text highlighted, with what changed inside a replaced line marked. */
 export interface DrawnLine extends HighlightedLine {
@@ -43,21 +36,21 @@ export function hasLinesToDraw(file: FileToDraw): boolean {
 	return file.hunks.length > 0;
 }
 
-/** Where a line is: on the old side if the change removed it, on the new side otherwise. */
-function placeOf(line: DiffLine): LinePlace {
-	if (line.kind === 'delete') return { side: 'old', number: line.old_number ?? NO_NUMBER };
-	return { side: 'new', number: line.new_number ?? NO_NUMBER };
-}
-
 /**
  * A file's hunks, ready to draw.
  *
  * @param file the file as shown, revealed lines folded into its hunks
  * @param language what to highlight it as, if anything
+ * @param whole the sides of the file highlighted whole so far, which its lines take their markup from
  * @param marksWords whether what changed inside a replaced line is marked: in a diff, where lines are replaced
  */
-export function drawnHunks(file: FileToDraw, language: string | null, marksWords: boolean): DrawnHunk[] {
-	return file.hunks.map((hunk, index) => drawnHunk(hunk, file.hunks[index - 1], language, marksWords));
+export function drawnHunks(
+	file: FileToDraw,
+	language: string | null,
+	whole: WholeSides,
+	marksWords: boolean
+): DrawnHunk[] {
+	return file.hunks.map((hunk, index) => drawnHunk(hunk, file.hunks[index - 1], language, whole, marksWords));
 }
 
 /** A hunk ready to draw, below the hunk drawn above it, if any is. */
@@ -65,9 +58,10 @@ function drawnHunk(
 	hunk: DiffHunk,
 	above: DiffHunk | undefined,
 	language: string | null,
+	whole: WholeSides,
 	marksWords: boolean
 ): DrawnHunk {
-	const lines = highlightHunk(hunk.lines, language).map(drawnLine);
+	const lines = highlightHunk(hunk.lines, language, whole).map(drawnLine);
 	return {
 		key: hunkKey(hunk),
 		header: hunk.header,

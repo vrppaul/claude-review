@@ -27,7 +27,7 @@ from claude_review.domain.exceptions import (
     UnknownImageError,
     UnknownVersionError,
 )
-from claude_review.domain.models import FIRST_LINE, MAX_ID_LENGTH, MAX_PATH_LENGTH, LineSide
+from claude_review.domain.models import BLOB_ID, FIRST_LINE, MAX_ID_LENGTH, MAX_PATH_LENGTH, LineSide
 from claude_review.presentation.dependencies import BroadcastDep, ReleaseDep, ReviewDep
 from claude_review.presentation.errors import Takes, refusals
 from claude_review.presentation.schemas.agent import (
@@ -44,6 +44,7 @@ from claude_review.presentation.schemas.checks import Check
 from claude_review.presentation.schemas.code_names import NameResponse, NamesFoundResponse, NamesTouchedResponse
 from claude_review.presentation.schemas.content import (
     SEND_LIMITS,
+    BlobLinesResponse,
     DiffFile,
     DiffResponse,
     FileOfTakeResponse,
@@ -231,6 +232,19 @@ async def get_file_window(
     """Serve lines a hunk left out, so the reader can widen its context."""
     window = await review.file_window(path, start, end)
     return FileWindowResponse.from_domain(window)
+
+
+@router.get(
+    "/blob-lines",
+    responses=refusals(NoRepositoryError, FileNotInReviewError, FileUnreadableError, takes=Takes.PARAMETERS),
+)
+async def get_blob_lines(blob: Annotated[str, Query(pattern=BLOB_ID)], review: ReviewDep) -> BlobLinesResponse:
+    """Serve one side of a file of a diff whole, by the id the diff names it by, so the page highlights its hunks
+    from the file's first line.
+
+    Whatever base or take the diff was read against, the id names the same lines for as long as the review runs.
+    """
+    return BlobLinesResponse(lines=await review.blob_lines(blob))
 
 
 @router.get(

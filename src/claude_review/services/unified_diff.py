@@ -64,6 +64,10 @@ CREATED_MODE_HEADER = "new file mode "
 BINARY_HEADER = "Binary files "
 # A marker comes with a tab after the path when the path would otherwise be ambiguous
 MARKER_PATH_END = "\t"
+# "index 4cb29ea..422c2b7 100644" — the id of what the file holds on each side, then its mode where that stayed
+INDEX_HEADER = re.compile(r"^index (?P<old>[0-9a-f]+)\.\.(?P<new>[0-9a-f]+)(?: |$)")
+# What git writes in place of an id on a side the file is not on
+NO_BLOB_DIGIT = "0"
 
 # What the header says happened to the file; a file it says none of was
 # modified. A copy leaves the original in place, so what is new here is a file.
@@ -114,6 +118,19 @@ class HunkStart(BaseModel):
     new_count: int
 
 
+class Blobs(BaseModel):
+    """The id of what a file holds on each side, as its header names them; None on a side it is not on."""
+
+    model_config = ConfigDict(frozen=True)
+
+    old: str | None
+    new: str | None
+
+
+# What a header with no index line names: a file moved or whose mode changed, its content the same on both sides
+NO_BLOBS = Blobs(old=None, new=None)
+
+
 class FilePart(BaseModel):
     """One file's part of the diff, read: the file it shows, and the mode it was deleted or created with."""
 
@@ -142,6 +159,7 @@ def _part(text: str) -> FilePart | None:
     if path is None:
         return None
 
+    blobs = _blobs(header)
     file = DiffFile(
         path=path,
         old_path=_old_path(header),
@@ -152,6 +170,8 @@ def _part(text: str) -> FilePart | None:
         # which is no change
         old_mode=_mode(header, OLD_MODE_HEADER),
         new_mode=_mode(header, NEW_MODE_HEADER),
+        old_blob=blobs.old,
+        new_blob=blobs.new,
     )
     return FilePart(
         file=file, deleted_mode=_mode(header, DELETED_MODE_HEADER), created_mode=_mode(header, CREATED_MODE_HEADER)
@@ -200,6 +220,8 @@ def _type_changed(deleted: FilePart, created: FilePart) -> DiffFile:
         unshown=deleted.file.unshown or created.file.unshown,
         old_mode=deleted.deleted_mode,
         new_mode=created.created_mode,
+        old_blob=deleted.file.old_blob,
+        new_blob=created.file.new_blob,
     )
 
 
@@ -317,6 +339,19 @@ def _status(header: list[str]) -> FileStatus:
 def _mode(header: list[str], mode_header: str) -> str | None:
     """The mode a header line of one kind gives the file, if the header has that line."""
     return next((line.removeprefix(mode_header).strip() for line in header if line.startswith(mode_header)), None)
+
+
+def _blobs(header: list[str]) -> Blobs:
+    """What the file holds on each side, as its index line names it; none where the header has no such line."""
+    found = next((matched for line in header if (matched := INDEX_HEADER.match(line)) is not None), None)
+    if found is None:
+        return NO_BLOBS
+    return Blobs(old=_blob(found["old"]), new=_blob(found["new"]))
+
+
+def _blob(written: str) -> str | None:
+    """A side's id as git writes it, or None where it writes all zeros: the file is not on that side."""
+    return None if written.strip(NO_BLOB_DIGIT) == "" else written
 
 
 def _hunk_start(index: int, line: str) -> HunkStart | None:

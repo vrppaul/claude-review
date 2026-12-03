@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { drawnHunks } from '$lib/utils/drawn-file';
+import { NO_WHOLE_SIDES } from '$lib/utils/highlight';
 import {
 	EXPAND_STEP,
 	gapBelow,
@@ -28,7 +29,7 @@ function unchangedHunk(newStart: number, count: number): DiffHunk {
 
 /** The gap above the hunk at `index`, as the file is drawn. */
 function gapAt(hunks: DiffHunk[], index: number): ContextGap {
-	const drawn = drawnHunks(diffFile({ hunks }), null, false)[index];
+	const drawn = drawnHunks(diffFile({ hunks }), null, NO_WHOLE_SIDES, false)[index];
 	if (!drawn) throw new Error(`No hunk at ${index}`);
 	return drawn.gap;
 }

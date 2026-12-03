@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
+import { HighlightedSides } from '$lib/review/highlighted-sides.svelte';
 import { drawnHunks } from '$lib/utils/drawn-file';
-import { languageOf } from '$lib/utils/highlight';
+import { languageOf, NO_WHOLE_SIDES } from '$lib/utils/highlight';
 import type { DiffFile, DiffLine } from '$lib/types';
 import { addedLine, contextLine, diffFile, hunk, removedLine } from './diff';
 import { textShownBy } from './elements';
+import { fakeServer } from './fake-server';
+import { settled } from './settled';
 
 /** A line the change left alone, at the same number in both versions. */
 function context(lineNumber: number, content: string): DiffLine {
@@ -14,10 +17,87 @@ function fileOf(lines: DiffLine[], path = 'src/thing.py'): DiffFile {
 	return diffFile({ path, hunks: [hunk(lines)] });
 }
 
-/** The markup each line of each hunk is drawn with, highlighted as this language. */
+/** The markup each line of each hunk is drawn with, highlighted as this language, each hunk as a document. */
 function highlightFile(file: DiffFile, language: string | null): string[][] {
-	return drawnHunks(file, language, false).map((drawn) => drawn.lines.map((line) => line.markup));
+	return drawnHunks(file, language, NO_WHOLE_SIDES, false).map((drawn) => drawn.lines.map((line) => line.markup));
 }
+
+// A file whose docstring opens above the lines its change shows, and the content of each of its sides
+const DOCUMENTED = 'src/config.py';
+const BEFORE = 'a'.repeat(40);
+const AFTER = 'b'.repeat(40);
+const DOCUMENTED_LINES = [
+	'def load():',
+	'    """Read the config.',
+	'',
+	'    Falls back to defaults.',
+	'    """',
+	'    return read()'
+];
+const CHANGED_LINES = [...DOCUMENTED_LINES.slice(0, -1), '    return read(strict=True)'];
+
+/** The file's change: its last line replaced, the hunk starting inside the docstring. */
+function documentedChange(): DiffFile {
+	return diffFile({
+		path: DOCUMENTED,
+		old_blob: BEFORE,
+		new_blob: AFTER,
+		hunks: [
+			hunk([
+				context(4, DOCUMENTED_LINES[3]),
+				context(5, DOCUMENTED_LINES[4]),
+				removedLine(6, DOCUMENTED_LINES[5]),
+				addedLine(6, CHANGED_LINES[5])
+			])
+		]
+	});
+}
+
+/** A server that answers each side of the documented file by its content's id. */
+function servingBothSides(): ReturnType<typeof fakeServer> {
+	const server = fakeServer();
+	const sides: Record<string, string[]> = { [BEFORE]: DOCUMENTED_LINES, [AFTER]: CHANGED_LINES };
+	server.answerWith('GET /api/blob-lines', (request) => ({ lines: sides[request.query.blob] }));
+	return server;
+}
+
+describe("a file's sides highlighted whole", () => {
+	it('reads code after a docstring as code where the hunk starts inside it, once its sides are read', async () => {
+		servingBothSides();
+		const sides = new HighlightedSides();
+		const file = documentedChange();
+
+		sides.read(file, 'python');
+		await settled();
+		const [highlighted] = drawnHunks(file, 'python', sides.of(file, 'python'), false).map((drawn) =>
+			drawn.lines.map((line) => line.markup)
+		);
+
+		// The closing quotes close the docstring opened above the hunk: what follows on either side is code
+		expect(highlighted[1]).toContain('hljs-string');
+		expect(highlighted[2]).toContain('hljs-keyword');
+		expect(highlighted[3]).toContain('hljs-keyword');
+		expect(highlighted.map(textShownBy)).toEqual([
+			DOCUMENTED_LINES[3],
+			DOCUMENTED_LINES[4],
+			DOCUMENTED_LINES[5],
+			CHANGED_LINES[5]
+		]);
+	});
+
+	it('asks for each side once by its content, however often the file is drawn', async () => {
+		const server = servingBothSides();
+		const sides = new HighlightedSides();
+
+		sides.read(documentedChange(), 'python');
+		sides.read(documentedChange(), 'python');
+		await settled();
+		sides.read(documentedChange(), 'python');
+
+		const asked = server.requestsTo('GET /api/blob-lines').map((request) => request.query.blob);
+		expect(asked.toSorted()).toEqual([BEFORE, AFTER]);
+	});
+});
 
 describe("the colours of a file's code", () => {
 	it('keeps a docstring coloured on every one of its lines', () => {

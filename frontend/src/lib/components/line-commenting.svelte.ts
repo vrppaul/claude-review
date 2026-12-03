@@ -16,8 +16,8 @@ import type { FileLines, ThreadOnLines } from '$lib/anchors/views';
 import type { CommentField } from '$lib/review/comment-field.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import type { LinePlace, LineSide, PickedLines, Thread, WrittenOnLines } from '$lib/types';
-import { type DrawnHunk, type DrawnLine, NO_NUMBER } from '$lib/utils/drawn-file';
-import { samePlace } from '$lib/utils/line-places';
+import type { DrawnHunk, DrawnLine } from '$lib/utils/drawn-file';
+import { NO_NUMBER, samePlace } from '$lib/utils/line-places';
 
 /**
  * How the keyboard reaches a line's number. Every row has one stop, which

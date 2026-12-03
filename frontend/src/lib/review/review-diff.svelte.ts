@@ -9,6 +9,7 @@
 
 import type { Numbering } from '$lib/anchors/numbering';
 import { type DiffQuery, offeredVersions, retakeDiff, takeDiff } from '$lib/api/review-api';
+import { HighlightedSides } from '$lib/review/highlighted-sides.svelte';
 import { RevealedContext } from '$lib/review/revealed-context.svelte';
 import { TreeMoved } from '$lib/review/tree-moved.svelte';
 import type { DiffFile, DiffResponse, ReviewVersion } from '$lib/types';
@@ -26,6 +27,11 @@ export interface DiffReading {
 export class ReviewDiff {
 	/** Files changed on disk since this diff was taken. */
 	readonly treeMoved = new TreeMoved();
+	/**
+	 * Each side of the files drawn, highlighted whole once read: kept across every diff put on screen, as the
+	 * content's id each is read by names the same lines in all of them, and in a story's pieces of them.
+	 */
+	readonly highlightedSides = new HighlightedSides();
 
 	readonly #whitespaceIgnored: () => boolean;
 	// The diff on screen, as it arrived: its files, and which base it was

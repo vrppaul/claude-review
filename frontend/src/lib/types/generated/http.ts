@@ -225,6 +225,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/blob-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Blob Lines
+         * @description Serve one side of a file of a diff whole, by the id the diff names it by, so the page highlights its hunks
+         *     from the file's first line.
+         *
+         *     Whatever base or take the diff was read against, the id names the same lines for as long as the review runs.
+         */
+        get: operations["get_blob_lines_api_blob_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/name": {
         parameters: {
             query?: never;
@@ -942,6 +965,14 @@ export interface components {
             question_id: string;
             thread: components["schemas"]["ThreadDraft-Input"];
         };
+        /**
+         * BlobLinesResponse
+         * @description Response for GET /api/blob-lines — every line of one side of a file of a diff, to highlight it whole.
+         */
+        BlobLinesResponse: {
+            /** Lines */
+            lines: string[];
+        };
         /** CancelEvent */
         CancelEvent: {
             /**
@@ -1183,6 +1214,10 @@ export interface components {
             old_mode: string | null;
             /** New Mode */
             new_mode: string | null;
+            /** Old Blob */
+            old_blob: string | null;
+            /** New Blob */
+            new_blob: string | null;
             /** Commentable */
             commentable: boolean;
         };
@@ -3290,6 +3325,55 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    get_blob_lines_api_blob_lines_get: {
+        parameters: {
+            query: {
+                blob: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlobLinesResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

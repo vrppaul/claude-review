@@ -38,8 +38,11 @@ NO_NEWLINE_MARKER = "\\ No newline at end of file"
 # What the header of an added or deleted file says, as git writes it
 NEW_FILE_HEADER = "new file mode 100644"
 DELETED_FILE_HEADER = "deleted file mode 100644"
-# An index line: git always writes one, and nothing reads it
-INDEX_LINE = "index 1234567..89abcde 100644"
+# An index line: the id of what the file holds on each side, in full and all zeros on a side it is not on, then
+# its mode, by what happened to the file, where it stayed the same
+INDEX_LINE = "index {old}..{new}"
+INDEX_MODE_OF = {FileStatus.MODIFIED: " 100644"}
+NO_BLOB = "0" * 40
 # What sets the line of the enclosing function apart from the hunk header before it
 HEADING_SEPARATOR = " "
 # What git writes in place of hunks for a file it shows no line of: where a
@@ -114,6 +117,13 @@ contents = strategy.text(alphabet=strategy.characters(exclude_characters="\n"))
 kinds = strategy.sampled_from(list(LineType))
 # What follows a hunk header: nothing, or the line of the function the hunk is in
 headings = strategy.one_of(strategy.just(""), contents.map(lambda heading: f"{HEADING_SEPARATOR}{heading}"))
+# The id of what a file holds on a side it is on, as git writes it in full
+blob_ids = strategy.text(alphabet="0123456789abcdef", min_size=len(NO_BLOB), max_size=len(NO_BLOB)).filter(
+    lambda blob: blob != NO_BLOB
+)
+# The id each side of a file holds, by what happened to the file: none on a side it is not on
+OLD_BLOB_OF = {FileStatus.ADDED: strategy.none(), FileStatus.DELETED: blob_ids, FileStatus.MODIFIED: blob_ids}
+NEW_BLOB_OF = {FileStatus.ADDED: blob_ids, FileStatus.DELETED: strategy.none(), FileStatus.MODIFIED: blob_ids}
 
 
 class DrawnFile(BaseModel):
@@ -163,6 +173,11 @@ def marker(side: str, path: str | None) -> str:
     if path is None:
         return NO_FILE
     return as_git_quotes_it(side + path) + (PATH_END if " " in path else "")
+
+
+def index_line(file: DiffFile) -> str:
+    """The line naming what the file holds on each side: all zeros on a side it is not on."""
+    return INDEX_LINE.format(old=file.old_blob or NO_BLOB, new=file.new_blob or NO_BLOB)
 
 
 def counted(start: int, count: int) -> str:
@@ -233,7 +248,13 @@ def changed_hunks(draw: strategy.DrawFn) -> list[DiffHunk]:
 @strategy.composite
 def modified_files(draw: strategy.DrawFn) -> DrawnFile:
     return DrawnFile(
-        file=DiffFile(path=draw(paths), status=FileStatus.MODIFIED, hunks=draw(changed_hunks())),
+        file=DiffFile(
+            path=draw(paths),
+            status=FileStatus.MODIFIED,
+            hunks=draw(changed_hunks()),
+            old_blob=draw(blob_ids),
+            new_blob=draw(blob_ids),
+        ),
         old_side_ends_bare=draw(strategy.booleans()),
         new_side_ends_bare=draw(strategy.booleans()),
     )
@@ -260,7 +281,13 @@ def one_sided_files(draw: strategy.DrawFn) -> DrawnFile:
         lines=lines,
     )
     return DrawnFile(
-        file=DiffFile(path=draw(paths), status=status, hunks=[hunk]),
+        file=DiffFile(
+            path=draw(paths),
+            status=status,
+            hunks=[hunk],
+            old_blob=draw(OLD_BLOB_OF[status]),
+            new_blob=draw(NEW_BLOB_OF[status]),
+        ),
         old_side_ends_bare=draw(strategy.booleans()),
         new_side_ends_bare=draw(strategy.booleans()),
     )
@@ -306,7 +333,7 @@ def file_as_git_writes_it(drawn: DrawnFile, *, bare_blanks: bool) -> list[str]:
     header = [
         f"diff --git {as_git_quotes_it(OLD_SIDE + changed.path)} {as_git_quotes_it(NEW_SIDE + changed.path)}",
         *status_headers.get(changed.status, []),
-        INDEX_LINE,
+        index_line(changed) + INDEX_MODE_OF.get(changed.status, ""),
         f"--- {marker(OLD_SIDE, old_path)}",
         f"+++ {marker(NEW_SIDE, new_path)}",
     ]
@@ -370,12 +397,20 @@ def binary_files(draw: strategy.DrawFn) -> WrittenPart:
     status = draw(strategy.sampled_from([FileStatus.ADDED, FileStatus.DELETED, FileStatus.MODIFIED]))
     old_side = NO_FILE if status == FileStatus.ADDED else as_git_quotes_it(OLD_SIDE + path)
     new_side = NO_FILE if status == FileStatus.DELETED else as_git_quotes_it(NEW_SIDE + path)
+    binary = DiffFile(
+        path=path,
+        status=status,
+        hunks=[],
+        unshown=Unshown.BINARY,
+        old_blob=draw(OLD_BLOB_OF[status]),
+        new_blob=draw(NEW_BLOB_OF[status]),
+    )
     return WrittenPart(
-        file=DiffFile(path=path, status=status, hunks=[], unshown=Unshown.BINARY),
+        file=binary,
         written=[
             paths_line(path, path),
             *([STATUS_HEADER[status]] if status in STATUS_HEADER else []),
-            INDEX_LINE,
+            index_line(binary),
             BINARY_LINE.format(old=old_side, new=new_side),
         ],
     )
@@ -386,10 +421,10 @@ def empty_files(draw: strategy.DrawFn) -> WrittenPart:
     """A file added or deleted with nothing in it: git writes its header and nothing after."""
     path = draw(header_paths)
     status = draw(strategy.sampled_from([FileStatus.ADDED, FileStatus.DELETED]))
-    return WrittenPart(
-        file=DiffFile(path=path, status=status, hunks=[]),
-        written=[paths_line(path, path), STATUS_HEADER[status], INDEX_LINE],
+    empty = DiffFile(
+        path=path, status=status, hunks=[], old_blob=draw(OLD_BLOB_OF[status]), new_blob=draw(NEW_BLOB_OF[status])
     )
+    return WrittenPart(file=empty, written=[paths_line(path, path), STATUS_HEADER[status], index_line(empty)])
 
 
 def with_its_hunks(drawn: DrawnFile) -> WrittenPart:
@@ -501,6 +536,7 @@ def test_a_file_turned_into_a_link_is_one_file_whose_lines_become_the_link() -> 
 
     assert (turned.path, turned.status) == ("becomes-link.txt", FileStatus.MODIFIED)
     assert (turned.old_mode, turned.new_mode) == (FILE_MODE, LINK_MODE)
+    assert (turned.old_blob, turned.new_blob) == ("4cb29ea", "4cbb553")
     assert [line for hunk in turned.hunks for line in hunk.lines] == [
         removed_line(1, "one"),
         removed_line(2, "two"),

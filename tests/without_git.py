@@ -210,6 +210,10 @@ class RepositoryWithoutGit(ReviewedRepository):
         return BlobsAt(object_ids={}, too_large=frozenset())
 
     @override
+    async def blob_size(self, root: Path, object_id: str) -> int | None:
+        return None
+
+    @override
     async def blobs_read(self, root: Path, object_ids: list[str]) -> list[bytes]:
         return []
 
@@ -282,6 +286,10 @@ class TreesHeld(TreesRead):
             object_ids={path: held_object_id(content) for path, content in read.contents.items()},
             too_large=read.too_large,
         )
+
+    @override
+    async def blob_size(self, root: Path, object_id: str) -> int | None:
+        return len(self._objects[object_id])
 
     @override
     async def blobs_read(self, root: Path, object_ids: list[str]) -> list[bytes]:

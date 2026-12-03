@@ -53,9 +53,12 @@ interface HeldRead {
 // A read on its way
 const READING: FileAloneRead = { kind: 'reading' };
 
-/** A file of the take as a section of lines draws it: its every line a line of its new side, or none and why. */
+/**
+ * A file of the take as a section of lines draws it: its every line a line of its new side, or none and why. Its one
+ * hunk starts at its first line, and so is its side highlighted whole: nothing is read whole besides.
+ */
 function asDrawn({ path, hunks, unshown, commentable }: FileOfTakeResponse): FileToDraw {
-	return { path, hunks, unshown, old_mode: null, new_mode: null, commentable };
+	return { path, hunks, unshown, old_mode: null, new_mode: null, old_blob: null, new_blob: null, commentable };
 }
 
 /** Read a file of the take on screen, and say what that came to. */

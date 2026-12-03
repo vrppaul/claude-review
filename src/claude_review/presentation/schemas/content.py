@@ -74,6 +74,10 @@ class DiffFile(Schema):
     unshown: Unshown | None
     old_mode: str | None
     new_mode: str | None
+    # The id of what it holds on each side, which GET /api/blob-lines reads that side whole by; null on a side it
+    # is not on, and in a review that came from no repository
+    old_blob: str | None
+    new_blob: str | None
     # Whether a thread may name it: a path holding a control character is shown, but only to be read
     commentable: StrictBool
 
@@ -87,6 +91,8 @@ class DiffFile(Schema):
             unshown=file.unshown,
             old_mode=file.old_mode,
             new_mode=file.new_mode,
+            old_blob=file.old_blob,
+            new_blob=file.new_blob,
             commentable=file.commentable,
         )
 
@@ -408,6 +414,12 @@ class RetakeResponse(Schema):
     # The checks the agent reported that the code may have moved on from, by
     # name: a file changed since each ran, or nobody can say none did
     checks_out_of_date: list[str]
+
+
+class BlobLinesResponse(Schema):
+    """Response for GET /api/blob-lines — every line of one side of a file of a diff, to highlight it whole."""
+
+    lines: list[str]
 
 
 class FileWindowResponse(Schema):

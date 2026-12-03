@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import os
+import re
 import shutil
 import tempfile
 from collections.abc import AsyncGenerator
@@ -12,6 +13,7 @@ from pydantic import BaseModel
 
 from claude_review.domain.interfaces import GitError, ReviewedRepository, StagedTree
 from claude_review.domain.models import (
+    BLOB_ID,
     HEAD,
     LARGEST_FILE_SHOWN_BYTES,
     BlobsAt,
@@ -123,7 +125,8 @@ CONTEXT_LINES = 3
 # shown as it is stored, never as a converter of theirs renders it, whose
 # lines would not be the file's; a copy as the new file it is, never as
 # changes to the file it was copied from; a submodule as the commit it moved
-# to, never as its log or its own files.
+# to, never as its log or its own files. What each side holds is named by its
+# id in full, which reads it back whole.
 DIFF_WRITTEN = [
     "--no-ext-diff",
     "--no-color",
@@ -134,6 +137,7 @@ DIFF_WRITTEN = [
     "--find-renames",
     "--no-textconv",
     "--submodule=short",
+    "--full-index",
 ]
 # The diff from a base to the working tree staged, and the diff between two trees written down
 DIFF_STAGED = ["diff", "--cached", *DIFF_WRITTEN]
@@ -526,6 +530,21 @@ class GitRepository(ReviewedRepository):
         too_large = frozenset(path for path, blob in blobs.items() if blob.size > LARGEST_FILE_SHOWN_BYTES)
         readable = {path: blob.object_id for path, blob in blobs.items() if path not in too_large}
         return BlobsAt(object_ids=readable, too_large=too_large)
+
+    @override
+    async def blob_size(self, root: Path, object_id: str) -> int | None:
+        """Asked by the id alone: anything else git would read as a revision or a path, and find another content by.
+
+        Raises:
+            GitError: if no object store was given, so no tree was ever written down, or git fails.
+        """
+        if re.fullmatch(BLOB_ID, object_id) is None:
+            return None
+        [description] = _line_to_each(
+            await _run(root, OBJECTS_DESCRIBED, self._reading_trees_written(), handed=f"{object_id}{LINE_END}")
+        )
+        blob = _blob_described(description)
+        return None if blob is None else blob.size
 
     @override
     async def blobs_read(self, root: Path, object_ids: list[str]) -> list[bytes]:

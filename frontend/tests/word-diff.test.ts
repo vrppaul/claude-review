@@ -6,6 +6,7 @@ import { wordRanges, withWordMarks } from '$lib/utils/word-diff';
 import { splitSuggestions } from '$lib/utils/suggestion';
 import type { DiffLine } from '$lib/types';
 import { drawnHunks } from '$lib/utils/drawn-file';
+import { NO_WHOLE_SIDES } from '$lib/utils/highlight';
 import { addedLine, contextLine, diffFile, hunk, removedLine } from './diff';
 import { textShownBy } from './elements';
 
@@ -156,8 +157,8 @@ describe('word marks across a hunk', () => {
 	it('are drawn in a diff, where lines are replaced, and not in files read whole', () => {
 		const file = diffFile({ hunks: [hunk([removedLine(1, 'timeout = 10'), addedLine(1, 'timeout = 30')])] });
 
-		const inDiff = drawnHunks(file, null, true)[0]?.lines.map((line) => line.markup);
-		const readWhole = drawnHunks(file, null, false)[0]?.lines.map((line) => line.markup);
+		const inDiff = drawnHunks(file, null, NO_WHOLE_SIDES, true)[0]?.lines.map((line) => line.markup);
+		const readWhole = drawnHunks(file, null, NO_WHOLE_SIDES, false)[0]?.lines.map((line) => line.markup);
 
 		expect(inDiff).toEqual(['timeout = <span class="cr-word">10</span>', 'timeout = <span class="cr-word">30</span>']);
 		expect(readWhole).toEqual(['timeout = 10', 'timeout = 30']);

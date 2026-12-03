@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { FileToDraw } from '$lib/types';
 	import { useNamesInTheCode, useReview } from '$lib/review/context';
 	import CodeMark from '$lib/ui/CodeMark.svelte';
@@ -30,6 +31,13 @@
 		file: () => file,
 		language: () => language,
 		extent: () => extent
+	});
+
+	// Its sides are read whole as it is first built, near the screen: its lines draw hunk by hunk until they come
+	$effect(() => {
+		const drawn = file;
+		const highlightedAs = language;
+		untrack(() => review.diff.highlightedSides.read(drawn, highlightedAs));
 	});
 </script>
 

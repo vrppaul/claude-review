@@ -138,6 +138,15 @@ class TreesRead(ABC):
         """
 
     @abstractmethod
+    async def blob_size(self, root: Path, object_id: str) -> int | None:
+        """How many bytes a content of the object store holds, none of it read; None where it holds no file's
+        content by that id.
+
+        Raises:
+            GitError: if git cannot say it.
+        """
+
+    @abstractmethod
     async def blobs_read(self, root: Path, object_ids: list[str]) -> list[bytes]:
         """What each of these contents of the object store holds, in the order asked.
 

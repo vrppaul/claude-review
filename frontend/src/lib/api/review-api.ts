@@ -10,6 +10,7 @@
 import { read, send, urlOf } from '$lib/api/request';
 import type {
 	AskRequest,
+	BlobLinesResponse,
 	CancelRequest,
 	ConversationResponse,
 	DiffResponse,
@@ -129,6 +130,11 @@ export function offeredVersions(): Promise<VersionsResponse> {
 /** Lines of a file a hunk left out, from `start` to `end`. */
 export function readFileWindow(path: string, start: number, end: number): Promise<FileWindowResponse> {
 	return read('get', '/api/file-window', { query: { path, start, end }, doing: `Could not read ${path}` });
+}
+
+/** Every line of one side of a file of a diff, by the id of the content the diff names it holds there. */
+export function readBlobLines(blob: string): Promise<BlobLinesResponse> {
+	return read('get', '/api/blob-lines', { query: { blob }, doing: 'Could not read a side of a file whole' });
 }
 
 /** A file of the take on screen whole, as the tree the take was written down as holds it. */

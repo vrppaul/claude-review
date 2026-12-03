@@ -1,6 +1,7 @@
 import hljs from 'highlight.js/lib/core';
 
-import type { DiffLine, ReviewMode } from '$lib/types';
+import type { DiffLine, LineSide, ReviewMode } from '$lib/types';
+import { placeOf } from '$lib/utils/line-places';
 import { escapeMarkup } from '$lib/utils/safe-markup';
 
 export { hljs };
@@ -93,24 +94,59 @@ export interface HighlightedLine {
 	markup: string;
 }
 
+// The number of a file's first line on either side, which its side highlighted whole holds first
+const FIRST_LINE = 1;
+
+/** One side of a file highlighted as one document, from its first line: each line's markup, in order. */
+export type HighlightedSide = readonly string[];
+
+/** Each side of a file highlighted whole, where it is: null on a side that is not, or that the file is not on. */
+export type WholeSides = Record<LineSide, HighlightedSide | null>;
+
+/** A file no side of which is highlighted whole. */
+export const NO_WHOLE_SIDES: WholeSides = { old: null, new: null };
+
+/** Highlight one side of a file whole, its lines from the first to the last. */
+export function highlightSide(lines: readonly string[], language: string): HighlightedSide {
+	return splitHighlighted(highlighted(lines.join('\n'), language));
+}
+
 /**
  * Highlight the lines of a hunk, each with the markup of its own text.
  *
  * Highlighting row by row cannot see a construct that spans lines — a
  * docstring, a block comment, a template literal — and colours each
- * continuation as if it began a fresh statement. So each hunk is highlighted
- * as a document instead.
+ * continuation as if it began a fresh statement. And a hunk starting inside
+ * one reads its closing quotes as opening quotes. So each line takes its
+ * markup from its side of the file highlighted whole, where every side its
+ * hunk has lines on is.
+ *
+ * Until then, or where a side cannot be read whole, the hunk is highlighted
+ * as a document of its own: right unless it starts inside a construct.
+ */
+export function highlightHunk(lines: DiffLine[], language: string | null, whole: WholeSides): HighlightedLine[] {
+	if (!language) return lines.map((line) => ({ line, markup: escapeMarkup(line.content) }));
+	if (lines.every((line) => whole[placeOf(line).side] !== null)) {
+		return lines.map((line) => ({ line, markup: markupInWhole(line, whole) }));
+	}
+	return highlightedAsDocument(lines, language);
+}
+
+/** A line's markup in its side highlighted whole: only escaped where the line has no number there. */
+function markupInWhole(line: DiffLine, whole: WholeSides): string {
+	const place = placeOf(line);
+	return whole[place.side]?.[place.number - FIRST_LINE] ?? escapeMarkup(line.content);
+}
+
+/**
+ * Highlight a hunk as a document of its own.
  *
  * A hunk holds two versions of the same region interleaved, and only one of
  * them is real code at a time: a removed line may open a string that the line
  * replacing it never opens. Each side is therefore assembled and highlighted
  * on its own, and every row takes the markup from the side it belongs to.
- * Hunks are highlighted separately because the gaps between them are not part
- * of the file, so state must not carry across one.
  */
-export function highlightHunk(lines: DiffLine[], language: string | null): HighlightedLine[] {
-	if (!language) return lines.map((line) => ({ line, markup: escapeMarkup(line.content) }));
-
+function highlightedAsDocument(lines: DiffLine[], language: string): HighlightedLine[] {
 	const hasRemovals = lines.some((line) => line.kind === 'delete');
 	const newSide = sideLines(lines, 'add', language);
 	const oldSide = hasRemovals ? sideLines(lines, 'delete', language) : newSide;
@@ -135,12 +171,11 @@ export function highlightLine(text: string, language: string | null): string {
 }
 
 /** Highlight one version of a hunk: its context plus the lines exclusive to that side. */
-function sideLines(lines: DiffLine[], exclusive: DiffLine['kind'], language: string): string[] {
-	const text = lines
-		.filter((line) => line.kind === 'context' || line.kind === exclusive)
-		.map((line) => line.content)
-		.join('\n');
-	return splitHighlighted(highlighted(text, language));
+function sideLines(lines: DiffLine[], exclusive: DiffLine['kind'], language: string): HighlightedSide {
+	return highlightSide(
+		lines.filter((line) => line.kind === 'context' || line.kind === exclusive).map((line) => line.content),
+		language
+	);
 }
 
 /** Code highlighted as a language, or only escaped where the highlighter cannot read it. */

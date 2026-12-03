@@ -64,6 +64,8 @@ NAMES_TOUCHED_ROUTE = "/api/names-touched"
 NAMES_FOUND_ROUTE = "/api/names-found"
 # Where the page asks for a file of the take whole
 FILE_OF_TAKE_ROUTE = "/api/file-of-take"
+# Where the page asks for one side of a file of the diff whole, by the content the diff names it holds there
+BLOB_LINES_ROUTE = "/api/blob-lines"
 
 # An image no review keeps: its path is reached, whatever it then answers
 NO_SUCH_IMAGE = "never-pasted"
@@ -391,6 +393,22 @@ async def test_file_window_serves_the_take_whatever_was_saved_since(
         "start": WIDENED_FROM,
         "lines": [_app_line(number) for number in range(WIDENED_FROM, WIDENED_TO + 1)],
         "total": APP_LINES,
+    }
+
+
+async def test_each_side_of_a_changed_file_is_read_whole_by_the_content_the_diff_names_it_holds(
+    repo_backed_client: AsyncClient,
+) -> None:
+    """A hunk is highlighted from its file's first line, so whatever opened above it is read as open."""
+    [app] = (await repo_backed_client.get(DIFF_ROUTE)).json()["files"]
+
+    old_side = await repo_backed_client.get(BLOB_LINES_ROUTE, params={"blob": app["old_blob"]})
+    new_side = await repo_backed_client.get(BLOB_LINES_ROUTE, params={"blob": app["new_blob"]})
+
+    committed = [_app_line(number) for number in range(1, APP_LINES + 1)]
+    assert old_side.json() == {"lines": committed}
+    assert new_side.json() == {
+        "lines": [*committed[: CHANGED_APP_LINE - 1], CHANGED_APP_TEXT, *committed[CHANGED_APP_LINE:]]
     }
 
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LineCommenting } from '$lib/components/line-commenting.svelte';
 import { type DrawnLine, drawnHunks } from '$lib/utils/drawn-file';
+import { NO_WHOLE_SIDES } from '$lib/utils/highlight';
 import { contextLine, diffFile, hunk, removedLine } from './diff';
 import { newComment } from './new-comment';
 import { SEND_LIMITS } from './pasted-images';
@@ -24,7 +25,7 @@ const file = diffFile({
 		)
 	]
 });
-const [drawn] = drawnHunks(file, null, true);
+const [drawn] = drawnHunks(file, null, NO_WHOLE_SIDES, true);
 
 /** The line numbered this, as it is drawn. */
 function line(number: number): DrawnLine {
@@ -66,7 +67,7 @@ const removals = diffFile({
 		)
 	]
 });
-const [drawnRemovals] = drawnHunks(removals, null, true);
+const [drawnRemovals] = drawnHunks(removals, null, NO_WHOLE_SIDES, true);
 
 function removedLines(): LineCommenting {
 	review = openReview({ files: [removals], facts: { limits: { ...SEND_LIMITS, max_quoted_lines: LONGEST_RANGE } } });
@@ -189,7 +190,7 @@ describe('picking lines across what the diff left out', () => {
 	}
 
 	it('stops a drag at the last line drawn before lines the diff left out', () => {
-		const hunks = drawnHunks(apart, null, true);
+		const hunks = drawnHunks(apart, null, NO_WHOLE_SIDES, true);
 		const lines = across(hunks);
 
 		lines.press(lineOf(hunks, 13));
@@ -209,7 +210,7 @@ describe('picking lines across what the diff left out', () => {
 				hunk(unchanged(16, 39), { old_start: 16, new_start: 16 })
 			]
 		});
-		const hunks = drawnHunks(revealed, null, true);
+		const hunks = drawnHunks(revealed, null, NO_WHOLE_SIDES, true);
 		const lines = across(hunks);
 
 		lines.press(lineOf(hunks, 13));

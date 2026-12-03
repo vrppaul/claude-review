@@ -257,8 +257,16 @@ export class FileDrawing implements DrawnFile {
 		// Lines revealed from the file sit inside the hunk beside which they were
 		// read, so numbering, highlighting and anchoring need no special case
 		this.#shownFile = $derived(shownFile(source.file(), source.extent()));
-		// What changed inside a replaced line is marked where a change is shown, which replaces lines
-		this.#hunks = $derived(drawnHunks(this.#shownFile, source.language(), showsAChange(source.extent())));
+		// What changed inside a replaced line is marked where a change is shown, which replaces lines. Its lines take
+		// their markup from its sides highlighted whole as these come
+		this.#hunks = $derived(
+			drawnHunks(
+				this.#shownFile,
+				source.language(),
+				review.diff.highlightedSides.of(source.file(), source.language()),
+				showsAChange(source.extent())
+			)
+		);
 		this.#end = $derived(gapAtTheEnd(this.#shownFile, source.extent()));
 		this.#failuresByLine = $derived(
 			Map.groupBy(review.checks.failuresIn(source.file().path), ({ failure }) => failure.line)

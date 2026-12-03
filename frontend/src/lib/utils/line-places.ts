@@ -5,12 +5,25 @@
  * place.
  */
 
-import type { LinePlace, LineSide } from '$lib/types';
+import type { DiffLine, LinePlace, LineSide } from '$lib/types';
 
 // What stands between a place's side and its number in the key it is known by
 const KEY_JOINER = ':';
 // Every side a key may name
 const SIDES: readonly LineSide[] = ['old', 'new'];
+
+/**
+ * The number of a line that has none on its own side. The parser numbers
+ * every line on its side; the wire type cannot say so, and nothing hangs on
+ * a line numbered this.
+ */
+export const NO_NUMBER = 0;
+
+/** Where a line is: on the old side if the change removed it, on the new side otherwise. */
+export function placeOf(line: DiffLine): LinePlace {
+	if (line.kind === 'delete') return { side: 'old', number: line.old_number ?? NO_NUMBER };
+	return { side: 'new', number: line.new_number ?? NO_NUMBER };
+}
 
 /** Whether two places are the same line. */
 export function samePlace(one: LinePlace, other: LinePlace): boolean {

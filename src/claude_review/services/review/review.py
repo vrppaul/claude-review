@@ -274,6 +274,10 @@ class Review:
         """Lines a hunk left out, so the reader can widen its context."""
         return await self._source.file_window(path, start, end)
 
+    async def blob_lines(self, blob: str) -> list[str]:
+        """Every line of one side of a file of a diff, by the id the diff names it by, to highlight it whole."""
+        return await self._source.blob_lines(blob)
+
     async def name_at(self, place: CodePlace) -> NameFound:
         """The name at a place the reader points at, and every place it stands in the take on screen."""
         return await self._source.name_at(place)

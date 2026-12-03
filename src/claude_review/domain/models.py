@@ -160,6 +160,10 @@ class DiffFile(BaseModel):
     # its type, as when a file became a link (git's mode 120000)
     old_mode: str | None = None
     new_mode: str | None = None
+    # The id of what the file holds on each side, as the object store keeps it: what a side is read whole by. None
+    # on a side the file is not on, and in a review that came from no repository
+    old_blob: str | None = None
+    new_blob: str | None = None
 
     @property
     def commentable(self) -> bool:
@@ -170,7 +174,7 @@ class DiffFile(BaseModel):
         """The file showing these rows in place of its own: a piece of it, read as the file is.
 
         Everything else said of the file is said of the piece: where it was,
-        that its mode changed, that some of it is not shown.
+        that its mode changed, that some of it is not shown, what it holds.
         """
         return DiffFile(
             path=self.path,
@@ -180,6 +184,8 @@ class DiffFile(BaseModel):
             unshown=self.unshown,
             old_mode=self.old_mode,
             new_mode=self.new_mode,
+            old_blob=self.old_blob,
+            new_blob=self.new_blob,
         )
 
     def lines_touched(self) -> LinesTouched:
@@ -209,6 +215,8 @@ class DiffFile(BaseModel):
             unshown=reason,
             old_mode=self.old_mode,
             new_mode=self.new_mode,
+            old_blob=self.old_blob,
+            new_blob=self.new_blob,
         )
 
 
@@ -314,6 +322,10 @@ SAFE_PATH = r"^[^\x00-\x1f\x7f]+$"
 
 # The longest path a file system here hands out
 MAX_PATH_LENGTH = 4096
+
+# A content's id as git writes it in full, in SHA-1 or SHA-256: never a revision, a path or anything else git
+# would find a content by
+BLOB_ID = r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
 
 # A file as the review names it: one line, never markup
 FilePath = Annotated[str, Field(min_length=1, max_length=MAX_PATH_LENGTH, pattern=SAFE_PATH)]

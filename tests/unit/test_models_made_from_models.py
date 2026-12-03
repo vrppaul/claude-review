@@ -68,6 +68,8 @@ FILE = DiffFile(
     unshown=Unshown.BINARY,
     old_mode="100644",
     new_mode="100755",
+    old_blob="2f0c7ea",
+    new_blob="b2a5f3c",
 )
 OTHER_ROWS = [hunk(3, 3, "+")]
 # An anchor on what the review holds, and the same one with its lines gone: making one writes how it stands

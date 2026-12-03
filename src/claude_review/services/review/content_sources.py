@@ -146,6 +146,10 @@ class ContentSource(TakesCompared, TreesWritten, FindingsSource):
         """Lines a hunk left out, so the reader can widen its context."""
 
     @abstractmethod
+    async def blob_lines(self, blob: str) -> list[str]:
+        """Every line of what a file of a diff holds on one side, by the id the diff names it by."""
+
+    @abstractmethod
     async def name_at(self, place: CodePlace) -> NameFound:
         """The name at a place the reader points at, and every place it stands in the take on screen."""
 
@@ -361,6 +365,16 @@ class RepositorySource(ContentSource):
         return await self._files_of_take.window(_tree_written(self._content), path, start, end)
 
     @override
+    async def blob_lines(self, blob: str) -> list[str]:
+        """Read from the review's object store, which holds every side of every diff it read, whatever its base.
+
+        Raises:
+            FileNotInReviewError: if the object store holds no file's content by that id.
+            FileUnreadableError: if the review reads no lines of it: it is not text, or too large.
+        """
+        return await self._files_of_take.blob_lines(blob)
+
+    @override
     async def name_at(self, place: CodePlace) -> NameFound:
         """Read from the tree the take on screen was written down as, never the disk, so its lines are the diff's.
 
@@ -554,6 +568,12 @@ class FixedSource(ContentSource):
     @override
     async def file_window(self, path: str, start: int, end: int) -> FileWindow:
         """Raises: NoRepositoryError, always."""
+        msg = "No repository to read from"
+        raise NoRepositoryError(msg)
+
+    @override
+    async def blob_lines(self, blob: str) -> list[str]:
+        """Raises: NoRepositoryError, always: what was read once keeps no object store."""
         msg = "No repository to read from"
         raise NoRepositoryError(msg)
 

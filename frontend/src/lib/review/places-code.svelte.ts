@@ -10,9 +10,9 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { readFileOfTake } from '$lib/api/review-api';
 import type { ReviewMode } from '$lib/types';
-import { NO_NUMBER } from '$lib/utils/drawn-file';
 import { messageOf } from '$lib/utils/errors';
-import { type HighlightedLine, highlightHunk, languageOf } from '$lib/utils/highlight';
+import { type HighlightedLine, highlightHunk, languageOf, NO_WHOLE_SIDES } from '$lib/utils/highlight';
+import { NO_NUMBER } from '$lib/utils/line-places';
 
 /** What reading a file came to: on its way, its lines highlighted, or why it could not be read. */
 export type CodeRead =
@@ -30,9 +30,10 @@ const LINES_ROUND_A_PLACE = 9;
 async function readHighlighted(path: string, mode: ReviewMode): Promise<CodeRead> {
 	try {
 		const file = await readFileOfTake(path);
-		// A place stands only in a file the review reads the lines of, which are one hunk
+		// A place stands only in a file the review reads the lines of, which are one hunk from its first line: the
+		// file highlighted whole
 		const lines = file.hunks.flatMap((hunk) => hunk.lines);
-		return { kind: 'read', lines: highlightHunk(lines, languageOf(mode, path)) };
+		return { kind: 'read', lines: highlightHunk(lines, languageOf(mode, path), NO_WHOLE_SIDES) };
 	} catch (error) {
 		return { kind: 'failed', why: messageOf(error) };
 	}

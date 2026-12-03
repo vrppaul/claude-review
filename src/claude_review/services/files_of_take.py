@@ -11,6 +11,7 @@ from claude_review.domain.exceptions import FileNotInReviewError, FileUnreadable
 from claude_review.domain.interfaces import TreesRead
 from claude_review.domain.models import (
     FIRST_LINE,
+    LARGEST_FILE_SHOWN_BYTES,
     MAX_WINDOW_LINES,
     FileOfTake,
     FileWindow,
@@ -24,7 +25,7 @@ from claude_review.services.whole_file import whole_hunk
 
 
 class FilesOfTake:
-    """Reads files of the takes of one repository's review: whole, or the lines a hunk left out."""
+    """Reads files of the takes of one repository's review: whole, the lines a hunk left out, or one side by its id."""
 
     def __init__(self, repository: TreesRead, root: Path) -> None:
         self._repository = repository
@@ -65,6 +66,26 @@ class FilesOfTake:
         return FileWindow(
             start=start, lines=[line_text(line) for line in lines[above : above + wanted]], total=len(lines)
         )
+
+    async def blob_lines(self, blob: str) -> list[str]:
+        """Every line of what a file of a diff holds on one side, by the id the diff names it by.
+
+        Raises:
+            FileNotInReviewError: if the object store holds no file's content by that id.
+            FileUnreadableError: if the review reads no lines of it: it is not text, or too large.
+        """
+        size = await self._repository.blob_size(self._root, blob)
+        if size is None:
+            msg = f"no file's content is kept as {blob}"
+            raise FileNotInReviewError(msg)
+        if size > LARGEST_FILE_SHOWN_BYTES:
+            msg = f"the review reads no lines of {blob}: it is too large"
+            raise FileUnreadableError(msg)
+        [content] = await self._repository.blobs_read(self._root, [blob])
+        if not is_text(content):
+            msg = f"the review reads no lines of {blob}: it is not text"
+            raise FileUnreadableError(msg)
+        return [line_text(line) for line in lines_of(content)]
 
     async def text_files(self, tree: str, paths: list[str]) -> list[FileOfTake]:
         """Those of these files of the take the review reads line by line, each whole, all in one asking."""
