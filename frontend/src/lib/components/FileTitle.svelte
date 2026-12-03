@@ -30,12 +30,13 @@
 
 <!-- What a header of a file's lines says of the file, in the files, in a story and in a file read alone: its name,
 	what became of it in a word, how much it changes, and how many threads hang on what the section draws -->
-<Heading tag={element} heads="piece" {testId}>
+<Heading tag={element} heads="piece" {testId} title={formerPath === null ? path : `${formerPath} → ${path}`}>
 	<FilePath {path} {formerPath} />
 </Heading>
 {@render beside?.()}
 {#if became !== null}
-	<span class="cr-muted text-xs">{became}</span>
+	<!-- Said in a word, which gives way first where the bar narrows: what the change did shows in its lines -->
+	<span class="cr-muted text-xs whitespace-nowrap @max-cr-narrow/section-bar:sr-only">{became}</span>
 {/if}
 {#if changed !== null}
 	<ChangedLines {changed} />

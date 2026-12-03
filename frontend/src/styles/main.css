@@ -456,6 +456,25 @@ body {
 	-webkit-line-clamp: var(--cr-message-folded-lines);
 }
 
+/*
+ * A file's path on its bar (FilePath), on one line: where the bar is too
+ * short for it, where it was and its folders are cut, each where its room
+ * ends, and the arrow and its name stay whole; the whole path is on the
+ * pointer
+ */
+.cr-file-path {
+	display: flex;
+	min-width: 0;
+	white-space: pre;
+}
+.cr-file-path-cut {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.cr-file-path-whole {
+	flex: none;
+}
+
 /* A section the reader is taken to lands under what stands over the area too, not behind it */
 .cr-lines-section {
 	scroll-margin-top: var(--cr-top-room, 0);

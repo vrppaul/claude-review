@@ -58,9 +58,9 @@ describe('a diff on screen', () => {
 	it('names each file', () => {
 		review = openReview({ files: [changedFile] });
 
-		const { getByText } = render(DiffView, inReview(review));
+		const { getByRole } = render(DiffView, inReview(review));
 
-		expect(getByText('src/handler.ts')).toBeTruthy();
+		expect(getByRole('heading', { name: 'src/handler.ts' })).toBeTruthy();
 	});
 
 	it('says how each file changed', () => {

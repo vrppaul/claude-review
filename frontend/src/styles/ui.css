@@ -1097,8 +1097,8 @@
  * A bar across the top of what it heads (Bar): on the bars' ground, ruled off
  * from what is under it. The review's, at least as tall as a row of its
  * controls and never wrapping them, its words giving way to their icons as
- * the window narrows (ReviewHeader); a section's,
- * kept in sight as the lines under it scroll, at the top of the area or
+ * the window narrows (ReviewHeader); a section's, one row as tall as
+ * a column's, kept in sight as the lines under it scroll, at the top of the area or
  * under what stands over the top of it where the section is drawn, which
  * says how much room that takes (--cr-top-room), and stepping back once the
  * reader is done with its file; a column's, as tall as a small button with
@@ -1112,7 +1112,7 @@
 	border-bottom: var(--cr-line) solid var(--color-base-300);
 	background: var(--color-base-200);
 }
-/* The review's and a section's: one room; a section's controls wrap onto another row where the line is too short */
+/* The review's and a section's: one room */
 .cr-ui-bar-page,
 .cr-ui-bar-section {
 	gap: --spacing(1.5) --spacing(3);
@@ -1123,15 +1123,19 @@
 }
 /*
  * A section's and a column's, the heads of the row under the header: one
- * height, a small button's with its room, its line inside; a section's
- * controls wrapped onto more rows keep that room above and below them
+ * height, a small button's with its room, its line inside
  */
 .cr-ui-bar-section,
 .cr-ui-bar-column {
 	min-height: var(--cr-head-row);
 }
+/*
+ * A section's keeps its controls on its one row: as the room it stands in
+ * (section-bar) narrows, words of what it heads give way, and what still
+ * does not fit is its name, cut where the room ends (FilePath)
+ */
 .cr-ui-bar-section {
-	flex-wrap: wrap;
+	container: section-bar / inline-size;
 	top: var(--cr-top-room, 0);
 	z-index: var(--cr-layer-over-content);
 	padding-block: calc((var(--cr-head-row) - var(--cr-button-xs) - var(--cr-line)) / 2);

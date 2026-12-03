@@ -25,9 +25,9 @@ describe('a file in the review', () => {
 	});
 
 	it('names the file and how much it changed', () => {
-		const { getByText } = render(FileSection, inReview(review, { file }));
+		const { getByRole, getByText } = render(FileSection, inReview(review, { file }));
 
-		expect(getByText('src/core/session.py')).toBeTruthy();
+		expect(getByRole('heading', { name: 'src/core/session.py' })).toBeTruthy();
 		expect(getByText('+1')).toBeTruthy();
 		expect(getByText('−1')).toBeTruthy();
 	});

@@ -27,6 +27,12 @@
   their lines. The tree lists it under "Read whole"; Put away or `b` goes
   back to the diff, its hidden lines as they were.
 
+### Changed
+- **A file's bar keeps to one row.** Where the reading area narrows, the
+  word for what became of the file gives way, and a long path is cut
+  before the file's name, which stays whole; the whole path is on the
+  pointer.
+
 ### Fixed
 - **A hunk inside a docstring is coloured as its file is.** A change
   starting inside a docstring, a block comment or a template literal
