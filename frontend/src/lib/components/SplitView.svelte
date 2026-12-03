@@ -33,9 +33,11 @@
 	const commenting = $derived(drawing.commenting);
 	const naming = $derived(drawing.naming);
 	const blame = $derived(drawing.blame);
+	// Who changed each line last as far as it is read; none where its read failed, which its section says
+	const blameDrawn = $derived(blame?.drawn ?? null);
 	// The columns of the old half, which what hangs under a row's left side spans: its number and its code, after
 	// who changed each line last where that is shown
-	const oldColumns = $derived(blame === null ? HALF_COLUMNS : BLAMED_OLD_HALF_COLUMNS);
+	const oldColumns = $derived(blameDrawn === null ? HALF_COLUMNS : BLAMED_OLD_HALF_COLUMNS);
 
 	/** Whether a cell's line changed in the way its column shows. */
 	function changed(cell: DrawnLine, column: LineSide): boolean {
@@ -97,11 +99,11 @@
 	{#each drawing.hunks() as hunk (hunk.key)}
 		{@const rows = splitRows(hunk.lines)}
 		{@const stretches =
-			blame === null
+			blameDrawn === null
 				? null
 				: blameStretches(
 						rows.map((row) => row.left),
-						blame.runs
+						blameDrawn.runs
 					)}
 		<div class="cr-hunk">
 			<HunkGap gap={hunk.gap} header={hunk.header} {drawing} />
@@ -112,7 +114,7 @@
 					changed each line last stands left of the old half, whose lines
 					it is of, so the new half reads as it always does. -->
 				<colgroup>
-					{#if blame !== null}
+					{#if blameDrawn !== null}
 						<col class="cr-blame-column" />
 					{/if}
 					<col class="w-(--cr-line-number-width)" />
@@ -126,10 +128,10 @@
 						{@const rightNotes = notedIn(row.right, 'new')}
 						{@const stretch = row.left === null ? undefined : stretches?.get(row.left.key)}
 						<tr data-testid="split-row" data-role={LINE_ROW_ROLE} class="cr-side-del">
-							{#if blame !== null}
-								<td class={['cr-blame-cell', stretch && 'cr-blame-cell-starts']}>
+							{#if blame !== null && blameDrawn !== null}
+								<td class={['cr-blame-cell', stretch?.ruledOff && 'cr-blame-cell-ruled-off']}>
 									{#if stretch}
-										<BlameLabel path={drawing.path()} {stretch} readAt={blame.readAt} />
+										<BlameLabel {blame} {stretch} readAt={blameDrawn.readAt} />
 									{/if}
 								</td>
 							{/if}

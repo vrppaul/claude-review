@@ -14,7 +14,8 @@ import type { ChangesSince } from '$lib/types';
 export class ReadingProgress {
 	readonly #viewed: SvelteSet<string>;
 	readonly #folded: SvelteSet<string>;
-	// Whether the reader chose to see a file's blame, where they chose otherwise than their setting for every file
+	// Whether the reader chose to see a file's blame, where they chose otherwise than their setting for every file said
+	// as they chose: a press that agrees with it is no choice, and the file follows the setting from then on
 	readonly #blame: SvelteMap<string, boolean>;
 
 	/** @param kept how far the reader had got in an unsent review of the same thing */
@@ -34,9 +35,13 @@ export class ReadingProgress {
 		return this.#blame.get(path);
 	}
 
-	/** Choose whether to see who changed a file's lines last, whatever the setting for every file says. */
-	chooseBlame(path: string, shown: boolean): void {
-		this.#blame.set(path, shown);
+	/**
+	 * Choose whether to see who changed a file's lines last: against the setting for every file, a choice of the
+	 * file's own; as the setting says, none, the file following the setting again.
+	 */
+	chooseBlame(path: string, shown: boolean, everyFile: boolean): void {
+		if (shown === everyFile) this.#blame.delete(path);
+		else this.#blame.set(path, shown);
 	}
 
 	get viewedCount(): number {

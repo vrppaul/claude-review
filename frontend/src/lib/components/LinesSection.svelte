@@ -4,8 +4,8 @@
 	import { BuiltWhenNear } from '$lib/dom/built-when-near.svelte';
 	import { useScrollArea } from '$lib/dom/scroll-area';
 	import { useReview } from '$lib/review/context';
-	import type { BlameDrawn } from '$lib/review/lines-blame.svelte';
 	import type { FileToDraw } from '$lib/types';
+	import type { FileBlame } from './file-blame.svelte';
 	import FileBody from './FileBody.svelte';
 	import { type Extent, type FileView, roomOf } from './file-drawing.svelte';
 
@@ -34,7 +34,12 @@
 		/** Its header, a section's `Bar` (lib/ui): the file's name, and what its view says and offers beside it. */
 		header: Snippet;
 		/** Who changed its lines last, drawn in a column beside them, where its view shows it. */
-		blame?: BlameDrawn | null;
+		blame?: FileBlame | null;
+		/**
+		 * What stands apart from its lines, over them: a pane by a control drawn among them, which the room their
+		 * lines are left undrawn in off screen would cut.
+		 */
+		apart?: Snippet | undefined;
 	}
 
 	let {
@@ -48,7 +53,8 @@
 		class: placed,
 		above,
 		header,
-		blame = null
+		blame = null,
+		apart
 	}: Props = $props();
 	const review = useReview();
 	// The area its view scrolls in, which it comes near to be built: null while that is not drawn yet
@@ -96,4 +102,5 @@
 			</div>
 		{/if}
 	</div>
+	{@render apart?.()}
 </section>

@@ -32,13 +32,15 @@
 
 	const showsChange = $derived(drawing.showsChange);
 	const blame = $derived(drawing.blame);
+	// Who changed each line last as far as it is read; none where its read failed, which its section says
+	const blameDrawn = $derived(blame?.drawn ?? null);
 	const columns = $derived(columnsOf());
 	const commenting = $derived(drawing.commenting);
 	const naming = $derived(drawing.naming);
 
 	/** How many columns a row spans: see the constants. */
 	function columnsOf(): number {
-		if (blame !== null) return BLAMED_COLUMNS;
+		if (blameDrawn !== null) return BLAMED_COLUMNS;
 		return showsChange ? DIFF_COLUMNS : PLAIN_COLUMNS;
 	}
 
@@ -64,7 +66,7 @@
 
 <div data-testid="raw-view">
 	{#each drawing.hunks() as hunk (hunk.key)}
-		{@const stretches = blame === null ? null : blameStretches(hunk.lines, blame.runs)}
+		{@const stretches = blameDrawn === null ? null : blameStretches(hunk.lines, blameDrawn.runs)}
 		<div class="cr-hunk">
 			<HunkGap gap={hunk.gap} header={hunk.header} {drawing} />
 
@@ -73,7 +75,7 @@
 				line numbers are wider would step the columns out of line. -->
 			<table class="cr-code w-full table-fixed border-collapse font-mono">
 				<colgroup>
-					{#if blame !== null}
+					{#if blameDrawn !== null}
 						<col class="cr-blame-column" />
 					{/if}
 					{#if showsChange}
@@ -92,11 +94,11 @@
 							class={['cr-row', rowClass(drawn.line.kind, marked(drawn))]}
 							onmouseenter={() => commenting.enter(drawn)}
 						>
-							{#if blame !== null}
+							{#if blame !== null && blameDrawn !== null}
 								{@const stretch = stretches?.get(drawn.key)}
-								<td class={['cr-blame-cell', stretch && 'cr-blame-cell-starts']}>
+								<td class={['cr-blame-cell', stretch?.ruledOff && 'cr-blame-cell-ruled-off']}>
 									{#if stretch}
-										<BlameLabel path={drawing.path()} {stretch} readAt={blame.readAt} />
+										<BlameLabel {blame} {stretch} readAt={blameDrawn.readAt} />
 									{/if}
 								</td>
 							{/if}

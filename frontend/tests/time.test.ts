@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clockTimeToTheSecond, timeAgo, timeWaited } from '$lib/utils/time';
+import { ageOf, clockTimeToTheSecond, timeAgo, timeWaited } from '$lib/utils/time';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -22,18 +22,22 @@ describe('how long ago, in the words a conversation uses', () => {
 		expect(timeAgo(NOW - (DAY - SECOND), NOW)).toBe('23h ago');
 	});
 
-	it('counts days under a week', () => {
+	it('counts days after that', () => {
 		expect(timeAgo(NOW - 3 * DAY, NOW)).toBe('3d ago');
-	});
-
-	it('counts weeks, months and years after that, as old code is aged', () => {
-		expect(timeAgo(NOW - 15 * DAY, NOW)).toBe('2w ago');
-		expect(timeAgo(NOW - 40 * DAY, NOW)).toBe('1mo ago');
-		expect(timeAgo(NOW - 800 * DAY, NOW)).toBe('2y ago');
+		expect(timeAgo(NOW - 40 * DAY, NOW)).toBe('40d ago');
 	});
 
 	it('says no time has passed for a moment a clock a little behind puts in the future', () => {
 		expect(timeAgo(NOW + 5 * SECOND, NOW)).toBe('0s ago');
+	});
+});
+
+describe('how old code is, in the words its blame uses', () => {
+	it('counts days under a week, then weeks, months and years', () => {
+		expect(ageOf(NOW - 3 * DAY, NOW)).toBe('3d');
+		expect(ageOf(NOW - 15 * DAY, NOW)).toBe('2w');
+		expect(ageOf(NOW - 40 * DAY, NOW)).toBe('1mo');
+		expect(ageOf(NOW - 800 * DAY, NOW)).toBe('2y');
 	});
 });
 

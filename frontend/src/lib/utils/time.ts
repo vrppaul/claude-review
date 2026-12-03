@@ -1,6 +1,6 @@
 /**
  * Moments said the way a reader says them: how long ago, at what time, on
- * what day, and how long something has been waited for.
+ * what day, how old code is, and how long something has been waited for.
  *
  * One way to say each, so a thread, the panel and the list of bases never
  * disagree about what the same few minutes are called.
@@ -11,7 +11,7 @@ const SECONDS_IN_A_MINUTE = 60;
 const SECONDS_IN_AN_HOUR = 3600;
 const SECONDS_IN_A_DAY = 86_400;
 const SECONDS_IN_A_WEEK = 604_800;
-// A month of thirty days and a year of 365: an age says how long ago in whole ones, never a date
+// A month of thirty days and a year of 365: an age says how old in whole ones, never a date
 const SECONDS_IN_A_MONTH = 2_592_000;
 const SECONDS_IN_A_YEAR = 31_536_000;
 
@@ -23,15 +23,19 @@ interface TimeUnit {
 
 // The smallest unit, which a span shorter than any whole unit is said in too: "0s ago"
 const SECONDS: TimeUnit = { seconds: 1, letter: 's' };
-// The largest first: a span is said in the largest unit it holds a whole one of
-const UNITS: readonly TimeUnit[] = [
-	{ seconds: SECONDS_IN_A_YEAR, letter: 'y' },
-	{ seconds: SECONDS_IN_A_MONTH, letter: 'mo' },
-	{ seconds: SECONDS_IN_A_WEEK, letter: 'w' },
+// The largest first: a span is said in the largest unit it holds a whole one of. A conversation's go up to days
+const SPOKEN_UNITS: readonly TimeUnit[] = [
 	{ seconds: SECONDS_IN_A_DAY, letter: 'd' },
 	{ seconds: SECONDS_IN_AN_HOUR, letter: 'h' },
 	{ seconds: SECONDS_IN_A_MINUTE, letter: 'm' },
 	SECONDS
+];
+// Code's go on to years, as code lives for years
+const AGE_UNITS: readonly TimeUnit[] = [
+	{ seconds: SECONDS_IN_A_YEAR, letter: 'y' },
+	{ seconds: SECONDS_IN_A_MONTH, letter: 'mo' },
+	{ seconds: SECONDS_IN_A_WEEK, letter: 'w' },
+	...SPOKEN_UNITS
 ];
 
 // A time of day as a clock on the wall says it; what a wait is counted from is said to the second, as the wait is
@@ -49,23 +53,31 @@ function wholeSecondsSince(at: number, now: number): number {
 	return Math.max(0, Math.floor((now - at) / MILLISECONDS_IN_A_SECOND));
 }
 
-/**
- * How old something made at a moment is, in whole units of the largest that
- * fits: "12s", "3m", "2h", "1d", "2w", "1mo", "3y". What a clock a little
- * behind puts in the future was made a moment ago.
- */
-export function ageOf(at: number, now: number): string {
-	const seconds = wholeSecondsSince(at, now);
-	const unit = UNITS.find((candidate) => seconds >= candidate.seconds) ?? SECONDS;
+/** A span of whole seconds in whole units of the largest of these that fits it: "12s", "3m", "2h". */
+function inWholeUnits(seconds: number, units: readonly TimeUnit[]): string {
+	const unit = units.find((candidate) => seconds >= candidate.seconds) ?? SECONDS;
 	return `${Math.floor(seconds / unit.seconds)}${unit.letter}`;
 }
 
-/** How long ago a moment was, as its age says it: "12s ago", "3m ago", "2h ago", "1d ago". */
+/**
+ * How long ago a moment was, in whole units of the largest that fits:
+ * "12s ago", "3m ago", "2h ago", "1d ago". A moment a clock a little behind
+ * puts in the future was a moment ago.
+ */
 export function timeAgo(at: number, now: number): string {
-	return `${ageOf(at, now)} ago`;
+	return `${inWholeUnits(wholeSecondsSince(at, now), SPOKEN_UNITS)} ago`;
 }
 
-/** The day a moment was on, as a calendar names it: "20 Oct 2026". */
+/**
+ * How old code a commit wrote is, in whole units of the largest that fits:
+ * "3d", "2w", "1mo", "3y". What a clock a little behind puts in the future
+ * was written a moment ago.
+ */
+export function ageOf(at: number, now: number): string {
+	return inWholeUnits(wholeSecondsSince(at, now), AGE_UNITS);
+}
+
+/** The day a moment was on, as the reader's language names it, its month in a word: "Oct 10, 2026" in English. */
 export function calendarDate(at: number): string {
 	return new Date(at).toLocaleDateString([], ON_THE_CALENDAR);
 }

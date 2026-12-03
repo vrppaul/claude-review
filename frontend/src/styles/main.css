@@ -406,11 +406,8 @@ body {
 	font-family: var(--font-sans);
 	vertical-align: top;
 }
-.cr-blame-cell-starts {
+.cr-blame-cell-ruled-off {
 	border-top: var(--cr-line) solid var(--color-base-300);
-}
-tbody > tr:first-child > .cr-blame-cell-starts {
-	border-top-color: transparent;
 }
 .cr-blame-label {
 	display: flex;
@@ -450,17 +447,13 @@ tbody > tr:first-child > .cr-blame-cell-starts {
 /*
  * A commit's message in the history of a run of lines (LineHistory): folded
  * to its first lines, so what the commit did to the lines stays in sight
- * under it; the way to read it whole on the message's edge, its room
- * reaching out past it
+ * under it
  */
 .cr-message-folded {
 	display: -webkit-box;
 	overflow: hidden;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: var(--cr-message-folded-lines);
-}
-.cr-message-fold {
-	margin-inline-start: calc(-1 * --spacing(2));
 }
 
 /* A section the reader is taken to lands under what stands over the area too, not behind it */

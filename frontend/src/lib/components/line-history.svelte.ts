@@ -1,42 +1,36 @@
 /**
- * The history of a run of lines as its pane shows it: read as the pane
- * opens, one change at a time from the newest, its message folded to its
- * first lines so what the change did to the lines stays in sight.
+ * The history of a run of lines as its pane shows it: one change at a time
+ * from the newest, its message folded to its first lines so what the change
+ * did to the lines stays in sight. What reading it came to is the review's
+ * (LinesBlame); the pane keeps only where in it the reader stands.
  */
 
-import type { HistoryRead } from '$lib/review/lines-blame.svelte';
+import type { HistoryRead, ReadOf } from '$lib/review/lines-blame.svelte';
 import type { LinesChange } from '$lib/types';
 
 // The change a history starts at: the newest, the one the run comes from
 const NEWEST = 0;
 
 export class LineHistoryShown {
-	readonly #readHistory: () => Promise<HistoryRead>;
-	#read = $state.raw<HistoryRead>({ kind: 'reading' });
+	readonly #reading: () => ReadOf<HistoryRead>;
 	// How many changes back from the newest the pane stands at: the step is the meaning, so it is counted
 	#back = $state(NEWEST);
 	#wholeMessage = $state(false);
 
-	/** @param readHistory read the history of the lines, and say what came of it */
-	constructor(readHistory: () => Promise<HistoryRead>) {
-		this.#readHistory = readHistory;
+	/** @param reading what reading the history came to, as it stands now */
+	constructor(reading: () => ReadOf<HistoryRead>) {
+		this.#reading = reading;
 	}
 
 	/** What reading the history came to. */
-	get reading(): HistoryRead {
-		return this.#read;
-	}
-
-	/** Read the history, from the newest change: as the pane opens, and again after a read that failed. */
-	async read(): Promise<void> {
-		this.#read = { kind: 'reading' };
-		this.#back = NEWEST;
-		this.#read = await this.#readHistory();
+	get reading(): ReadOf<HistoryRead> {
+		return this.#reading();
 	}
 
 	/** The changes read, newest first; none while they are not. */
 	get #changes(): readonly LinesChange[] {
-		return this.#read.kind === 'read' ? this.#read.history.changes : [];
+		const read = this.#reading();
+		return read.kind === 'read' ? read.value.changes : [];
 	}
 
 	/** The change the pane shows; none while the history is not read, or no commit changed the lines. */

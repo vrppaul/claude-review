@@ -4,9 +4,10 @@ import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
 import { Settings } from '$lib/reader/settings.svelte';
 import type { BlameResponse, Commit, LineHistoryResponse, LinesChange } from '$lib/types';
-import { addedLine, contextLine, diffFile, hunk, removedLine } from '../diff';
-import { fakeServer, keepingSettings, type FakeServer } from '../fake-server';
+import { addedLine, contextLine, diffFile, hunk, removedLine, sinceRound } from '../diff';
+import { fakeServer, keepingSettings, SERVER_ERROR, type FakeServer } from '../fake-server';
 import { inReview, openReview } from '../review';
+import { scriptTheScroll, scrollTo } from '../scripted-scroll';
 
 const PATH = 'src/core/session.py';
 const WROTE_IT = commit('a1b2c3d4e5', 'feat: a session of its own');
@@ -32,7 +33,6 @@ const file = diffFile({
 	]
 });
 const BLAME: BlameResponse = {
-	path: PATH,
 	runs: [
 		{ first: 1, last: 3, commit: WROTE_IT },
 		{ first: 4, last: 4, commit: RENAMED_IT }
@@ -45,9 +45,6 @@ function change(made: Commit, body: string): LinesChange {
 }
 
 const HISTORY: LineHistoryResponse = {
-	path: PATH,
-	first: 1,
-	last: 2,
 	changes: [change(RENAMED_IT, 'One name\nfor the\nsession\neverywhere'), change(WROTE_IT, '')],
 	older: 0
 };
@@ -93,6 +90,74 @@ describe('who changed each line of a file last', () => {
 		expect(await second.findAllByTestId('blame-label')).not.toEqual([]);
 		expect(first.getByTestId('toggle-blame').getAttribute('aria-pressed')).toBe('true');
 		expect(second.getByTestId('toggle-blame').getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('is read, on every file, only for those whose lines the reader comes near', async () => {
+		scriptTheScroll();
+		const server = blamingServer();
+		keepingSettings(server);
+		const other = { ...file, path: 'src/core/store.py' };
+		const settings = new Settings();
+		const review = openReview({ files: [file, other], settings });
+		await settings.change({ blame_every_file: true });
+		const near = within(render(FileSection, inReview(review, { file })).container);
+		render(FileSection, inReview(review, { file: other }));
+
+		scrollTo(near.getByTestId('file-section'));
+
+		expect(await near.findAllByTestId('blame-label')).not.toEqual([]);
+		expect(server.requestsTo('GET /api/blame')).toMatchObject([{ query: { path: PATH } }]);
+	});
+
+	it('says why it could not be read under the bar, and reads it again at Try again', async () => {
+		const user = userEvent.setup();
+		const server = blamingServer();
+		server.refuse('GET /api/blame', SERVER_ERROR, 'git could not say');
+		const review = openReview({ files: [file] });
+		const { getByTestId, findByTestId, findAllByTestId } = render(FileSection, inReview(review, { file }));
+		await user.click(getByTestId('toggle-blame'));
+		expect((await findByTestId('blame-failed')).textContent).toContain('git could not say');
+
+		server.answer('GET /api/blame', BLAME);
+		await user.click(getByTestId('blame-again'));
+
+		expect(await findAllByTestId('blame-label')).not.toEqual([]);
+		expect(server.requestsTo('GET /api/blame')).toHaveLength(2);
+	});
+
+	it("is not offered while the diff is read against a base narrower than the review's own", () => {
+		blamingServer();
+		const review = openReview({ files: [file], diff: { base: sinceRound(1) } });
+		const { queryByTestId } = render(FileSection, inReview(review, { file }));
+
+		expect(queryByTestId('toggle-blame')).toBeNull();
+	});
+
+	it('stays as the reader chose it on a file once the page opens again', async () => {
+		const user = userEvent.setup();
+		blamingServer();
+		const before = render(FileSection, inReview(openReview({ files: [file] }), { file }));
+		await user.click(before.getByTestId('toggle-blame'));
+		before.unmount();
+
+		const reopened = render(FileSection, inReview(openReview({ files: [file] }), { file }));
+
+		expect(reopened.getByTestId('toggle-blame').getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('follows the setting again on a file the reader turned back to what it says', async () => {
+		const user = userEvent.setup();
+		const server = blamingServer();
+		keepingSettings(server);
+		const settings = new Settings();
+		const review = openReview({ files: [file], settings });
+		const { getByTestId } = render(FileSection, inReview(review, { file }));
+		await user.click(getByTestId('toggle-blame'));
+		await user.click(getByTestId('toggle-blame'));
+
+		await settings.change({ blame_every_file: true });
+
+		expect(getByTestId('toggle-blame').getAttribute('aria-pressed')).toBe('true');
 	});
 
 	it("labels each run on its first row, again past a line the change added, and leaves the change's own lines bare", async () => {
@@ -150,6 +215,32 @@ describe('the history of a run of lines', () => {
 
 		expect(getByTestId('blame-history-summary').textContent).toBe(RENAMED_IT.summary);
 		expect(getByTestId('blame-history-position').textContent?.trim()).toBe('2 of 2');
+	});
+
+	it('says at its oldest how many older changes it leaves out', async () => {
+		const server = blamingServer();
+		server.answer('GET /api/line-history', { ...HISTORY, older: 12 });
+		const user = userEvent.setup();
+		const review = openReview({ files: [file] });
+		const drawn = render(FileSection, inReview(review, { file }));
+		await user.click(drawn.getByTestId('toggle-blame'));
+		await user.click((await drawn.findAllByTestId('blame-label'))[0]!);
+		await drawn.findByTestId('blame-history-summary');
+
+		await user.click(drawn.getByTestId('blame-older'));
+
+		expect(drawn.getByTestId('blame-history-older').textContent).toContain('12 older changes are not shown');
+	});
+
+	it('is read once, and shown again as read when the run is opened again', async () => {
+		const { user, server, findByTestId, getAllByTestId } = await historyOpened();
+		await findByTestId('blame-history-summary');
+		await user.click(getAllByTestId('blame-label')[0]!);
+
+		await user.click(getAllByTestId('blame-label')[0]!);
+
+		expect((await findByTestId('blame-history-summary')).textContent).toBe(RENAMED_IT.summary);
+		expect(server.requestsTo('GET /api/line-history')).toHaveLength(1);
 	});
 
 	it('reads the whole message once asked, and folds it again', async () => {

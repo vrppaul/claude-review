@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import type { DiffFile, ReviewMode } from '$lib/types';
 	import { STANDS_FOR_ITS_SECTION_ROLE } from '$lib/dom/file-sections';
 	import { messageOf } from '$lib/utils/errors';
@@ -22,6 +21,8 @@
 	import LinesSection from './LinesSection.svelte';
 	import { offersTheWholeFile } from './whole-file';
 	import { offersBlame, showsBlame } from './blame-shown';
+	import { FileBlame } from './file-blame.svelte';
+	import LineHistoryPane from './LineHistoryPane.svelte';
 
 	interface Props {
 		file: DiffFile;
@@ -56,17 +57,10 @@
 	const offersWhole = $derived(offersTheWholeFile(review, file));
 	const offersItsBlame = $derived(offersBlame(review, file));
 	const blamed = $derived(showsBlame(review, file));
-	const blame = $derived(blamed ? review.diff.blame.drawnOf(file.path) : null);
-	const blameFailed = $derived(blamed ? review.diff.blame.failureOf(file.path) : null);
+	// Who changed its lines last, read once its lines are built, and the pane of a run's history
+	const blame = new FileBlame(review.diff.blame, () => file);
 
 	let changedSinceFailed = $state<string | null>(null);
-
-	// Who changed the file's lines last is read as it is shown: the first time, and again after a failure once the
-	// reader shows it anew. What the read writes is not followed, or a failure would ask again at once
-	$effect(() => {
-		const path = file.path;
-		if (blamed) untrack(() => void review.diff.blame.read(path));
-	});
 
 	/**
 	 * How the file is drawn, as the reader chose: content with nothing to
@@ -97,7 +91,7 @@
 	{view}
 	{extent}
 	folded={collapsed}
-	{blame}
+	blame={blamed ? blame : null}
 	testId="file-section"
 	class="border-b border-base-300"
 >
@@ -137,10 +131,6 @@
 				<ContentViewToggle />
 			{/if}
 
-			{#if blameFailed !== null}
-				<Failure stands="inline" testId="blame-failed" said={blameFailed} />
-			{/if}
-
 			{#if offersItsBlame}
 				<!-- Who changed each line last, in a column before the lines' numbers: pressed while it is shown -->
 				<IconButton
@@ -150,7 +140,7 @@
 					label={SHOW_BLAME}
 					testId="toggle-blame"
 					aria-pressed={blamed}
-					onclick={() => review.reading.chooseBlame(file.path, !blamed)}
+					onclick={() => review.reading.chooseBlame(file.path, !blamed, review.settings.current.blame_every_file)}
 				>
 					<Icon name="commit" size="xs" />
 				</IconButton>
@@ -189,5 +179,10 @@
 				onToggle={() => review.reading.toggleFolded(file.path)}
 			/>
 		</Bar>
+	{/snippet}
+	{#snippet apart()}
+		{#if blamed && blame.asked !== null}
+			<LineHistoryPane {blame} asked={blame.asked} path={file.path} />
+		{/if}
 	{/snippet}
 </LinesSection>

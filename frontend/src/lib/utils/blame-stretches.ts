@@ -20,6 +20,8 @@ export interface BlameStretch {
 	/** Its first and last lines as the reader sees them numbered: on the new side, where a line stands there. */
 	firstShown: number;
 	lastShown: number;
+	/** Whether a hairline parts it from the rows above: none on a hunk's first row, which the hunk's own rule parts. */
+	ruledOff: boolean;
 }
 
 /** A line's number as the reader sees it: on the new side, where a line stands there; a removed line's on the old. */
@@ -29,7 +31,7 @@ function shownNumber(drawn: DrawnLine): number {
 
 /** The run a drawn row stands in; none for a row the change added, or one whose line no run holds. */
 function runOf(drawn: DrawnLine | null, runs: ReadonlyMap<number, BlameRun>): BlameRun | undefined {
-	if (drawn === null || drawn.line.kind === 'add' || drawn.line.old_number === null) return undefined;
+	if (drawn === null || drawn.line.old_number === null) return undefined;
 	return runs.get(drawn.line.old_number);
 }
 
@@ -45,6 +47,8 @@ export function blameStretches(
 ): ReadonlyMap<string, BlameStretch> {
 	const stretches = new Map<string, BlameStretch>();
 	let open: BlameStretch | null = null;
+	// Whether a row was drawn above the one at hand in the hunk
+	let rowAbove = false;
 	for (const drawn of rows) {
 		const run = runOf(drawn, runs);
 		if (drawn === null || run === undefined) {
@@ -54,9 +58,11 @@ export function blameStretches(
 			open.lastShown = shownNumber(drawn);
 		} else {
 			const line = drawn.line.old_number ?? NO_NUMBER;
-			open = { run, first: line, last: line, firstShown: shownNumber(drawn), lastShown: shownNumber(drawn) };
+			const shown = shownNumber(drawn);
+			open = { run, first: line, last: line, firstShown: shown, lastShown: shown, ruledOff: rowAbove };
 			stretches.set(drawn.key, open);
 		}
+		rowAbove = true;
 	}
 	return stretches;
 }

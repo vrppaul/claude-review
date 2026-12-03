@@ -1,36 +1,55 @@
 /**
  * Who changed each line of a file of the change last, as the review's base
- * holds it, read for the files the reader shows it on, and the history of a
- * run of those lines, read for the pane that steps through it.
+ * holds it, and the history of runs of those lines: each read once, as a
+ * file's lines are built or a run's pane opens, and kept for as long as the
+ * page lives. The base never moves, so what git said of it holds; the server
+ * keeps none of it.
  *
- * A file's blame is read once, when it is first shown: the base never moves,
- * so what it says holds for as long as the review. A history is read each
- * time its pane opens, which the server answers from what it kept.
+ * Each is kept by what identifies it: a file by where the base holds it,
+ * which is where it moved from if the change moved it, and a run by that and
+ * its lines.
  */
 
 import { SvelteMap } from 'svelte/reactivity';
 import { readBlame, readLineHistory } from '$lib/api/review-api';
-import type { BlameRun, LineHistoryResponse } from '$lib/types';
+import type { BlameRun, DiffFile, LinesChange } from '$lib/types';
 import { messageOf } from '$lib/utils/errors';
 
-/** Who changed a file's lines last as far as it is read: each line's run by its number in the base, none yet. */
+/** What reading something came to: on its way, read, or why it could not be. */
+export type ReadOf<Value> = { kind: 'reading' } | { kind: 'read'; value: Value } | { kind: 'failed'; why: string };
+
+/** Who changed a file's lines last: each line's run by its number in the base. */
 export interface BlameDrawn {
 	runs: ReadonlyMap<number, BlameRun>;
 	/** When it was read: what each commit's age is said against, which a blame read an hour ago still says well. */
 	readAt: number;
 }
 
-/** What reading a file's blame came to: on its way, read, or why it could not be. */
-type BlameRead = { kind: 'reading' } | { kind: 'read'; drawn: BlameDrawn } | { kind: 'failed'; why: string };
+/** How a run of lines came to be: each change, newest first, how many older ones were left out, and when it was read. */
+export interface HistoryRead {
+	changes: readonly LinesChange[];
+	older: number;
+	readAt: number;
+}
 
-/** What reading the history of some lines came to: on its way, read, or why it could not be. */
-export type HistoryRead =
-	| { kind: 'reading' }
-	| { kind: 'read'; history: LineHistoryResponse; readAt: number }
-	| { kind: 'failed'; why: string };
+/** Lines of a file as the review's base numbers them, the first and the last among them. */
+interface BaseLines {
+	first: number;
+	last: number;
+}
 
-// A blame on its way draws its column with no run in it, so the code beside it stays where it is as the runs come
-const NOTHING_READ_YET: BlameDrawn = { runs: new Map(), readAt: 0 };
+// A read on its way
+const READING = { kind: 'reading' } as const;
+
+/** Where the review's base holds a file of the change: where it moved from, if the change moved it. */
+function pathInBase(file: DiffFile): string {
+	return file.old_path ?? file.path;
+}
+
+/** What a run's history is kept by: its file where the base holds it, and its lines. */
+function runKey(file: DiffFile, lines: BaseLines): string {
+	return JSON.stringify([pathInBase(file), lines.first, lines.last]);
+}
 
 /** Each line of a file's blame by its number in the base, to the run it stands in. */
 function runsByLine(runs: readonly BlameRun[]): ReadonlyMap<number, BlameRun> {
@@ -39,41 +58,59 @@ function runsByLine(runs: readonly BlameRun[]): ReadonlyMap<number, BlameRun> {
 	);
 }
 
+/**
+ * Read something into a table under its key, unless it is read or on its way: again where its read failed.
+ *
+ * @param read ask the review, and make of its answer what is kept
+ */
+async function readInto<Value>(
+	reads: SvelteMap<string, ReadOf<Value>>,
+	key: string,
+	read: () => Promise<Value>
+): Promise<void> {
+	const kept = reads.get(key);
+	if (kept !== undefined && kept.kind !== 'failed') return;
+	reads.set(key, READING);
+	try {
+		reads.set(key, { kind: 'read', value: await read() });
+	} catch (error) {
+		reads.set(key, { kind: 'failed', why: messageOf(error) });
+	}
+}
+
+/** A file's blame as it is drawn, out of what the review said. */
+async function blameDrawn(file: DiffFile): Promise<BlameDrawn> {
+	const blame = await readBlame(file.path);
+	return { runs: runsByLine(blame.runs), readAt: Date.now() };
+}
+
+/** A run's history as its pane shows it, out of what the review said. */
+async function historyRead(file: DiffFile, lines: BaseLines): Promise<HistoryRead> {
+	const history = await readLineHistory(file.path, lines.first, lines.last);
+	return { changes: history.changes, older: history.older, readAt: Date.now() };
+}
+
 export class LinesBlame {
-	// What reading each file's blame came to, by the path the diff names it by
-	readonly #reads = new SvelteMap<string, BlameRead>();
+	readonly #blames = new SvelteMap<string, ReadOf<BlameDrawn>>();
+	readonly #histories = new SvelteMap<string, ReadOf<HistoryRead>>();
 
-	/** Who changed a file's lines last, as far as it is read, to draw beside them; null where it could not be read. */
-	drawnOf(path: string): BlameDrawn | null {
-		const read = this.#reads.get(path);
-		if (read === undefined || read.kind === 'reading') return NOTHING_READ_YET;
-		return read.kind === 'read' ? read.drawn : null;
+	/** What reading a file's blame came to; on its way until it is asked for. */
+	blameOf(file: DiffFile): ReadOf<BlameDrawn> {
+		return this.#blames.get(pathInBase(file)) ?? READING;
 	}
 
-	/** Why a file's blame could not be read; null while it is read or on its way. */
-	failureOf(path: string): string | null {
-		const read = this.#reads.get(path);
-		return read?.kind === 'failed' ? read.why : null;
+	/** Read a file's blame, unless it is read or on its way: again where its read failed. */
+	readBlameOf(file: DiffFile): void {
+		void readInto(this.#blames, pathInBase(file), () => blameDrawn(file));
 	}
 
-	/** Read a file's blame, once: asked again while it is read or on its way, nothing is asked; after a failure, again. */
-	async read(path: string): Promise<void> {
-		if (this.#reads.has(path) && this.failureOf(path) === null) return;
-		this.#reads.set(path, { kind: 'reading' });
-		try {
-			const blame = await readBlame(path);
-			this.#reads.set(path, { kind: 'read', drawn: { runs: runsByLine(blame.runs), readAt: Date.now() } });
-		} catch (error) {
-			this.#reads.set(path, { kind: 'failed', why: messageOf(error) });
-		}
+	/** What reading the history of a run of a file's lines came to; on its way until it is asked for. */
+	historyOf(file: DiffFile, lines: BaseLines): ReadOf<HistoryRead> {
+		return this.#histories.get(runKey(file, lines)) ?? READING;
 	}
 
-	/** Read how some lines of a file came to be, numbered as the base holds them, and say what came of it. */
-	async history(path: string, first: number, last: number): Promise<HistoryRead> {
-		try {
-			return { kind: 'read', history: await readLineHistory(path, first, last), readAt: Date.now() };
-		} catch (error) {
-			return { kind: 'failed', why: messageOf(error) };
-		}
+	/** Read the history of a run of a file's lines, unless it is read or on its way: again where its read failed. */
+	readHistoryOf(file: DiffFile, lines: BaseLines): void {
+		void readInto(this.#histories, runKey(file, lines), () => historyRead(file, lines));
 	}
 }
