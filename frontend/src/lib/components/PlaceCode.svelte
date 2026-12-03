@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { type CodeRead, linesRound } from '$lib/review/places-code.svelte';
 	import type { NamePlace } from '$lib/types';
-	import BreathingDots from '$lib/ui/BreathingDots.svelte';
-	import Button from '$lib/ui/Button.svelte';
 	import CodeFrameLines from '$lib/ui/CodeFrameLines.svelte';
-	import Failure from '$lib/ui/Failure.svelte';
+	import ReadingOrFailed from '$lib/ui/ReadingOrFailed.svelte';
 	import { markedSought } from '$lib/ui/sought';
 	import { stretchOfName } from '$lib/utils/code-words';
 
@@ -42,15 +40,9 @@
 			</tr>
 		{/each}
 	</CodeFrameLines>
-{:else if read.kind === 'failed'}
-	<div class="flex flex-col items-start gap-2 p-3">
-		<Failure stands="apart" testId="name-window-failed" said={read.why} />
-		<!-- It goes as the code comes: whoever reads again hands the keyboard on to what remains -->
-		<Button tone="secondary" size="xs" testId="read-code-again" onclick={readAgain}>Try again</Button>
-	</div>
 {:else}
-	<p data-testid="name-window-reading" class="cr-muted flex items-center gap-2 p-3 text-xs">
-		<BreathingDots tone="quiet" testId="name-window-dots" />
-		{READING}
-	</p>
+	<!-- Its act to read again goes as the code comes: whoever reads again hands the keyboard on to what remains -->
+	<div class="p-3">
+		<ReadingOrFailed {read} reading={READING} {readAgain} takesTheKeyboard={false} testId="name-window" />
+	</div>
 {/if}

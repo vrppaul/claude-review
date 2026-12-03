@@ -35,6 +35,11 @@ tests. Remove items when done — don't check them off.
       flowchart. Leave them out of the build if mermaid lets it be done
       cleanly, as elkjs is; the warning's limit is not raised to hide it.
 
+- [ ] `refactor(ui)`: draw the file read alone's wait and failure with
+      `lib/ui/ReadingOrFailed`, as the name lookup, its window and a run's
+      history draw theirs: `FileAloneView` lays out its own failure and
+      Try again under its bar, the fourth copy of that block.
+
 - [ ] `feat(ui)`: let a turn be deleted. A comment can be removed and a
       thread resolved, but a reply — the reader's or the author's — stays
       whatever it says. A duplicate answer has no way out of the thread.

@@ -4,11 +4,9 @@
 	import { useReview } from '$lib/review/context';
 	import type { AskedFrom, NameLookup } from '$lib/review/name-lookup.svelte';
 	import type { NamePlace } from '$lib/types';
-	import BreathingDots from '$lib/ui/BreathingDots.svelte';
-	import Button from '$lib/ui/Button.svelte';
 	import EmptyNote from '$lib/ui/EmptyNote.svelte';
-	import Failure from '$lib/ui/Failure.svelte';
 	import Popover from '$lib/ui/Popover.svelte';
+	import ReadingOrFailed from '$lib/ui/ReadingOrFailed.svelte';
 	import { answersKey } from './keymap';
 	import { firstListed } from './name-places';
 	import NameLookupAside from './NameLookupAside.svelte';
@@ -44,12 +42,6 @@
 	const first = $derived(found === null ? null : firstListed(found));
 	// What heads the pane: the word asked about, until the review says what the name is
 	const heading = $derived(found?.name ?? asked?.word ?? '');
-	let tryAgainButton: HTMLButtonElement | undefined = $state();
-
-	// A failure's act takes the keyboard as the failure is said: the pane holds nothing else to act on
-	$effect(() => {
-		tryAgainButton?.focus({ preventScroll: true });
-	});
 
 	/** Take the reader to a place, the pane put away, the name marked on the line they arrive at. */
 	function goTo(place: NamePlace, name: string) {
@@ -108,24 +100,15 @@
 			{foot}
 		>
 			<div class="flex flex-col gap-4 p-3">
-				{#if looked?.kind === 'looking'}
-					<p data-testid="name-lookup-looking" class="cr-muted flex items-center gap-2 text-xs">
-						<BreathingDots tone="quiet" testId="name-lookup-dots" />
-						{LOOKING}
-					</p>
-				{:else if looked?.kind === 'failed'}
-					<div class="flex flex-col items-start gap-2">
-						<Failure stands="apart" testId="name-lookup-failed" said={looked.why} />
-						<Button
-							bind:element={tryAgainButton}
-							tone="secondary"
-							size="xs"
-							testId="look-again"
-							onclick={() => lookup.tryAgain()}
-						>
-							Try again
-						</Button>
-					</div>
+				{#if looked !== null && looked.kind !== 'found'}
+					<!-- A failure's act takes the keyboard as the failure is said: the pane holds nothing else to act on -->
+					<ReadingOrFailed
+						read={looked}
+						reading={LOOKING}
+						readAgain={() => lookup.tryAgain()}
+						takesTheKeyboard
+						testId="name-lookup"
+					/>
 				{:else if found !== null && found.places.length === 0}
 					<EmptyNote within="list" testId="name-lookup-nothing">
 						{#if removed}

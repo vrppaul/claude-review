@@ -30,10 +30,10 @@ const IN_THE_PANE: AnswerRead = { way: 'compact' };
  * Only an answer is read one way or another: there is no window while the review looks, or once it failed.
  */
 type Looked =
-	{ kind: 'looking' } | { kind: 'found'; found: NameResponse; read: AnswerRead } | { kind: 'failed'; why: string };
+	{ kind: 'reading' } | { kind: 'found'; found: NameResponse; read: AnswerRead } | { kind: 'failed'; why: string };
 
 // A lookup on its way
-const LOOKING: Looked = { kind: 'looking' };
+const LOOKING: Looked = { kind: 'reading' };
 
 /**
  * What the lookup's pane stands by: a stretch of the code, where it stands in the window now and null while it is

@@ -171,7 +171,7 @@ describe('asking where a name is defined and used', () => {
 
 		const pane = screen.getByTestId('name-lookup');
 		expect(within(pane).getByTestId('name-lookup-heading').textContent).toBe('total');
-		expect(within(pane).getByTestId('name-lookup-looking').textContent).toContain('Looking through the repository');
+		expect(within(pane).getByTestId('name-lookup-reading').textContent).toContain('Looking through the repository');
 	});
 
 	it('says nothing at its foot of the gesture it was opened by', async () => {
@@ -274,7 +274,7 @@ describe('asking where a name is defined and used', () => {
 		expect(screen.getByTestId('name-lookup-failed').textContent).toBe(
 			'no file to read at src/notes.txt on the new side'
 		);
-		expect(screen.getByTestId('look-again').textContent?.trim()).toBe('Try again');
+		expect(screen.getByTestId('name-lookup-again').textContent?.trim()).toBe('Try again');
 	});
 
 	it('says why a lookup failed, and looks again at Try again, which holds the keyboard', async () => {
@@ -282,7 +282,7 @@ describe('asking where a name is defined and used', () => {
 		opened();
 		await pressWithTheKey(1, 8);
 		const said = screen.getByTestId('name-lookup-failed').textContent;
-		const tryAgain = screen.getByTestId('look-again');
+		const tryAgain = screen.getByTestId('name-lookup-again');
 		const keyboardOn = document.activeElement;
 
 		server.answer('GET /api/name', TOTAL);
@@ -565,7 +565,7 @@ describe('reading where a name stands in a window', () => {
 		const said = screen.getByTestId('name-window-failed').textContent;
 
 		answeringFilesOfTheTake();
-		await user.click(screen.getByTestId('read-code-again'));
+		await user.click(screen.getByTestId('name-window-again'));
 		await settled();
 
 		expect(said).toBe('git stopped with "fatal: bad object"');
