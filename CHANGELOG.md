@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- **The round's pane stays inside the window over many comments.** Opened
+  over more comments than the window holds, it scrolled the whole page up
+  under the header and grew past the window's foot.
+
 ## [1.8.1] - 2026-11-24
 
 ### Changed

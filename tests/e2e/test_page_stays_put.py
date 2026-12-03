@@ -14,12 +14,21 @@ from pathlib import Path
 from httpx2 import AsyncClient
 from playwright.async_api import Page, expect
 
+from claude_review.domain.models import CommentSeverity
 from tests.e2e.browsers_loop import in_the_browsers_loop
 from tests.e2e.page_reads import PAGE_SCROLLED_BY
-from tests.helpers import ReviewServers, RunningReview, committed_repository, repository_opening, write_files
+from tests.helpers import (
+    ReviewServers,
+    RunningReview,
+    committed_repository,
+    pointed_json,
+    repository_opening,
+    write_files,
+)
 from tests.stories import as_the_agent_writes, step, story_of
 
 STORY_ROUTE = "/api/story"
+POINT_ROUTE = "/api/point"
 # More files than a tree shows on one screen, each short, and more steps than a story shows on one
 MANY_FILES = 60
 LINES_OF_EACH = 12
@@ -81,5 +90,21 @@ async def test_a_file_picked_at_the_foot_of_a_story_s_long_contents_leaves_the_p
 
     await page.get_by_test_id("contents-file").filter(has_text=LAST_FILE).click()
     await expect(page.get_by_test_id("story-piece").last).to_be_in_viewport()
+
+    assert await page.evaluate(PAGE_SCROLLED_BY) == 0
+
+
+async def test_the_rounds_pane_opened_over_more_comments_than_the_window_holds_leaves_the_page_where_it_is(
+    review_of_many_files: RunningReview, page: Page
+) -> None:
+    async with AsyncClient(base_url=review_of_many_files.url) as agent:
+        for path in FILES:
+            raised = {"lines": pointed_json(path, 1), "body": "Look here", "severity": CommentSeverity.NOTE}
+            await agent.post(POINT_ROUTE, json=raised)
+    await page.goto(review_of_many_files.url)
+    await page.wait_for_selector('[data-testid="file-item"]')
+
+    await page.get_by_test_id("quick-submit").click()
+    await page.get_by_test_id("review-body").wait_for()
 
     assert await page.evaluate(PAGE_SCROLLED_BY) == 0

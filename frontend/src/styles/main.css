@@ -21,6 +21,16 @@
 }
 
 /*
+ * The page itself never scrolls, not even to a field taking the keyboard in a
+ * pane not fitted yet. The window would take either one's overflow as hidden,
+ * which still scrolls: the body clips, and the root keeps that from the window
+ */
+:root,
+body {
+	overflow: clip;
+}
+
+/*
  * The classes below are the review's own, outside Tailwind's layers, so they
  * win over any utility on the same element: a utility never changes what a
  * cr- class sets. Another cr- class does — a branch of the agent's work done
