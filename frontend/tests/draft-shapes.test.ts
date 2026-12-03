@@ -220,7 +220,7 @@ const UP_TO_DATE_1_5_0: Draft = {
 	// It kept no count: the comment ids and turn ids it holds are all there is
 	issued: { comments: 2, turns: 3 },
 	told: null,
-	files: { viewed: [], folded: [] },
+	files: { viewed: [], folded: [], blame: {} },
 	// The reader's thread went out in round 1; the agent's arriving in 2 says nothing of a round sent
 	round: 2
 };
@@ -314,6 +314,9 @@ const WRITTEN_BY_1_7_3 = {
 	round: 2
 };
 
+/** The files the drafts kept since read in the current shape: where the reader chose to see blame, nowhere yet. */
+const FILES_READ_UP_TO_DATE = { ...WRITTEN_BY_1_7_3.files, blame: {} };
+
 describe('the draft the last release kept, as it wrote it', () => {
 	it('comes back in the current shape, each thread on lines standing as it said: on them, or its lines gone', () => {
 		storeDraft(WRITTEN_BY_1_7_3);
@@ -321,6 +324,7 @@ describe('the draft the last release kept, as it wrote it', () => {
 		expect(readKept()).toEqual({
 			...WRITTEN_BY_1_7_3,
 			version: DRAFT_SHAPE,
+			files: FILES_READ_UP_TO_DATE,
 			read: { ...WRITTEN_BY_1_7_3.read, unread: {} },
 			threads: [
 				{ ...fullThread(), id: 'comment-1', anchor: lineAnchor('a.py', 'new', 3, 4, ['x = 1', 'y = 2']) },
@@ -353,6 +357,7 @@ describe('the draft the pages since the last release kept, as they wrote it', ()
 		expect(readKept()).toEqual({
 			...KEPT_SINCE_1_7_3,
 			version: DRAFT_SHAPE,
+			files: FILES_READ_UP_TO_DATE,
 			read: { ...KEPT_SINCE_1_7_3.read, unread: {} },
 			panel: [
 				{
@@ -395,6 +400,7 @@ describe('the draft the pages kept before an unread thread named its new answers
 		expect(readKept()).toEqual({
 			...KEPT_BEFORE_NEW_ANSWERS,
 			version: DRAFT_SHAPE,
+			files: FILES_READ_UP_TO_DATE,
 			read: { folded: [], unread: { 'comment-1': ['turn-3', 'turn-4'] }, awaiting: {}, takenBack: {} }
 		});
 	});
@@ -418,8 +424,24 @@ describe('the draft the pages kept before each panel turn said its kind', () => 
 		expect(readKept()).toEqual({
 			...KEPT_BEFORE_PANEL_KINDS,
 			version: DRAFT_SHAPE,
+			files: FILES_READ_UP_TO_DATE,
 			panel: KEPT_BEFORE_PANEL_KINDS.panel.map((turn) => ({ ...turn, kind: 'said' }))
 		});
+	});
+});
+
+/** A draft as the pages kept it before the files read said where the reader chose to see blame: shape 27. */
+const KEPT_BEFORE_BLAME = {
+	...KEPT_BEFORE_PANEL_KINDS,
+	version: 27,
+	panel: KEPT_BEFORE_PANEL_KINDS.panel.map((turn) => ({ ...turn, kind: 'said' }))
+};
+
+describe('the draft the pages kept before the files read said where blame shows', () => {
+	it('comes back in the current shape, blame chosen on no file', () => {
+		storeDraft(KEPT_BEFORE_BLAME);
+
+		expect(readKept()).toEqual({ ...KEPT_BEFORE_BLAME, version: DRAFT_SHAPE, files: FILES_READ_UP_TO_DATE });
 	});
 });
 

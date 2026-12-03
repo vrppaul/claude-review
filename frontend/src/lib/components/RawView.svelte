@@ -4,14 +4,18 @@
 	import { LINE_ROW_ROLE } from '$lib/dom/line-read-from.svelte';
 	import type { DiffLine, LineSide } from '$lib/types';
 	import LineFailure from '$lib/ui/LineFailure.svelte';
+	import { blameStretches } from '$lib/utils/blame-stretches';
 	import type { DrawnLine } from '$lib/utils/drawn-file';
+	import BlameLabel from './BlameLabel.svelte';
 	import type { FileDrawing } from './file-drawing.svelte';
 	import HunkGap from './HunkGap.svelte';
 	import LineGutter from './LineGutter.svelte';
 	import type { Reach } from './line-commenting.svelte';
 	import LineNotes from './LineNotes.svelte';
 
-	// Columns a row spans: two numbers, the sign and the code where a change is shown; one number and the code otherwise
+	// Columns a row spans: two numbers, the sign and the code where a change is shown, after who changed each line last
+	// where that is shown too; one number and the code otherwise
+	const BLAMED_COLUMNS = 5;
 	const DIFF_COLUMNS = 4;
 	const PLAIN_COLUMNS = 2;
 	// The sign a diff writes before each kind of line
@@ -27,9 +31,16 @@
 	let { drawing }: Props = $props();
 
 	const showsChange = $derived(drawing.showsChange);
-	const columns = $derived(showsChange ? DIFF_COLUMNS : PLAIN_COLUMNS);
+	const blame = $derived(drawing.blame);
+	const columns = $derived(columnsOf());
 	const commenting = $derived(drawing.commenting);
 	const naming = $derived(drawing.naming);
+
+	/** How many columns a row spans: see the constants. */
+	function columnsOf(): number {
+		if (blame !== null) return BLAMED_COLUMNS;
+		return showsChange ? DIFF_COLUMNS : PLAIN_COLUMNS;
+	}
 
 	/** A row's tint, with the reader's own mark added to the change rather than replacing it. */
 	function rowClass(kind: DiffLine['kind'], marked: boolean): ClassValue {
@@ -53,6 +64,7 @@
 
 <div data-testid="raw-view">
 	{#each drawing.hunks() as hunk (hunk.key)}
+		{@const stretches = blame === null ? null : blameStretches(hunk.lines, blame.runs)}
 		<div class="cr-hunk">
 			<HunkGap gap={hunk.gap} header={hunk.header} {drawing} />
 
@@ -61,6 +73,9 @@
 				line numbers are wider would step the columns out of line. -->
 			<table class="cr-code w-full table-fixed border-collapse font-mono">
 				<colgroup>
+					{#if blame !== null}
+						<col class="cr-blame-column" />
+					{/if}
 					{#if showsChange}
 						<col class="w-(--cr-line-number-width)" />
 					{/if}
@@ -77,6 +92,14 @@
 							class={['cr-row', rowClass(drawn.line.kind, marked(drawn))]}
 							onmouseenter={() => commenting.enter(drawn)}
 						>
+							{#if blame !== null}
+								{@const stretch = stretches?.get(drawn.key)}
+								<td class={['cr-blame-cell', stretch && 'cr-blame-cell-starts']}>
+									{#if stretch}
+										<BlameLabel path={drawing.path()} {stretch} readAt={blame.readAt} />
+									{/if}
+								</td>
+							{/if}
 							{#if showsChange}
 								<td class="cr-gutter w-(--cr-line-number-width) p-0 text-right select-none">
 									<LineGutter {drawn} side="old" reach={reachOf(drawn, 'old')} {commenting} />

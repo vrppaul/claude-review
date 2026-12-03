@@ -466,10 +466,15 @@ const NO_ELEMENTS_HANDED_THEIR_KIND = [
 ];
 // The controls that are the code's own drawing, as the code's rows, the gaps round its pieces and the controls in
 // them are the page's drawings (ui.css's head): a line's number, a <button> in its row's gutter cell, which a comment
-// is begun on; and the ways to the lines a gap leaves out, <button>s in the gap's row above, between or below the
-// pieces of the code, in the code's face on the gap's ground. They are let off the rule that refuses a button, and
-// nothing else is
-const PRESSED_IN_THE_CODE = ['src/lib/components/LineGutter.svelte', 'src/lib/components/HunkGap.svelte'];
+// is begun on; the ways to the lines a gap leaves out, <button>s in the gap's row above, between or below the
+// pieces of the code, in the code's face on the gap's ground; and who changed a run of lines last, a <button> in its
+// first row's cell before the numbers, which opens the run's history. They are let off the rule that refuses a
+// button, and nothing else is
+const PRESSED_IN_THE_CODE = [
+	'src/lib/components/LineGutter.svelte',
+	'src/lib/components/HunkGap.svelte',
+	'src/lib/components/BlameLabel.svelte'
+];
 const BUTTON_IN_THE_LIBRARY = { elements: ['button'], message: PRESSED_IN_THE_LIBRARY };
 // The acts that end a pane, a card, a question, a field being written, a note or a view's wait stand in one row,
 // lib/ui Actions, alike everywhere: the page laid its nine such rows out by hand, the main act first in four and
@@ -842,12 +847,14 @@ export default tseslint.config(
 	{
 		// Lines of code, drawn as highlight.js writes them: it escapes the source it is handed, and the marks on
 		// changed words and on a name asked about (utils/markup-marks.ts) are spans put around that escaped text,
-		// never inside an escape. A diff's lines, each line a name stands on, and the code round one of them
+		// never inside an escape. A diff's lines, each line a name stands on, the code round one of them, and what a
+		// commit did to a run of lines
 		files: [
 			'src/lib/components/RawView.svelte',
 			'src/lib/components/SplitView.svelte',
 			'src/lib/components/PlaceLine.svelte',
-			'src/lib/components/PlaceCode.svelte'
+			'src/lib/components/PlaceCode.svelte',
+			'src/lib/components/LineHistory.svelte'
 		],
 		rules: { 'svelte/no-at-html-tags': 'off' }
 	},

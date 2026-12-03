@@ -389,6 +389,80 @@ body {
 	outline-offset: calc(-1 * var(--cr-focus-ring-width));
 }
 
+/*
+ * Who changed each line last (BlameLabel), a column before the numbers: on
+ * the reading ground, a hairline at its right edge and above each run's
+ * first row but a hunk's first; the label on that row the commit's age and
+ * summary, in small words of the page's face, on the code's first line. In
+ * a narrow window it keeps the age alone; the summary stays on the pointer
+ * and in the pane.
+ */
+.cr-blame-column {
+	width: var(--cr-blame-width);
+}
+.cr-blame-cell {
+	padding: 0 var(--cr-blame-room);
+	border-right: var(--cr-line) solid var(--color-base-300);
+	font-family: var(--font-sans);
+	vertical-align: top;
+}
+.cr-blame-cell-starts {
+	border-top: var(--cr-line) solid var(--color-base-300);
+}
+tbody > tr:first-child > .cr-blame-cell-starts {
+	border-top-color: transparent;
+}
+.cr-blame-label {
+	display: flex;
+	gap: --spacing(1);
+	align-items: center;
+	width: 100%;
+	height: var(--cr-row-height);
+	border-radius: var(--radius-field);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+	text-align: start;
+	white-space: nowrap;
+}
+.cr-blame-label:focus-visible {
+	outline-offset: calc(-1 * var(--cr-focus-ring-width));
+}
+.cr-blame-age {
+	flex-shrink: 0;
+	width: var(--cr-blame-age-width);
+	color: var(--cr-faint);
+	font-variant-numeric: tabular-nums;
+}
+.cr-blame-summary {
+	overflow: hidden;
+	color: var(--cr-muted);
+	text-overflow: ellipsis;
+}
+@media (width < theme(--breakpoint-cr-blame-age-alone)) {
+	.cr-blame-column {
+		width: var(--cr-blame-width-age-alone);
+	}
+	.cr-blame-summary {
+		display: none;
+	}
+}
+
+/*
+ * A commit's message in the history of a run of lines (LineHistory): folded
+ * to its first lines, so what the commit did to the lines stays in sight
+ * under it; the way to read it whole on the message's edge, its room
+ * reaching out past it
+ */
+.cr-message-folded {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--cr-message-folded-lines);
+}
+.cr-message-fold {
+	margin-inline-start: calc(-1 * --spacing(2));
+}
+
 /* A section the reader is taken to lands under what stands over the area too, not behind it */
 .cr-lines-section {
 	scroll-margin-top: var(--cr-top-room, 0);

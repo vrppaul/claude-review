@@ -21,6 +21,7 @@ import type { LineArrivedAt } from '$lib/dom/arrived-line.svelte';
 import type { FileSections } from '$lib/dom/file-sections';
 import { DrawnName } from '$lib/review/drawn-name';
 import type { NamesInTheCode } from '$lib/review/names-in-the-code.svelte';
+import type { BlameDrawn } from '$lib/review/lines-blame.svelte';
 import type { RevealedContext } from '$lib/review/revealed-context.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import { type FailureFound, NO_FAILURES } from '$lib/review/checks.svelte';
@@ -228,6 +229,8 @@ export interface DrawingSource {
 	language: () => string | null;
 	/** How much of the file is drawn. */
 	extent: () => Extent;
+	/** Who changed its lines last, drawn in a column beside them; none where it is not shown. */
+	blame: () => BlameDrawn | null;
 }
 
 export class FileDrawing implements DrawnFile {
@@ -302,6 +305,11 @@ export class FileDrawing implements DrawnFile {
 
 	hunks(): DrawnHunk[] {
 		return this.#hunks;
+	}
+
+	/** Who changed its lines last, drawn in a column before their numbers where a change is drawn; none elsewhere. */
+	get blame(): BlameDrawn | null {
+		return this.showsChange ? this.#source.blame() : null;
 	}
 
 	/** Whether its lines are drawn as a change: see `DrawnAs`. */

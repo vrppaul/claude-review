@@ -281,6 +281,16 @@ export type FileWindowResponse = Schemas['FileWindowResponse'];
 export type BlobLinesResponse = Schemas['BlobLinesResponse'];
 /** A file of the take on screen whole, every line on its new side: one the change may not have touched. */
 export type FileOfTakeResponse = Schemas['FileOfTakeResponse'];
+/** Who changed each line of a file last, as the review's base holds it: its lines in runs by commit. */
+export type BlameResponse = Schemas['BlameResponse'];
+/** Lines of a file one after another that one commit changed last, numbered as the review's base holds them. */
+export type BlameRun = Schemas['BlameRun'];
+/** A commit as the reader is told of it: its whole id, who wrote it, when, and the line that sums it up. */
+export type Commit = Schemas['Commit'];
+/** How some lines of a file came to be, newest change first, and how many older ones were left out. */
+export type LineHistoryResponse = Schemas['LineHistoryResponse'];
+/** A commit that changed some lines, its message's body without trailers, and what it did to them. */
+export type LinesChange = Schemas['LinesChange'];
 /** The word at a place in the code, and every place it stands as a name: none where nothing in the code is called so. */
 export type NameResponse = Schemas['NameResponse'];
 /** One place a name stands: where, the line it is on, what it defines it as, and whether the change wrote the line. */

@@ -71,6 +71,15 @@
 			>
 				Ignore whitespace
 			</Checkbox>
+
+			<Checkbox
+				drawn="box"
+				checked={review.settings.current.blame_every_file}
+				testId="blame-every-file"
+				onToggle={(checked: boolean) => review.settings.change({ blame_every_file: checked })}
+			>
+				Blame on every file
+			</Checkbox>
 		{/if}
 
 		<Setting label="Theme" testId="theme-setting">

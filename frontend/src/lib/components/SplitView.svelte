@@ -4,8 +4,10 @@
 	import { LINE_ROW_ROLE } from '$lib/dom/line-read-from.svelte';
 	import type { LinePlace, LineSide } from '$lib/types';
 	import LineFailure from '$lib/ui/LineFailure.svelte';
+	import { blameStretches } from '$lib/utils/blame-stretches';
 	import type { DrawnLine } from '$lib/utils/drawn-file';
 	import { splitRows, type SplitRow } from '$lib/utils/split-rows';
+	import BlameLabel from './BlameLabel.svelte';
 	import type { FileDrawing } from './file-drawing.svelte';
 	import HunkGap from './HunkGap.svelte';
 	import LineGutter from './LineGutter.svelte';
@@ -17,6 +19,10 @@
 	// How a cell is tinted, and how its edge is coloured, when its line changed
 	const TINTS: Record<LineSide, string> = { old: 'cr-cell-del', new: 'cr-cell-add' };
 	const EDGES: Record<LineSide, string> = { old: 'cr-edge-del', new: 'cr-edge-add' };
+	// How many columns each half spans: a number and the code; the old half, before them, who changed each line last
+	// where that is shown, as the blame is of the lines the old half holds
+	const HALF_COLUMNS = 2;
+	const BLAMED_OLD_HALF_COLUMNS = 3;
 
 	interface Props {
 		/** The file made ready to draw, by whoever draws it. */
@@ -26,6 +32,10 @@
 	let { drawing }: Props = $props();
 	const commenting = $derived(drawing.commenting);
 	const naming = $derived(drawing.naming);
+	const blame = $derived(drawing.blame);
+	// The columns of the old half, which what hangs under a row's left side spans: its number and its code, after
+	// who changed each line last where that is shown
+	const oldColumns = $derived(blame === null ? HALF_COLUMNS : BLAMED_OLD_HALF_COLUMNS);
 
 	/** Whether a cell's line changed in the way its column shows. */
 	function changed(cell: DrawnLine, column: LineSide): boolean {
@@ -85,23 +95,44 @@
 
 <div data-testid="split-view">
 	{#each drawing.hunks() as hunk (hunk.key)}
+		{@const rows = splitRows(hunk.lines)}
+		{@const stretches =
+			blame === null
+				? null
+				: blameStretches(
+						rows.map((row) => row.left),
+						blame.runs
+					)}
 		<div class="cr-hunk">
 			<HunkGap gap={hunk.gap} header={hunk.header} {drawing} />
 
 			<table class="cr-code w-full table-fixed border-collapse font-mono">
 				<!-- Fixed layout with both content columns unsized: the two halves
-					then split what the gutters leave, so neither side is wider. -->
+					then split what the gutters leave, so neither side is wider. Who
+					changed each line last stands left of the old half, whose lines
+					it is of, so the new half reads as it always does. -->
 				<colgroup>
+					{#if blame !== null}
+						<col class="cr-blame-column" />
+					{/if}
 					<col class="w-(--cr-line-number-width)" />
 					<col />
 					<col class="w-(--cr-line-number-width)" />
 					<col />
 				</colgroup>
 				<tbody>
-					{#each splitRows(hunk.lines) as row (row.key)}
+					{#each rows as row (row.key)}
 						{@const leftNotes = notedIn(row.left, 'old')}
 						{@const rightNotes = notedIn(row.right, 'new')}
+						{@const stretch = row.left === null ? undefined : stretches?.get(row.left.key)}
 						<tr data-testid="split-row" data-role={LINE_ROW_ROLE} class="cr-side-del">
+							{#if blame !== null}
+								<td class={['cr-blame-cell', stretch && 'cr-blame-cell-starts']}>
+									{#if stretch}
+										<BlameLabel path={drawing.path()} {stretch} readAt={blame.readAt} />
+									{/if}
+								</td>
+							{/if}
 							<td
 								class={[
 									'cr-gutter w-(--cr-line-number-width) p-0 text-right select-none',
@@ -152,8 +183,8 @@
 						<!-- What the checks found failing on the line of the right, under it as its notes are -->
 						{#each row.right ? drawing.failuresUnder(row.right.place) : [] as found (found)}
 							<tr>
-								<td colspan="2"></td>
-								<td colspan="2">
+								<td colspan={oldColumns}></td>
+								<td colspan={HALF_COLUMNS}>
 									<LineFailure
 										check={found.check}
 										what={found.failure.what}
@@ -167,12 +198,12 @@
 
 						{#if leftNotes || rightNotes}
 							<tr>
-								<td colspan="2" class="align-top">
+								<td colspan={oldColumns} class="align-top">
 									{#if leftNotes}
 										<LineNotes {commenting} place={leftNotes} />
 									{/if}
 								</td>
-								<td colspan="2" class="align-top">
+								<td colspan={HALF_COLUMNS} class="align-top">
 									{#if rightNotes}
 										<LineNotes {commenting} place={rightNotes} />
 									{/if}

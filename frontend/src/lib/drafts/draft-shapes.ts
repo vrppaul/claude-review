@@ -6,12 +6,13 @@
  * A draft kept so says how far the server's telling had got for it; it
  * keeps what was being written in the threads and not said yet, which
  * pasted images each field uploaded itself, which files were read and
- * folded away, and the round the review had reached; a thread on lines
- * says how it stands there; a file the agent named says whether the
- * review's base holds it; a thread unread says which of its answers are
- * new; and each turn of the panel says its kind. A draft a release kept is
- * brought up to date — never thrown away: it is an hour of somebody's
- * reading. A shape no release kept is not read.
+ * folded away and which show who changed each line last, and the round
+ * the review had reached; a thread on lines says how it stands there; a
+ * file the agent named says whether the review's base holds it; a thread
+ * unread says which of its answers are new; and each turn of the panel
+ * says its kind. A draft a release kept is brought up to date — never
+ * thrown away: it is an hour of somebody's reading. A shape no release
+ * kept is not read.
  */
 
 import type {
@@ -32,7 +33,9 @@ import type {
 import { READER } from '$lib/utils/speakers';
 
 /** The shape drafts are kept in now. */
-export const DRAFT_SHAPE = 27;
+export const DRAFT_SHAPE = 28;
+// The shape pages kept before the files read said on which the reader chose to see who changed each line last
+const SHAPE_BEFORE_BLAME = 27;
 // The shape pages kept before each turn of the panel said its kind: words, or a round sent
 const SHAPE_BEFORE_PANEL_KINDS = 26;
 // The shape pages kept before a thread unread said which of its answers are new
@@ -83,6 +86,8 @@ export interface KeptThreads {
 export interface FilesRead {
 	viewed: string[];
 	folded: string[];
+	/** Whether the reader chose to see who changed each line last, by path, where they chose for a file at all. */
+	blame: Record<string, boolean>;
 }
 
 /** An unsent review, as it is kept between reloads. */
@@ -122,8 +127,14 @@ export type ThreadBeforeStanding = Omit<Thread, 'anchor'> & { anchor: KeptAnchor
 /** Something said in the panel as drafts kept it before each turn said its kind: words, all of them. */
 type PanelTurnBeforeKinds = Omit<WordsTurn, 'kind'>;
 
+/** A draft of the shape pages kept before the files read said where the reader chose to see blame. */
+interface DraftBeforeBlame extends Omit<Draft, 'version' | 'files'> {
+	version: typeof SHAPE_BEFORE_BLAME;
+	files: Omit<FilesRead, 'blame'>;
+}
+
 /** A draft of the shape pages kept before each turn of the panel said its kind. */
-interface DraftBeforePanelKinds extends Omit<Draft, 'version' | 'panel'> {
+interface DraftBeforePanelKinds extends Omit<DraftBeforeBlame, 'version' | 'panel'> {
 	version: typeof SHAPE_BEFORE_PANEL_KINDS;
 	panel: PanelTurnBeforeKinds[];
 }
@@ -188,14 +199,25 @@ export function isDraftBeforeNewAnswers(value: unknown): value is DraftBeforeNew
 	return isDraftOfShape(value, SHAPE_BEFORE_NEW_ANSWERS);
 }
 
+/** Whether what was read from storage is a draft of the shape pages kept before the files read said where blame shows. */
+export function isDraftBeforeBlame(value: unknown): value is DraftBeforeBlame {
+	return isDraftOfShape(value, SHAPE_BEFORE_BLAME);
+}
+
 /** Whether what was read from storage is a draft of the shape pages kept before each panel turn said its kind. */
 export function isDraftBeforePanelKinds(value: unknown): value is DraftBeforePanelKinds {
 	return isDraftOfShape(value, SHAPE_BEFORE_PANEL_KINDS);
 }
 
-/** A draft of the current shape, out of one kept before each panel turn said its kind: every one was words. */
-export function withPanelKinds(kept: DraftBeforePanelKinds): Draft {
-	return { ...kept, version: DRAFT_SHAPE, panel: kept.panel.map((turn) => ({ ...turn, kind: 'said' })) };
+/** A draft of the current shape, out of one kept before the files read said where blame shows: it showed nowhere. */
+export function withBlame(kept: DraftBeforeBlame): Draft {
+	return { ...kept, version: DRAFT_SHAPE, files: { ...kept.files, blame: {} } };
+}
+
+/** A draft of the shape kept before the files read said where blame shows, out of one before each panel turn said its
+ * kind: every one was words. */
+export function withPanelKinds(kept: DraftBeforePanelKinds): DraftBeforeBlame {
+	return { ...kept, version: SHAPE_BEFORE_BLAME, panel: kept.panel.map((turn) => ({ ...turn, kind: 'said' })) };
 }
 
 /** A draft of the shape kept before each panel turn said its kind, out of one before an unread named its new answers. */
@@ -276,5 +298,5 @@ export function emptyDraft(round: number): Draft {
 
 /** How far a reader who has read nothing has got through the files. */
 export function emptyFilesRead(): FilesRead {
-	return { viewed: [], folded: [] };
+	return { viewed: [], folded: [], blame: {} };
 }

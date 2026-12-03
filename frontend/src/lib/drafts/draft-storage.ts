@@ -12,10 +12,12 @@
 import {
 	type Draft,
 	isCurrentDraft,
+	isDraftBeforeBlame,
 	isDraftBeforeNamedFiles,
 	isDraftBeforeNewAnswers,
 	isDraftBeforePanelKinds,
 	isDraftBeforeStanding,
+	withBlame,
 	withNamedFiles,
 	withNewAnswers,
 	withPanelKinds,
@@ -131,13 +133,17 @@ export function readDraft(identity: string, title: string): KeptDraft {
 	try {
 		const kept = keptUnder(ownKey);
 		if (isCurrentDraft(kept)) return { draft: kept, setAside: false };
-		if (isDraftBeforePanelKinds(kept)) return { draft: withPanelKinds(kept), setAside: false };
-		if (isDraftBeforeNewAnswers(kept)) return { draft: withPanelKinds(withNewAnswers(kept)), setAside: false };
+		if (isDraftBeforeBlame(kept)) return { draft: withBlame(kept), setAside: false };
+		if (isDraftBeforePanelKinds(kept)) return { draft: withBlame(withPanelKinds(kept)), setAside: false };
+		if (isDraftBeforeNewAnswers(kept)) {
+			return { draft: withBlame(withPanelKinds(withNewAnswers(kept))), setAside: false };
+		}
 		if (isDraftBeforeNamedFiles(kept)) {
-			return { draft: withPanelKinds(withNewAnswers(withNamedFiles(kept))), setAside: false };
+			return { draft: withBlame(withPanelKinds(withNewAnswers(withNamedFiles(kept)))), setAside: false };
 		}
 		if (isDraftBeforeStanding(kept)) {
-			return { draft: withPanelKinds(withNewAnswers(withNamedFiles(withStanding(kept)))), setAside: false };
+			const upgraded = withPanelKinds(withNewAnswers(withNamedFiles(withStanding(kept))));
+			return { draft: withBlame(upgraded), setAside: false };
 		}
 	} catch (error) {
 		return unreadable(ownKey, error);

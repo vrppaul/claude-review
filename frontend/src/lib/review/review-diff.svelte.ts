@@ -10,6 +10,7 @@
 import type { Numbering } from '$lib/anchors/numbering';
 import { type DiffQuery, offeredVersions, retakeDiff, takeDiff } from '$lib/api/review-api';
 import { HighlightedSides } from '$lib/review/highlighted-sides.svelte';
+import { LinesBlame } from '$lib/review/lines-blame.svelte';
 import { RevealedContext } from '$lib/review/revealed-context.svelte';
 import { TreeMoved } from '$lib/review/tree-moved.svelte';
 import type { DiffFile, DiffResponse, ReviewVersion } from '$lib/types';
@@ -29,6 +30,11 @@ export class ReviewDiff {
 	readonly treeMoved = new TreeMoved();
 	/** Each side of the files the diff on screen names, highlighted whole once read. */
 	readonly highlightedSides = new HighlightedSides();
+	/**
+	 * Who changed the lines of its files last, as the review's own base holds them, and how runs of them came to be:
+	 * kept whatever diff comes on screen, as that base never moves.
+	 */
+	readonly blame = new LinesBlame();
 
 	readonly #whitespaceIgnored: () => boolean;
 	// The diff on screen, as it arrived: its files, and which base it was

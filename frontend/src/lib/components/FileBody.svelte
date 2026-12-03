@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FileToDraw } from '$lib/types';
 	import { useNamesInTheCode, useReview } from '$lib/review/context';
+	import type { BlameDrawn } from '$lib/review/lines-blame.svelte';
 	import CodeMark from '$lib/ui/CodeMark.svelte';
 	import { type Extent, FileDrawing, type FileView } from './file-drawing.svelte';
 	import FileNotes from './FileNotes.svelte';
@@ -18,9 +19,11 @@
 		view: FileView;
 		/** How much of a file is given: the whole of it, or a piece cut out of one for a story. */
 		extent: Extent;
+		/** Who changed its lines last, drawn in a column beside them; none where it is not shown. */
+		blame: BlameDrawn | null;
 	}
 
-	let { sectionKey, file, language, view, extent }: Props = $props();
+	let { sectionKey, file, language, view, extent, blame }: Props = $props();
 	const review = useReview();
 	const names = useNamesInTheCode();
 
@@ -29,7 +32,8 @@
 		section: () => sectionKey,
 		file: () => file,
 		language: () => language,
-		extent: () => extent
+		extent: () => extent,
+		blame: () => blame
 	});
 
 	// Its sides are read whole as it is first built, near the screen, and again where a diff put on screen dropped

@@ -22,8 +22,14 @@ describe('how long ago, in the words a conversation uses', () => {
 		expect(timeAgo(NOW - (DAY - SECOND), NOW)).toBe('23h ago');
 	});
 
-	it('counts days after that', () => {
+	it('counts days under a week', () => {
 		expect(timeAgo(NOW - 3 * DAY, NOW)).toBe('3d ago');
+	});
+
+	it('counts weeks, months and years after that, as old code is aged', () => {
+		expect(timeAgo(NOW - 15 * DAY, NOW)).toBe('2w ago');
+		expect(timeAgo(NOW - 40 * DAY, NOW)).toBe('1mo ago');
+		expect(timeAgo(NOW - 800 * DAY, NOW)).toBe('2y ago');
 	});
 
 	it('says no time has passed for a moment a clock a little behind puts in the future', () => {

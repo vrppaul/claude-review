@@ -56,6 +56,8 @@ const ROUTES = [
 	'GET /api/file-window',
 	'GET /api/blob-lines',
 	'GET /api/file-of-take',
+	'GET /api/blame',
+	'GET /api/line-history',
 	'GET /api/name',
 	'GET /api/names-touched',
 	'GET /api/names-found',
@@ -309,6 +311,7 @@ export const NEW_READER: ReaderSettings = {
 	theme: 'system',
 	diff_layout: 'unified',
 	ignore_whitespace: false,
+	blame_every_file: false,
 	sound_on_replies: false,
 	story_writing: 'ask_first'
 };
@@ -318,6 +321,7 @@ const SETTINGS_FIELDS: readonly string[] = [
 	'theme',
 	'diff_layout',
 	'ignore_whitespace',
+	'blame_every_file',
 	'sound_on_replies',
 	'story_writing'
 ] satisfies (keyof SettingsChange)[];
@@ -335,6 +339,7 @@ function changedBy(settings: ReaderSettings, change: SettingsChange): ReaderSett
 		theme: change.theme ?? settings.theme,
 		diff_layout: change.diff_layout ?? settings.diff_layout,
 		ignore_whitespace: change.ignore_whitespace ?? settings.ignore_whitespace,
+		blame_every_file: change.blame_every_file ?? settings.blame_every_file,
 		sound_on_replies: change.sound_on_replies ?? settings.sound_on_replies,
 		story_writing: change.story_writing ?? settings.story_writing
 	};

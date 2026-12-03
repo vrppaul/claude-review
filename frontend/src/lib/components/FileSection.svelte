@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { DiffFile, ReviewMode } from '$lib/types';
 	import { STANDS_FOR_ITS_SECTION_ROLE } from '$lib/dom/file-sections';
 	import { messageOf } from '$lib/utils/errors';
@@ -20,6 +21,7 @@
 	import { chordName, WHOLE_FILE_CHORD } from './keymap';
 	import LinesSection from './LinesSection.svelte';
 	import { offersTheWholeFile } from './whole-file';
+	import { offersBlame, showsBlame } from './blame-shown';
 
 	interface Props {
 		file: DiffFile;
@@ -30,6 +32,8 @@
 	const DRAWN_AS_A_CHANGE: Record<ReviewMode, boolean> = { diff: true, files: false, transcript: false };
 	// What the button that reads the file whole says it does, and its key
 	const READ_WHOLE = `Read the whole file (${chordName(WHOLE_FILE_CHORD)})`;
+	// What the toggle of the file's blame does, pressed or not: its pressed state says whether it is shown
+	const SHOW_BLAME = 'Show who changed each line last';
 
 	let { file }: Props = $props();
 	const review = useReview();
@@ -50,8 +54,19 @@
 	const collapsed = $derived(review.reading.isFolded(file.path));
 	const viewed = $derived(review.reading.isViewed(file.path));
 	const offersWhole = $derived(offersTheWholeFile(review, file));
+	const offersItsBlame = $derived(offersBlame(review, file));
+	const blamed = $derived(showsBlame(review, file));
+	const blame = $derived(blamed ? review.diff.blame.drawnOf(file.path) : null);
+	const blameFailed = $derived(blamed ? review.diff.blame.failureOf(file.path) : null);
 
 	let changedSinceFailed = $state<string | null>(null);
+
+	// Who changed the file's lines last is read as it is shown: the first time, and again after a failure once the
+	// reader shows it anew. What the read writes is not followed, or a failure would ask again at once
+	$effect(() => {
+		const path = file.path;
+		if (blamed) untrack(() => void review.diff.blame.read(path));
+	});
 
 	/**
 	 * How the file is drawn, as the reader chose: content with nothing to
@@ -82,6 +97,7 @@
 	{view}
 	{extent}
 	folded={collapsed}
+	{blame}
 	testId="file-section"
 	class="border-b border-base-300"
 >
@@ -119,6 +135,25 @@
 
 			{#if hasRenderablePreview && !collapsed}
 				<ContentViewToggle />
+			{/if}
+
+			{#if blameFailed !== null}
+				<Failure stands="inline" testId="blame-failed" said={blameFailed} />
+			{/if}
+
+			{#if offersItsBlame}
+				<!-- Who changed each line last, in a column before the lines' numbers: pressed while it is shown -->
+				<IconButton
+					tone="quiet"
+					size="xs"
+					shape="square"
+					label={SHOW_BLAME}
+					testId="toggle-blame"
+					aria-pressed={blamed}
+					onclick={() => review.reading.chooseBlame(file.path, !blamed)}
+				>
+					<Icon name="commit" size="xs" />
+				</IconButton>
 			{/if}
 
 			{#if offersWhole}

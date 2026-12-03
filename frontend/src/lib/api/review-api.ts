@@ -10,6 +10,7 @@
 import { read, send, urlOf } from '$lib/api/request';
 import type {
 	AskRequest,
+	BlameResponse,
 	BlobLinesResponse,
 	CancelRequest,
 	ConversationResponse,
@@ -25,6 +26,7 @@ import type {
 	ImageResponse,
 	KeptGuide,
 	KeptSettings,
+	LineHistoryResponse,
 	MessageRequest,
 	NameResponse,
 	NamesFoundResponse,
@@ -140,6 +142,19 @@ export function readBlobLines(blob: string): Promise<BlobLinesResponse> {
 /** A file of the take on screen whole, as the tree the take was written down as holds it. */
 export function readFileOfTake(path: string): Promise<FileOfTakeResponse> {
 	return read('get', '/api/file-of-take', { query: { path }, doing: `Could not read ${path}` });
+}
+
+/** Who changed each line of a file of the change last, as the review's base holds it. */
+export function readBlame(path: string): Promise<BlameResponse> {
+	return read('get', '/api/blame', { query: { path }, doing: `Could not say who changed ${path}` });
+}
+
+/** How some lines of a file of the change came to be, numbered as the review's base holds them: newest first. */
+export function readLineHistory(path: string, first: number, last: number): Promise<LineHistoryResponse> {
+	return read('get', '/api/line-history', {
+		query: { path, first, last },
+		doing: 'Could not read the history of these lines'
+	});
 }
 
 /** A character of a file the reader points at: the file as the review names it, its side, the line, the column. */

@@ -59,6 +59,18 @@
 	--cr-line-number-width: 3rem;
 	--cr-diff-sign-width: 1rem;
 	/*
+	 * The column before them that says who changed each line last: a
+	 * commit's age, as wide as its longest ("11mo"), and its summary, as
+	 * much as reads at a glance; in a narrow window the age alone, its room
+	 * either side kept
+	 */
+	--cr-blame-age-width: 2.25rem;
+	--cr-blame-room: --spacing(2);
+	--cr-blame-width: 16rem;
+	--cr-blame-width-age-alone: calc(var(--cr-blame-age-width) + 2 * var(--cr-blame-room));
+	/* How many lines of a commit's message its history shows before the message is read whole */
+	--cr-message-folded-lines: 3;
+	/*
 	 * What a section of a file's lines takes up, beside its rows, before they
 	 * are drawn: what each of its parts is as tall as, set here once, which
 	 * the part's own rule sets as its height and the room is counted with.
@@ -587,6 +599,12 @@
 	--breakpoint-cr-header-narrow: 75.0625rem;
 	--breakpoint-cr-header-narrower: 60.0625rem;
 	--breakpoint-cr-header-narrowest: 47.5625rem;
+	/*
+	 * Where the column of who changed each line last keeps the age alone, as
+	 * the design board draws it at 1200 px: narrower, its summaries would
+	 * take the room the code needs
+	 */
+	--breakpoint-cr-blame-age-alone: 75rem;
 }
 
 /*

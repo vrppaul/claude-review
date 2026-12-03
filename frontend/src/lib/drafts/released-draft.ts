@@ -21,6 +21,7 @@ import {
 	type PanelTurnBeforeNamedFiles,
 	SHAPE_BEFORE_STANDING,
 	type ThreadBeforeStanding,
+	withBlame,
 	withNamedFiles,
 	withNewAnswers,
 	withPanelKinds,
@@ -117,7 +118,7 @@ export function upToDate(kept: ReleasedDraft): Draft {
 		comments: commentIdsPast(kept.comments),
 		turns: turnIds.issued
 	};
-	return withPanelKinds(
+	const upgraded = withPanelKinds(
 		withNewAnswers(
 			withNamedFiles(
 				withStanding({
@@ -149,6 +150,7 @@ export function upToDate(kept: ReleasedDraft): Draft {
 			)
 		)
 	);
+	return withBlame(upgraded);
 }
 
 /**

@@ -1,12 +1,12 @@
 /**
- * How far the reader has got through the files: which are done, and which
- * are folded away.
+ * How far the reader has got through the files: which are done, which are
+ * folded away, and on which they chose to see who changed each line last.
  *
  * Marking a file viewed folds it, which is why the two are separate: a
  * folded file can still be unread, and a viewed one can be opened again.
  */
 
-import { SvelteSet } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 import type { FilesRead } from '$lib/drafts/draft-shapes';
 import type { ChangesSince } from '$lib/types';
@@ -14,16 +14,29 @@ import type { ChangesSince } from '$lib/types';
 export class ReadingProgress {
 	readonly #viewed: SvelteSet<string>;
 	readonly #folded: SvelteSet<string>;
+	// Whether the reader chose to see a file's blame, where they chose otherwise than their setting for every file
+	readonly #blame: SvelteMap<string, boolean>;
 
 	/** @param kept how far the reader had got in an unsent review of the same thing */
 	constructor(kept: FilesRead) {
 		this.#viewed = new SvelteSet(kept.viewed);
 		this.#folded = new SvelteSet(kept.folded);
+		this.#blame = new SvelteMap(Object.entries(kept.blame));
 	}
 
 	/** How far the reader has got, as the draft keeps it. */
 	get kept(): FilesRead {
-		return { viewed: [...this.#viewed], folded: [...this.#folded] };
+		return { viewed: [...this.#viewed], folded: [...this.#folded], blame: Object.fromEntries(this.#blame) };
+	}
+
+	/** Whether the reader chose to see who changed a file's lines last; none where they never chose for it. */
+	blameChosen(path: string): boolean | undefined {
+		return this.#blame.get(path);
+	}
+
+	/** Choose whether to see who changed a file's lines last, whatever the setting for every file says. */
+	chooseBlame(path: string, shown: boolean): void {
+		this.#blame.set(path, shown);
 	}
 
 	get viewedCount(): number {

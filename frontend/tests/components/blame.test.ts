@@ -1,0 +1,165 @@
+import { describe, it, expect } from 'vitest';
+import { render, within } from '@testing-library/svelte';
+import { userEvent } from '@testing-library/user-event';
+import FileSection from '$lib/components/FileSection.svelte';
+import { Settings } from '$lib/reader/settings.svelte';
+import type { BlameResponse, Commit, LineHistoryResponse, LinesChange } from '$lib/types';
+import { addedLine, contextLine, diffFile, hunk, removedLine } from '../diff';
+import { fakeServer, keepingSettings, type FakeServer } from '../fake-server';
+import { inReview, openReview } from '../review';
+
+const PATH = 'src/core/session.py';
+const WROTE_IT = commit('a1b2c3d4e5', 'feat: a session of its own');
+const RENAMED_IT = commit('f6e5d4c3b2', 'refactor: one name for the session');
+
+/** A commit as the server says it, made a month before the test runs. */
+function commit(sha: string, summary: string): Commit {
+	return { sha: `${sha}0000000000000000000000000000000`, author: 'Ada', at: Date.now() - 2_678_400_000, summary };
+}
+
+// A file whose first two lines one commit wrote, a line added between them and the third, and its fourth, which
+// another commit wrote last, removed
+const file = diffFile({
+	path: PATH,
+	hunks: [
+		hunk([
+			contextLine(1, 1, 'import os'),
+			contextLine(2, 2, 'import sys'),
+			addedLine(3, 'import re'),
+			contextLine(3, 4, 'import json'),
+			removedLine(4, 'session = None')
+		])
+	]
+});
+const BLAME: BlameResponse = {
+	path: PATH,
+	runs: [
+		{ first: 1, last: 3, commit: WROTE_IT },
+		{ first: 4, last: 4, commit: RENAMED_IT }
+	]
+};
+
+/** A change to the lines a history is asked of, with a message whose body runs past its first lines. */
+function change(made: Commit, body: string): LinesChange {
+	return { commit: made, body, hunks: [hunk([removedLine(1, 'import os'), addedLine(1, 'import os, sys')])] };
+}
+
+const HISTORY: LineHistoryResponse = {
+	path: PATH,
+	first: 1,
+	last: 2,
+	changes: [change(RENAMED_IT, 'One name\nfor the\nsession\neverywhere'), change(WROTE_IT, '')],
+	older: 0
+};
+
+/** A server that says who changed the file's lines, and how its first two came to be. */
+function blamingServer(): FakeServer {
+	const server = fakeServer();
+	server.answer('GET /api/blame', BLAME);
+	server.answer('GET /api/line-history', HISTORY);
+	return server;
+}
+
+describe('who changed each line of a file last', () => {
+	it('shows in a column beside its lines once its toggle is pressed, and goes once it is pressed again', async () => {
+		const user = userEvent.setup();
+		const server = blamingServer();
+		const review = openReview({ files: [file] });
+		const { getByTestId, findAllByTestId, queryAllByTestId } = render(FileSection, inReview(review, { file }));
+		expect(queryAllByTestId('blame-label')).toEqual([]);
+
+		await user.click(getByTestId('toggle-blame'));
+
+		expect(await findAllByTestId('blame-label')).not.toEqual([]);
+		expect(server.requestsTo('GET /api/blame')).toMatchObject([{ query: { path: PATH } }]);
+
+		await user.click(getByTestId('toggle-blame'));
+
+		expect(queryAllByTestId('blame-label')).toEqual([]);
+	});
+
+	it('shows on every file while the reader sets it so, each toggle pressed', async () => {
+		const server = blamingServer();
+		keepingSettings(server);
+		const other = { ...file, path: 'src/core/store.py' };
+		const settings = new Settings();
+		const review = openReview({ files: [file, other], settings });
+		await settings.change({ blame_every_file: true });
+
+		const first = within(render(FileSection, inReview(review, { file })).container);
+		const second = within(render(FileSection, inReview(review, { file: other })).container);
+
+		expect(await first.findAllByTestId('blame-label')).not.toEqual([]);
+		expect(await second.findAllByTestId('blame-label')).not.toEqual([]);
+		expect(first.getByTestId('toggle-blame').getAttribute('aria-pressed')).toBe('true');
+		expect(second.getByTestId('toggle-blame').getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it("labels each run on its first row, again past a line the change added, and leaves the change's own lines bare", async () => {
+		const user = userEvent.setup();
+		blamingServer();
+		const review = openReview({ files: [file] });
+		const { getByTestId, findAllByTestId } = render(FileSection, inReview(review, { file }));
+
+		await user.click(getByTestId('toggle-blame'));
+
+		const labels = await findAllByTestId('blame-label');
+		expect(labels.map((label) => label.textContent)).toEqual([
+			expect.stringContaining(WROTE_IT.summary),
+			expect.stringContaining(WROTE_IT.summary),
+			expect.stringContaining(RENAMED_IT.summary)
+		]);
+	});
+});
+
+describe('the history of a run of lines', () => {
+	/** The file's blame shown, its first run's history opened. */
+	async function historyOpened() {
+		const user = userEvent.setup();
+		const server = blamingServer();
+		const review = openReview({ files: [file] });
+		const drawn = render(FileSection, inReview(review, { file }));
+		await user.click(drawn.getByTestId('toggle-blame'));
+		const [first] = await drawn.findAllByTestId('blame-label');
+		await user.click(first!);
+		return { user, server, ...drawn };
+	}
+
+	it('opens by its label at the newest change, asking for the lines of the run drawn', async () => {
+		const { server, findByTestId, getByText } = await historyOpened();
+
+		expect((await findByTestId('blame-history-summary')).textContent).toBe(RENAMED_IT.summary);
+		expect(getByText('History of lines 1–2')).toBeTruthy();
+		expect(server.requestsTo('GET /api/line-history')).toMatchObject([
+			{ query: { path: PATH, first: '1', last: '2' } }
+		]);
+	});
+
+	it('steps to the older change and back, each end its way off', async () => {
+		const { user, findByTestId, getByTestId } = await historyOpened();
+		await findByTestId('blame-history-summary');
+		expect(getByTestId('blame-newer')).toHaveProperty('disabled', true);
+
+		await user.click(getByTestId('blame-older'));
+
+		expect(getByTestId('blame-history-summary').textContent).toBe(WROTE_IT.summary);
+		expect(getByTestId('blame-history-position').textContent?.trim()).toBe('1 of 2');
+		expect(getByTestId('blame-older')).toHaveProperty('disabled', true);
+
+		await user.click(getByTestId('blame-newer'));
+
+		expect(getByTestId('blame-history-summary').textContent).toBe(RENAMED_IT.summary);
+		expect(getByTestId('blame-history-position').textContent?.trim()).toBe('2 of 2');
+	});
+
+	it('reads the whole message once asked, and folds it again', async () => {
+		const { user, findByTestId } = await historyOpened();
+		const whole = await findByTestId('blame-whole-message');
+		expect(whole.getAttribute('aria-expanded')).toBe('false');
+
+		await user.click(whole);
+
+		expect(whole.getAttribute('aria-expanded')).toBe('true');
+		expect(whole.textContent?.trim()).toBe('Fold the message');
+	});
+});

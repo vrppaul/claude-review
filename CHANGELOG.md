@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Added
+- **Who changed each line last.** The commit icon on a changed file's bar
+  shows, in a column before its line numbers, who changed each line last
+  at the review's base: the commit's age and summary on the first row of
+  each run of lines it wrote, author and date on the pointer. Settings
+  shows it on every file at once. Pressing a run's label opens the
+  history of those lines in a pane, newest change first, stepping back
+  and forth through each commit's message and what it did to them.
 - **A round sent says where it is with the agent.** Send breathes from
   the send until the agent answers the round, and its pane says under
   its head whether the round waits in the agent's queue or what the agent
