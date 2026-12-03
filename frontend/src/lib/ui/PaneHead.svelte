@@ -16,6 +16,19 @@
 <!-- What heads a pane, the same in every pane that has a head: what it is called, at the one size a pane's
 	heading has, what stands beside that, and at the far end the way to put the pane away -->
 <header class="cr-ui-pane-head">
+	{#if head.back}
+		<!-- The way back to the page this one was opened from, its chevron turned to the one before -->
+		<IconButton
+			tone="quiet"
+			size="xs"
+			shape="square"
+			label="Back to {head.back.to}"
+			testId="{testId}-back"
+			onclick={head.back.go}
+		>
+			<Icon name="chevron" size="xs" pointing="left" />
+		</IconButton>
+	{/if}
 	<Heading tag="h2" heads="pane" testId="{testId}-heading">{head.heading}</Heading>
 	{@render head.aside?.()}
 	<IconButton

@@ -5,6 +5,7 @@ import FileSection from '$lib/components/FileSection.svelte';
 import { addedLine, contextLine, diffFile, hunk, removedLine } from '../diff';
 import { finding, takeFindings } from '../findings';
 import { inReview, openReview } from '../review';
+import { settled } from '../settled';
 
 /** A change to line 30 of a file: what the rules found stands on it. */
 const file = diffFile({
@@ -85,5 +86,20 @@ describe('the card of what the rules found on a line', () => {
 		await userEvent.keyboard('{Escape}');
 
 		expect(document.activeElement).toBe(screen.getByTestId('finding-tag'));
+	});
+
+	it('opens Settings on its page of rules, on the rule it found', async () => {
+		const review = openReview({ files: [file], findings: takeFindings({ findings: [NESTED] }) });
+		render(FileSection, inReview(review, { file }));
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		await userEvent.click(screen.getByTestId('finding-set-up-rules'));
+		await settled();
+
+		expect([review.settingsPane.open, review.settingsPane.page, review.settingsPane.pointed]).toEqual([
+			true,
+			'rules',
+			NESTED.rule
+		]);
 	});
 });

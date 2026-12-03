@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render } from '@testing-library/svelte';
+import { render, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import ReviewHeader from '$lib/components/ReviewHeader.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import { diffResponse } from '../diff';
+import { ruleStanding } from '../findings';
 import { keepingSettings, takingStoryAskings, type FakeServer } from '../fake-server';
 import { inReview, openReview, settingsWritingStories } from '../review';
 import { settled } from '../settled';
@@ -17,6 +18,7 @@ describe('the settings', () => {
 		server = takingStoryAskings();
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
+		server.answer('GET /api/rules', { rules: [] });
 		review = openReview();
 	});
 
@@ -132,5 +134,68 @@ describe('the settings', () => {
 		await user.click(getByTestId('settings-toggle'));
 
 		expect(getByTestId('write-without-asking')).toBeTruthy();
+	});
+});
+
+describe('the rules on added lines', () => {
+	const NESTED = ruleStanding();
+	const PASSES_ON = ruleStanding({ id: 'builtin/pass-through', title: 'Passes its call on', choice: 'show' });
+	let server: FakeServer;
+
+	beforeEach(() => {
+		server = takingStoryAskings();
+		server.answer('GET /api/diff', diffResponse());
+		keepingSettings(server);
+		server.answer('GET /api/rules', { rules: [NESTED, PASSES_ON] });
+	});
+
+	/** Open Settings in the header of a review of a change, and let the rules be read. */
+	async function settingsOpened() {
+		const user = userEvent.setup();
+		const drawn = render(ReviewHeader, inReview(openReview()));
+		await user.click(drawn.getByTestId('settings-toggle'));
+		await settled();
+		return { user, ...drawn };
+	}
+
+	it('say in Settings how many send by themselves, and list each on their page with what it does', async () => {
+		const { user, getByTestId, getAllByTestId } = await settingsOpened();
+		expect(getByTestId('rules-setting').textContent).toContain('1 of 2 send by themselves');
+
+		await user.click(getByTestId('set-up-rules'));
+
+		expect(getAllByTestId('rule-setting').map((rule) => rule.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+			'Function inside a function SendShowOff',
+			'Passes its call on SendShowOff'
+		]);
+		expect(
+			within(getByTestId('rules-page'))
+				.getAllByRole('button', { pressed: true })
+				.map((choice) => choice.textContent.trim())
+		).toEqual(['Send', 'Show']);
+	});
+
+	it('keep what the reader chose a rule’s findings do, and say it as the review then does', async () => {
+		server.answerWith('PUT /api/rules', () => ({ rules: [{ ...NESTED, choice: 'off' }, PASSES_ON] }));
+		const { user, getByTestId, getAllByTestId } = await settingsOpened();
+		await user.click(getByTestId('set-up-rules'));
+
+		await user.click(getAllByTestId('rule-off')[0]);
+		await settled();
+
+		expect(server.requestsTo('PUT /api/rules').map((request) => request.body)).toEqual([
+			{ rule: NESTED.id, choice: 'off' }
+		]);
+		expect(getAllByTestId('rule-off')[0].getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('go back from their page to the settings', async () => {
+		const { user, getByTestId, queryByTestId } = await settingsOpened();
+		await user.click(getByTestId('set-up-rules'));
+
+		await user.click(getByTestId('settings-menu-back'));
+
+		expect(queryByTestId('rules-page')).toBeNull();
+		expect(getByTestId('rules-section')).toBeTruthy();
 	});
 });

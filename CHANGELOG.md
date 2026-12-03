@@ -8,7 +8,9 @@
   and tags the line at the code's edge with the rule and how many of what
   it found go with your round by themselves; pressing either opens a card
   of why. The tree counts them on a file's row. The first rule finds a
-  function defined inside another.
+  function defined inside another. Settings, or the card's Set up rules,
+  lists every rule: for each you choose whether its findings go with your
+  round by themselves, only show, or are off, in every review.
 - **Who changed each line last.** The commit icon on a changed file's bar
   shows, in a column before its line numbers, who changed each line last
   at the review's base: the commit's age and summary on the first row of

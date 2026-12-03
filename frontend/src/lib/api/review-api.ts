@@ -34,6 +34,8 @@ import type {
 	ReaderSettings,
 	RetakeResponse,
 	ReviewResponse,
+	RuleChoice,
+	RulesStanding,
 	SettingsChange,
 	StoryResponse,
 	SubmitRequest,
@@ -52,6 +54,16 @@ export function readReview(): Promise<ReviewResponse> {
 /** What the review's rules found on the lines the take on screen added, as far as their reading has got. */
 export function readFindings(): Promise<TakeFindings> {
 	return read('get', '/api/findings', { doing: 'Could not read what the rules found in the change' });
+}
+
+/** Every rule the review's detectors run, and what each one's findings do for the reader now. */
+export function readRules(): Promise<RulesStanding> {
+	return read('get', '/api/rules', { doing: 'Could not read the review’s rules' });
+}
+
+/** Keep what the reader chose a rule's findings do, in every review: the rules as they then stand. */
+export function chooseRule(rule: string, choice: RuleChoice): Promise<RulesStanding> {
+	return read('put', '/api/rules', { body: { rule, choice }, doing: 'Could not keep the choice of the rule' });
 }
 
 /** The threads the review holds: what a page that opens with no draft of the review takes in. */

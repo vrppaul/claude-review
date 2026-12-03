@@ -17,6 +17,8 @@ import { WITHOUT_ASKING, writesWithoutAsking } from '$lib/reader/story-writing';
 import { Answerer } from '$lib/review/answerer.svelte';
 import { Checks } from '$lib/review/checks.svelte';
 import { Findings } from '$lib/review/findings.svelte';
+import { Rules } from '$lib/review/rules.svelte';
+import { SettingsPane } from '$lib/review/settings-pane.svelte';
 import { Clock } from '$lib/review/clock.svelte';
 import { CommentFields } from '$lib/review/comment-fields';
 import { Conversation } from '$lib/review/conversation.svelte';
@@ -90,6 +92,10 @@ export class Review {
 	readonly checks: Checks;
 	/** What the review's rules found on the lines the take on screen added. */
 	readonly findings: Findings;
+	/** The rules the review's detectors run, as Settings lists them. */
+	readonly rules = new Rules();
+	/** The Settings pane: open or not, on its settings or on its rules. */
+	readonly settingsPane = new SettingsPane();
 	readonly diff: ReviewDiff;
 	/** The names the change touched in each file of the diff on screen, once read. */
 	readonly names: TouchedNames;

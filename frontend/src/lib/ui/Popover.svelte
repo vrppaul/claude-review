@@ -43,6 +43,7 @@
 	import {
 		arrowOffsetAlong,
 		pixels,
+		type PaneBack,
 		type PaneHead,
 		type PaneWidth,
 		type Placement,
@@ -74,6 +75,8 @@
 		heading?: string | undefined;
 		/** What stands beside its heading: a count, an act on all it holds. */
 		aside?: Snippet | undefined;
+		/** The way back to the page it was opened from, before its heading, where it is a page of another pane. */
+		back?: PaneBack | undefined;
 		/** What stands on a line under its head, held while what it holds scrolls: where what it is about stands now. */
 		under?: UnderHead | undefined;
 		testId: string;
@@ -95,6 +98,7 @@
 		width,
 		heading,
 		aside,
+		back,
 		under,
 		testId,
 		'data-tour': tour,
@@ -136,7 +140,9 @@
 	// How far in from the edge the pane lines up with the arrow points: the middle of what it stands by
 	const arrowOffset = $derived(open ? arrowOffsetAlong(spot?.width ?? control?.offsetWidth ?? 0) : 0);
 	// What heads the pane where it is headed: its heading, and the way to close it as Escape does
-	const head = $derived<PaneHead | undefined>(heading === undefined ? undefined : { heading, close, aside, under });
+	const head = $derived<PaneHead | undefined>(
+		heading === undefined ? undefined : { heading, close, aside, back, under }
+	);
 
 	const triggerProps = $derived<TriggerProps>({
 		'aria-haspopup': 'dialog',

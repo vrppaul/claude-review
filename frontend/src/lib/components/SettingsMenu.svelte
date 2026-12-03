@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { DiffLayout, Theme } from '$lib/types';
 	import {
 		chosenByAsTheReviewOpens,
@@ -15,6 +16,9 @@
 	import Segment from '$lib/ui/Segment.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import Setting from '$lib/ui/Setting.svelte';
+	import Button from '$lib/ui/Button.svelte';
+	import type { PaneBack } from '$lib/ui/pane';
+	import RulesSettings from './RulesSettings.svelte';
 
 	// What the pane is called, and headed with, and what its control says to whoever cannot see the gear
 	const SETTINGS = 'Settings';
@@ -35,29 +39,93 @@
 		{ value: 'dark', label: 'Dark', testId: 'theme-dark' }
 	];
 
-	let open = $state(false);
+	// The page of every rule the review runs, and what its section says of them while they are read or not
+	const RULES = 'Rules on added lines';
+	const RULES_UNREAD = 'What each rule’s findings do';
+
+	const pane = review.settingsPane;
+	const heading = $derived(pane.page === 'rules' ? RULES : SETTINGS);
+	// On its page of rules, the way back to its settings, at its head
+	const back = $derived<PaneBack | undefined>(
+		pane.page === 'rules' ? { to: SETTINGS, go: () => pane.showSettings() } : undefined
+	);
+	const rulesSaid = $derived.by(() => {
+		const standing = review.rules.standing;
+		if (standing.kind !== 'read') return RULES_UNREAD;
+		const sending = standing.value.filter((rule) => rule.choice === 'send').length;
+		return `${sending} of ${standing.value.length} send by themselves`;
+	});
+
+	// The rules are read each time the pane opens: a choice is the reader's in every review, made in another too
+	$effect(() => {
+		if (pane.open && review.mode === 'diff') untrack(() => void review.rules.read());
+	});
 </script>
 
 <!-- Choices a reader makes once, kept for every review on this machine:
 	out of the header, where only what is switched while reading belongs -->
-<Popover bind:open label={SETTINGS} heading={SETTINGS} placement="below-end" width="medium" testId="settings-menu">
+<Popover
+	bind:open={() => pane.open, (opened: boolean) => pane.setOpen(opened)}
+	label={heading}
+	{heading}
+	{back}
+	placement="below-end"
+	width="medium"
+	testId="settings-menu"
+>
 	{#snippet trigger(control)}
 		<IconButton {...control} tone="quiet" size="sm" shape="square" label={SETTINGS} testId="settings-toggle">
 			<Icon name="settings" size="base" />
 		</IconButton>
 	{/snippet}
 
-	<div class="flex flex-col gap-2 p-3 text-xs">
-		{#if review.mode === 'diff'}
-			<Setting label="Diff layout" testId="diff-layout-setting">
-				<Segmented label="Diff layout" size="xs" testId="diff-layout-toggle">
-					{#each layouts as layout (layout.value)}
+	{#if pane.page === 'rules'}
+		<RulesSettings />
+	{:else}
+		<div class="flex flex-col gap-2 p-3 text-xs">
+			{#if review.mode === 'diff'}
+				<Setting label="Diff layout" testId="diff-layout-setting">
+					<Segmented label="Diff layout" size="xs" testId="diff-layout-toggle">
+						{#each layouts as layout (layout.value)}
+							<Segment
+								testId={layout.testId}
+								pressed={review.settings.current.diff_layout === layout.value}
+								onclick={() => review.settings.change({ diff_layout: layout.value })}
+							>
+								{layout.label}
+							</Segment>
+						{/each}
+					</Segmented>
+				</Setting>
+
+				<Checkbox
+					drawn="box"
+					checked={review.settings.current.ignore_whitespace}
+					testId="ignore-whitespace"
+					onToggle={(checked: boolean) => review.setIgnoreWhitespace(checked)}
+				>
+					Ignore whitespace
+				</Checkbox>
+
+				<Checkbox
+					drawn="box"
+					checked={review.settings.current.blame_every_file}
+					testId="blame-every-file"
+					onToggle={(checked: boolean) => review.settings.change({ blame_every_file: checked })}
+				>
+					Blame on every file
+				</Checkbox>
+			{/if}
+
+			<Setting label="Theme" testId="theme-setting">
+				<Segmented label="Theme" size="xs" testId="theme-toggle">
+					{#each themes as choice (choice.value)}
 						<Segment
-							testId={layout.testId}
-							pressed={review.settings.current.diff_layout === layout.value}
-							onclick={() => review.settings.change({ diff_layout: layout.value })}
+							testId={choice.testId}
+							pressed={review.settings.current.theme === choice.value}
+							onclick={() => review.settings.change({ theme: choice.value })}
 						>
-							{layout.label}
+							{choice.label}
 						</Segment>
 					{/each}
 				</Segmented>
@@ -65,72 +133,53 @@
 
 			<Checkbox
 				drawn="box"
-				checked={review.settings.current.ignore_whitespace}
-				testId="ignore-whitespace"
-				onToggle={(checked: boolean) => review.setIgnoreWhitespace(checked)}
+				note="only in a background tab"
+				checked={review.settings.current.sound_on_replies}
+				testId="reply-sound"
+				onToggle={(checked: boolean) => review.settings.change({ sound_on_replies: checked })}
 			>
-				Ignore whitespace
+				Tick on a new reply
 			</Checkbox>
 
-			<Checkbox
-				drawn="box"
-				checked={review.settings.current.blame_every_file}
-				testId="blame-every-file"
-				onToggle={(checked: boolean) => review.settings.change({ blame_every_file: checked })}
-			>
-				Blame on every file
-			</Checkbox>
-		{/if}
-
-		<Setting label="Theme" testId="theme-setting">
-			<Segmented label="Theme" size="xs" testId="theme-toggle">
-				{#each themes as choice (choice.value)}
-					<Segment
-						testId={choice.testId}
-						pressed={review.settings.current.theme === choice.value}
-						onclick={() => review.settings.change({ theme: choice.value })}
-					>
-						{choice.label}
-					</Segment>
-				{/each}
-			</Segmented>
-		</Setting>
-
-		<Checkbox
-			drawn="box"
-			note="only in a background tab"
-			checked={review.settings.current.sound_on_replies}
-			testId="reply-sound"
-			onToggle={(checked: boolean) => review.settings.change({ sound_on_replies: checked })}
-		>
-			Tick on a new reply
-		</Checkbox>
-
-		<!-- When a story is written, drawn in every review, one no story can be told of too: the choice is the
+			<!-- When a story is written, drawn in every review, one no story can be told of too: the choice is the
 			reader's, for all of them. A section of its own under the library's list heading, as Help's keys stand
 			under theirs: one choice of three drawn as two boxes, the second hanging on the first, locked while every
 			story is asked first, the two the settings' gap apart, which the branch crosses -->
-		<section class="mt-2 flex flex-col gap-(--cr-settings-gap)" data-testid="story-writing">
-			<Heading tag="h3" heads="list">Stories</Heading>
-			<Checkbox
-				drawn="box"
-				note="Each story spends the agent's tokens"
-				checked={writesWithoutAsking(storyWriting)}
-				testId="write-without-asking"
-				onToggle={(checked: boolean) => review.settings.change({ story_writing: chosenByWithoutAsking(checked) })}
-			>
-				{WITHOUT_ASKING_WORDS}
-			</Checkbox>
-			<Checkbox
-				drawn="box"
-				note="Ready by the time you open Story"
-				hangs={{ locked: !writesWithoutAsking(storyWriting), unlocksWith: `Unlocks with ${WITHOUT_ASKING_WORDS}` }}
-				checked={writesAsTheReviewOpens(storyWriting)}
-				testId="write-as-the-review-opens"
-				onToggle={(checked: boolean) => review.settings.change({ story_writing: chosenByAsTheReviewOpens(checked) })}
-			>
-				Write as soon as the review opens
-			</Checkbox>
-		</section>
-	</div>
+			<section class="mt-2 flex flex-col gap-(--cr-settings-gap)" data-testid="story-writing">
+				<Heading tag="h3" heads="list">Stories</Heading>
+				<Checkbox
+					drawn="box"
+					note="Each story spends the agent's tokens"
+					checked={writesWithoutAsking(storyWriting)}
+					testId="write-without-asking"
+					onToggle={(checked: boolean) => review.settings.change({ story_writing: chosenByWithoutAsking(checked) })}
+				>
+					{WITHOUT_ASKING_WORDS}
+				</Checkbox>
+				<Checkbox
+					drawn="box"
+					note="Ready by the time you open Story"
+					hangs={{ locked: !writesWithoutAsking(storyWriting), unlocksWith: `Unlocks with ${WITHOUT_ASKING_WORDS}` }}
+					checked={writesAsTheReviewOpens(storyWriting)}
+					testId="write-as-the-review-opens"
+					onToggle={(checked: boolean) => review.settings.change({ story_writing: chosenByAsTheReviewOpens(checked) })}
+				>
+					Write as soon as the review opens
+				</Checkbox>
+			</section>
+
+			<!-- What the review's rules find on the lines a change adds, a section of its own as Stories is, holding one line
+			however many rules there are: what they do now, and the way to the page of them all -->
+			{#if review.mode === 'diff'}
+				<section class="mt-2 flex flex-col gap-(--cr-settings-gap)" data-testid="rules-section">
+					<Heading tag="h3" heads="list">{RULES}</Heading>
+					<Setting label={rulesSaid} testId="rules-setting">
+						<Button tone="secondary" size="xs" testId="set-up-rules" onclick={() => pane.showRules(null)}>
+							Set up rules
+						</Button>
+					</Setting>
+				</section>
+			{/if}
+		</div>
+	{/if}
 </Popover>

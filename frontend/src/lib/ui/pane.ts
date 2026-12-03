@@ -204,10 +204,18 @@ export interface UnderHead {
 export interface PaneHead {
 	heading: string;
 	close: () => void;
+	/** The way back to the page of the pane this one was opened from, before its name: where it is a page of another. */
+	back?: PaneBack | undefined;
 	/** What its close says it does, where that is more than closing the pane: "Close for now". */
 	closing?: string | undefined;
 	aside?: Snippet | undefined;
 	under?: UnderHead | undefined;
+}
+
+/** The way back from a page of a pane to the page it was opened from: that page's name, and going there. */
+export interface PaneBack {
+	to: string;
+	go: () => void;
 }
 
 // Where along a control a pane's arrow points: its middle

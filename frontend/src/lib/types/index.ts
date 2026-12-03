@@ -95,6 +95,12 @@ export type CheckFailure = Schemas['CheckFailure'];
 export type TakeFindings = Schemas['TakeFindings'];
 /** What one rule found on a line the change added: the words it found, why, and whether it goes with the round by itself. */
 export type Finding = Schemas['Finding'];
+/** What a rule's findings do in every review: go with the reader's round by themselves, only show, or none show. */
+export type RuleChoice = Schemas['RuleChoice'];
+/** A rule the review's detectors run, and what its findings do for the reader now. */
+export type RuleStanding = Schemas['RuleStanding'];
+/** Every rule the review's detectors run, and what each one's findings do for the reader now. */
+export type RulesStanding = Schemas['RulesStanding'];
 
 /** Who wrote a turn: the reader, or whoever answers for the change. */
 export type TurnAuthor = Schemas['TurnAuthor'];

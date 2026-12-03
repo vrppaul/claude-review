@@ -23,6 +23,7 @@ beforeEach(() => {
 	const server = fakeServer();
 	server.answer('GET /api/diff', diffResponse());
 	server.answer('GET /api/versions', { versions: [ROUND_ONE] });
+	server.answer('GET /api/rules', { rules: [] });
 	keepingSettings(server);
 	review = openReview({ files: [diffFile({ path: 'a.py', hunks: [hunk([contextLine(1, 1, 'x')])] })] });
 });
