@@ -392,6 +392,8 @@ export interface WordsTurn extends PanelTurnBase {
 export interface RoundTurn extends PanelTurnBase {
 	kind: 'round';
 	round: number;
+	/** The threads that went with it, by id. */
+	threads: string[];
 }
 
 /** What every turn of the panel holds, whichever kind it is. */

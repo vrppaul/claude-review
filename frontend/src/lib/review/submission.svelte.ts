@@ -30,8 +30,6 @@ export class Submission {
 	#sending = $state(false);
 	// Why the last send did not go, until it has been said, the pane is opened again or the next send is tried
 	#failed = $state<string | null>(null);
-	// The round this page has just sent, until that has been said or the next send is tried
-	#justSent = $state<number | null>(null);
 	// Settled once this page has sent the review for good, or ended it
 	readonly #over: PromiseWithResolvers<void> = Promise.withResolvers();
 
@@ -95,11 +93,6 @@ export class Submission {
 		return this.#failed;
 	}
 
-	/** The round this page has just sent, while that is still to be said. */
-	get justSent(): number | null {
-		return this.#justSent;
-	}
-
 	/** Whether the pane the review is sent from is open. */
 	get finishing(): boolean {
 		return this.#finishing;
@@ -114,11 +107,6 @@ export class Submission {
 	/** Let go of why the last send did not go, once that has been said. */
 	putFailureAway(): void {
 		this.#failed = null;
-	}
-
-	/** Let go of the round just sent, once that has been said. */
-	putSentAway(): void {
-		this.#justSent = null;
 	}
 
 	setBody(text: string): void {
@@ -180,7 +168,6 @@ export class Submission {
 		// review says to every page, this one too
 		this.#takeSent(written);
 		this.#rounds.reach(result.round + 1);
-		this.#justSent = result.round;
 		return result;
 	}
 
@@ -201,7 +188,6 @@ export class Submission {
 		if (this.#sending) return false;
 		this.#sending = true;
 		this.#failed = null;
-		this.#justSent = null;
 		try {
 			await act();
 			return true;

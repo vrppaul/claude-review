@@ -20,6 +20,7 @@
 
 import type { Snippet } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
+import type { Voice } from './voice';
 
 /**
  * What the control that opens a pane carries (Popover): spread on it, it says what it opens, opens it, and makes
@@ -179,13 +180,28 @@ export const PANE_EDGES: Record<PaneEdge, string> = {
 	failure: 'cr-ui-pane-failure'
 };
 
-/** What heads a pane: what it is called, and the way to put it away; and what stands beside its name, if anything. */
+/** Whom the line under a pane's head speaks of, which its ground is washed in: the agent. */
+export type UnderHeadVoice = Extract<Voice, 'agent'>;
+
+export const UNDER_HEAD_VOICES: Record<UnderHeadVoice, string> = { agent: 'cr-ui-pane-under-head-agent' };
+
+/** A line under a pane's head, held while what the pane holds scrolls: where something the pane is about stands now. */
+export interface UnderHead {
+	speaksOf: UnderHeadVoice;
+	says: Snippet;
+}
+
+/**
+ * What heads a pane: what it is called, and the way to put it away; what stands beside its name, and on a line
+ * under it, if anything.
+ */
 export interface PaneHead {
 	heading: string;
 	close: () => void;
 	/** What its close says it does, where that is more than closing the pane: "Close for now". */
 	closing?: string | undefined;
 	aside?: Snippet | undefined;
+	under?: UnderHead | undefined;
 }
 
 // Where along a control a pane's arrow points: its middle

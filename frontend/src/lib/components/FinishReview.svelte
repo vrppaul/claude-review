@@ -14,6 +14,7 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import ItemCard from '$lib/ui/ItemCard.svelte';
 	import PassingNote from '$lib/ui/PassingNote.svelte';
+	import type { UnderHead } from '$lib/ui/pane';
 	import Popover from '$lib/ui/Popover.svelte';
 	import Tag from '$lib/ui/Tag.svelte';
 	import { raisedByAgent } from '$lib/utils/speakers';
@@ -21,6 +22,8 @@
 	import { COMMENTS, counted, type CountedWords } from '$lib/utils/words';
 	import { finishingTitle } from './finishing';
 	import { chordName, FINISH_CHORD } from './keymap';
+	import RoundAnsweredNote from './RoundAnsweredNote.svelte';
+	import RoundWithAgent from './RoundWithAgent.svelte';
 	import { severityTone } from './severity-tone';
 	import SuggestionDiff from './SuggestionDiff.svelte';
 
@@ -48,6 +51,13 @@
 	const open = $derived(review.threads.open);
 	// The button the pane opens from, which a send that did not go is said under
 	let sendButton = $state<HTMLButtonElement>();
+	// The oldest round the agent has still to answer: with the agent only while one is there to answer it
+	const roundOut = $derived(inRounds ? review.conversation.roundWithAgent : undefined);
+	// Said under the pane's head while a round is out
+	const roundStanding = $derived<UnderHead | undefined>(
+		roundOut === undefined ? undefined : { speaksOf: 'agent', says: roundWithAgent }
+	);
+	const roundAnswered = $derived(review.conversation.roundAnswered);
 
 	/** Put the pane away and go to a thread in it. */
 	function jump(thread: Thread) {
@@ -88,6 +98,13 @@
 			{counted(review.threads.count, COMMENTS)}
 		{/if}
 	</span>
+{/snippet}
+
+<!-- Where the round the agent has stands, under the pane's head -->
+{#snippet roundWithAgent()}
+	{#if roundOut}
+		<RoundWithAgent round={roundOut} />
+	{/if}
 {/snippet}
 
 <!-- A summary, and the two ways out: at the pane's foot, in sight however far what was written scrolls -->
@@ -152,6 +169,7 @@
 		label={title}
 		heading={title}
 		aside={howMany}
+		under={roundStanding}
 		foot={sending}
 		placement="below-end"
 		width="wide"
@@ -172,6 +190,11 @@
 					<BreathingDots tone="inherited" testId="sending-dots" />
 					Sending
 				{:else if inRounds}
+					{#if roundOut}
+						<!-- Send carries a round from its send until the agent answers it, in dots drawn as Sending's are; they
+							stay as the window narrows, being what says it -->
+						<BreathingDots tone="inherited" testId="round-with-agent-dots" />
+					{/if}
 					<!-- The round's number gives way last, with the branch, kept in Send's name; Send keeps its word and its
 					count -->
 					<!-- One run of words, as the board writes it, a word's space before the round -->
@@ -259,21 +282,8 @@
 			{/if}
 		</div>
 	</Popover>
-	{#if submission.justSent !== null}
-		{@const sent = submission.justSent}
-		<!-- What the send did, said where its failure would be, and gone by itself: the panel goes on telling the
-			round's way through the agent -->
-		<PassingNote
-			pointsAt={sendButton}
-			label="Round sent"
-			placement="below-end"
-			arrow
-			fades
-			testId="round-sent"
-			onGone={() => submission.putSentAway()}
-		>
-			<p class="px-3 py-2 text-sm">Round {sent} sent to the agent</p>
-		</PassingNote>
+	{#if roundAnswered !== null}
+		<RoundAnsweredNote pointsAt={sendButton} round={roundAnswered} />
 	{/if}
 	{#if submission.failed}
 		{@const failed = submission.failed}

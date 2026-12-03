@@ -13,6 +13,8 @@ export const AGENT_STOPPED_LISTENING = 'The agent stopped listening before it an
 /** Said of a message, and of a round, while it waits in the agent's queue, behind whatever the agent is on. */
 export const MESSAGE_IN_THE_QUEUE = "In the agent's queue: it takes the message once it finishes what it is on";
 export const ROUND_IN_THE_QUEUE = "In the agent's queue: it takes the round once it finishes what it is on";
+/** Said of a round after its name where a line has room for no more. */
+export const IN_THE_QUEUE = "in the agent's queue";
 
 /** Said of a round the agent took, while it says nothing of what it is doing. */
 export function workingThrough(round: number): string {

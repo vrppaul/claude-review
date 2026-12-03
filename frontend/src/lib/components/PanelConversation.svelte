@@ -159,7 +159,7 @@
 						{#if turn.body}
 							<MarkdownRenderer text={turn.body} dense keepsBreaks />
 						{/if}
-						{#if turn.threads && turn.threads.length > 0}
+						{#if turn.threads.length > 0}
 							<p class="cr-muted mt-1 text-xs">{counted(turn.threads.length, COMMENTS)} with it</p>
 							{@render threadChips(turn.threads, 'panel-thread-ref', 'reader')}
 						{/if}

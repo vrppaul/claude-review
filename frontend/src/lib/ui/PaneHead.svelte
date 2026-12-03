@@ -2,7 +2,7 @@
 	import Heading from './Heading.svelte';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
-	import type { PaneHead } from './pane';
+	import { type PaneHead, UNDER_HEAD_VOICES } from './pane';
 
 	interface Props {
 		head: PaneHead;
@@ -29,3 +29,9 @@
 		<Icon name="cross" size="xs" />
 	</IconButton>
 </header>
+{#if head.under}
+	<!-- Its own line, on the ground of whom it speaks of, so it reads as news of that, not as the pane's name -->
+	<div data-testid="{testId}-under-head" class={['cr-ui-pane-under-head', UNDER_HEAD_VOICES[head.under.speaksOf]]}>
+		{@render head.under.says()}
+	</div>
+{/if}

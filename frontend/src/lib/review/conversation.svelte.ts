@@ -13,6 +13,7 @@
 import { threadsIn } from '$lib/anchors/mentions';
 import { cancelMessage, sendMessage } from '$lib/api/review-api';
 import { PanelComposer } from '$lib/review/panel-composer.svelte';
+import { isAnswered, roundsWithAgent } from '$lib/review/rounds-with-agent';
 import type {
 	Composer,
 	HeldInPanel,
@@ -107,7 +108,7 @@ function openingTurns(held: PanelTurn[], kept: PanelTurn[]): PanelTurn[] {
 function workingOn(turns: PanelTurn[]): PanelTurn | undefined {
 	const last = turns.findLast((turn) => turn.author === READER);
 	if (!last || last.takenBackAt !== undefined) return undefined;
-	return turns.some((turn) => turn.answers === last.id) ? undefined : last;
+	return isAnswered(last, turns) ? undefined : last;
 }
 
 export class Conversation {
@@ -117,6 +118,9 @@ export class Conversation {
 	readonly #messageIds = new IdSequence(MESSAGE_ID_PREFIX);
 	readonly #eventIds = new IdSequence(EVENT_ID_PREFIX);
 	readonly #working: PanelTurn | undefined;
+	readonly #roundsWithAgent: RoundTurn[];
+	// The round the agent answered while this page was open, until that has been said
+	#roundAnswered = $state<number | null>(null);
 	// A message on its way: nothing more is sent until it is answered
 	#sending = $state(false);
 	// Why the last message did not go, until the next one is tried
@@ -140,6 +144,7 @@ export class Conversation {
 		);
 		this.#turns = $state.raw(said);
 		this.#working = $derived(workingOn(this.#turns));
+		this.#roundsWithAgent = $derived(roundsWithAgent(this.#turns));
 		// Past the highest id already handed out, here or in another window, so
 		// an answer cannot land under a message that only shares its number
 		const saidIds = said.map((turn) => turn.id);
@@ -154,6 +159,21 @@ export class Conversation {
 	/** The reader's turn the agent has still to answer, a message or a round, if any. */
 	get working(): PanelTurn | undefined {
 		return this.#working;
+	}
+
+	/** The oldest round the agent has still to answer, if any: the one it works through, or the first it will take. */
+	get roundWithAgent(): RoundTurn | undefined {
+		return this.#roundsWithAgent.at(0);
+	}
+
+	/** The round the agent answered while this page was open, while that is still to be said. */
+	get roundAnswered(): number | null {
+		return this.#roundAnswered;
+	}
+
+	/** Let go of the round the agent answered, once that has been said. */
+	putRoundAnsweredAway(): void {
+		this.#roundAnswered = null;
 	}
 
 	/** Whether a message is on its way. */
@@ -232,11 +252,14 @@ export class Conversation {
 	 * Take something in the panel as the review now holds it — words said, a
 	 * round sent, either taken by the agent or taken back — and say whether it
 	 * was new. One the panel holds already, read as the page opened or said
-	 * here, takes the review's place in place of its own.
+	 * here, takes the review's place in place of its own. Something new that
+	 * answers a round the agent had is the round answered, to be said.
 	 */
 	receive(held: HeldInPanel): boolean {
 		const turn = turnOfHeld(held, this.#threads());
 		if (!this.#turns.some((said) => said.id === turn.id)) {
+			const answered = this.#roundsWithAgent.find((round) => round.id === turn.answers);
+			if (answered) this.#roundAnswered = answered.round;
 			this.#say(turn);
 			return true;
 		}

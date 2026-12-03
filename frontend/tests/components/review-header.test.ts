@@ -6,13 +6,14 @@ import { lineAnchor } from '$lib/anchors/line';
 import ReviewHeader from '$lib/components/ReviewHeader.svelte';
 import ReviewScreen from '$lib/components/ReviewScreen.svelte';
 import type { Review } from '$lib/review/review.svelte';
-import type { ReviewResponse } from '$lib/types';
+import type { AgentWork, ReviewResponse, RoundInPanel } from '$lib/types';
+import { work } from '../agent-work';
 import { contextLine, diffFile, hunk, OF_A_CONVERSATION, OF_FILES } from '../diff';
 import { fakeServer, SERVER_ERROR } from '../fake-server';
 import { newComment } from '../new-comment';
 import { NOTE_STANDS_FOR } from '../passing-note';
-import { handedPush, handOverNext } from '../pushes';
-import { inReview, openReview } from '../review';
+import { agentWords, chatPush, handedPush, handOverNext, roundSent } from '../pushes';
+import { AGENT_ATTACHED, inReview, openReview } from '../review';
 
 const file = diffFile({ path: 'test.py', hunks: [hunk([contextLine(1, 1, 'hello')])] });
 // Where the author raises a thread: the file's one line
@@ -381,24 +382,6 @@ describe('the pane the review is sent from', () => {
 		expect(screen.getByTestId('submit-error').textContent).toContain(SERVER_ERROR);
 	});
 
-	it('says under Send that the round went to the agent, for its four seconds', async () => {
-		vi.useFakeTimers({ shouldAdvanceTime: true });
-		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-		fakeServer().answer('POST /api/submit', { markdown: '## Round 1', comment_count: 1, round: 1, ended: false });
-		const review = openReview({ files: [file], facts: { answerer_attached: true } });
-		review.threads.add(newComment({ file: 'test.py', body: 'fix' }));
-		render(ReviewScreen, { props: { review } });
-		await user.click(screen.getByTestId('quick-submit'));
-		await user.click(screen.getByTestId('modal-submit'));
-
-		const said = (await screen.findByTestId('round-sent')).textContent;
-		vi.advanceTimersByTime(NOTE_STANDS_FOR);
-		flushSync();
-
-		expect(said).toContain('Round 1 sent to the agent');
-		expect(screen.queryByTestId('round-sent')).toBeNull();
-	});
-
 	it('stops saying why a send did not go once its four seconds are out', async () => {
 		await sendFailedOnTheClock();
 
@@ -419,5 +402,118 @@ describe('the pane the review is sent from', () => {
 		await user.click(screen.getByTestId('modal-submit'));
 
 		expect(screen.getByTestId('submit-error').textContent).toBe('Could not send the review: the review did not answer');
+	});
+});
+
+describe('a round with the agent', () => {
+	// The first round and the two comments that went with it, waiting in the agent's queue, and once the agent took it
+	const ROUND_WAITING = roundSent(1, 'Names first.', ['thread-1', 'thread-2'], null);
+	const ROUND_TAKEN = roundSent(1, 'Names first.', ['thread-1', 'thread-2'], Date.now());
+	// What the agent answers the round with, said under its id
+	const ANSWERED_SO = { message_id: ROUND_TAKEN.said_id };
+
+	/** A review an agent is answering, opened on a panel that holds the round, as it stands. */
+	function openedOnARound(round: RoundInPanel): Review {
+		return openReview({ files: [file], facts: AGENT_ATTACHED, said: [round] });
+	}
+
+	/** A review opened on the round, its Send pane open on it. */
+	function paneOpenOnARound(round: RoundInPanel): Review {
+		const review = openedOnARound(round);
+		review.submission.setFinishing(true);
+		return review;
+	}
+
+	it('breathes on Send while the agent has it, taken or not', () => {
+		const breathing = [ROUND_WAITING, ROUND_TAKEN].map((round) => {
+			const header = within(render(ReviewHeader, inReview(openedOnARound(round))).container);
+			return within(header.getByTestId('quick-submit')).queryByTestId('round-with-agent-dots') !== null;
+		});
+
+		expect(breathing).toEqual([true, true]);
+	});
+
+	it('stops breathing on Send once the agent answers it', () => {
+		const review = openedOnARound(ROUND_TAKEN);
+		render(ReviewHeader, inReview(review));
+
+		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
+		flushSync();
+
+		expect(within(screen.getByTestId('quick-submit')).queryByTestId('round-with-agent-dots')).toBeNull();
+	});
+
+	it('says under Send that the agent answered it, once it does while the page is open', () => {
+		const review = openedOnARound(ROUND_TAKEN);
+		render(ReviewHeader, inReview(review));
+
+		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
+		flushSync();
+
+		expect(screen.getByTestId('round-answered').textContent).toContain('The agent answered round 1.');
+	});
+
+	it('says nothing under Send of a round answered before the page opened', () => {
+		const review = openReview({
+			files: [file],
+			facts: AGENT_ATTACHED,
+			said: [ROUND_TAKEN, agentWords('Renamed the three.', ANSWERED_SO)]
+		});
+
+		render(ReviewHeader, inReview(review));
+
+		expect(screen.queryByTestId('round-answered')).toBeNull();
+	});
+
+	it('opens the agent panel from the note that it answered, and puts the note away', async () => {
+		const user = userEvent.setup();
+		const review = openedOnARound(ROUND_TAKEN);
+		review.layout.agentPanel.setOpen(false);
+		render(ReviewHeader, inReview(review));
+		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
+		flushSync();
+
+		await user.click(screen.getByTestId('read-answer'));
+
+		expect(review.layout.agentPanel.open).toBe(true);
+		expect(screen.queryByTestId('round-answered')).toBeNull();
+	});
+
+	it("says under the pane's head that it waits in the agent's queue, then what the agent does with it", () => {
+		// The round as it stands, and what the agent says it is doing, if anything
+		const standings: [RoundInPanel, AgentWork | null][] = [
+			[ROUND_WAITING, null],
+			[ROUND_TAKEN, null],
+			[ROUND_TAKEN, work({ text: 'renaming the proxies' })]
+		];
+
+		const said = standings.map(([round, doing]) => {
+			const review = paneOpenOnARound(round);
+			review.answerer.showWork(doing);
+			const screenOfIt = within(render(ReviewHeader, inReview(review)).container);
+			return screenOfIt.getByTestId('finish-review-under-head').textContent;
+		});
+
+		expect(said).toEqual([
+			expect.stringContaining("in the agent's queue"),
+			expect.stringContaining('Working through round 1'),
+			expect.stringContaining('renaming the proxies')
+		]);
+	});
+
+	it("counts under the pane's head the comments that went with it", () => {
+		render(ReviewHeader, inReview(paneOpenOnARound(ROUND_WAITING)));
+
+		expect(screen.getByTestId('finish-review-under-head').textContent).toContain('2 comments');
+	});
+
+	it("is gone from under the pane's head once the agent answers it", () => {
+		const review = paneOpenOnARound(ROUND_TAKEN);
+		render(ReviewHeader, inReview(review));
+
+		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
+		flushSync();
+
+		expect(screen.queryByTestId('finish-review-under-head')).toBeNull();
 	});
 });
