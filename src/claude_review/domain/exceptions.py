@@ -150,6 +150,10 @@ class ImageAlreadySentError(ConflictError):
     """Raised when an image that went out with a message is asked to be removed."""
 
 
+class NotReadersMessageError(RefusedError):
+    """Raised when what is asked to be taken back is not a message of the reader's: a round, or the agent's words."""
+
+
 class MessageAnsweredError(ConflictError):
     """Raised when a message the agent has answered is asked to be taken back: the answer is there to read."""
 

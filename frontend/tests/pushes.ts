@@ -70,7 +70,19 @@ export function agentWords(body: string, said: Partial<Omit<SaidInPanel, 'body'>
 
 /** A message of the reader's, as the review holds it: under the id its page gave it, taken by an agent or not. */
 export function readersMessage(id: string, body: string, takenAt: number | null): SaidInPanel {
-	return agentWords(body, { said_id: id, message_id: id, author: 'reader', taken_at: takenAt });
+	return {
+		kind: 'said',
+		said_id: id,
+		message_id: id,
+		author: 'reader',
+		body,
+		at: Date.now(),
+		images: [],
+		threads: [],
+		files: [],
+		taken_back_at: null,
+		taken_at: takenAt
+	};
 }
 
 /** A round the reader sent, as the panel holds it: its summary, the threads that went, taken by an agent or not. */
@@ -82,7 +94,8 @@ export function roundSent(round: number, summary: string, threads: string[], tak
 		summary,
 		at: Date.now(),
 		threads,
-		taken_at: takenAt
+		taken_at: takenAt,
+		ended: null
 	};
 }
 

@@ -998,6 +998,7 @@ describe('a round sent', () => {
 		const { getByTestId } = render(AgentPanel, inReview(review));
 
 		handOverNext(review, chatPush('Renamed the three.', { message_id: ROUND_TAKEN.said_id }));
+		handOverNext(review, heldPush({ ...ROUND_TAKEN, ended: 'answered' }));
 		flushSync();
 
 		const turns = getByTestId('panel-turns').textContent;

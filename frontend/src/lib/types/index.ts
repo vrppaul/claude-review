@@ -260,6 +260,12 @@ export type ThreadAsHanded = Schemas['ThreadAsHanded'];
 export type HeldInPanel = Schemas['SaidInPanel'] | Schemas['RoundInPanel'];
 export type SaidInPanel = Schemas['SaidInPanel'];
 export type RoundInPanel = Schemas['RoundInPanel'];
+/**
+ * How a round's time with the agent ended, as the page tells it: as the
+ * review says it ended, or forgotten, kept by this page's draft from a
+ * review that holds it no more, so no agent will answer it.
+ */
+type RoundEnded = Schemas['RoundEnd'] | 'forgotten';
 /** What was said in the panel, oldest first. */
 export type ConversationResponse = Schemas['ConversationResponse'];
 export type SubmitRequest = Schemas['SubmitRequest'];
@@ -394,6 +400,8 @@ export interface RoundTurn extends PanelTurnBase {
 	round: number;
 	/** The threads that went with it, by id. */
 	threads: string[];
+	/** How its time with the agent ended; while the agent has it, none. */
+	ended?: RoundEnded;
 }
 
 /** What every turn of the panel holds, whichever kind it is. */

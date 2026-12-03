@@ -3,14 +3,15 @@
 	import { tourStop } from '$lib/guide/tour';
 	import type { ReadingChoice } from '$lib/reader/page-layout.svelte';
 	import { useReview } from '$lib/review/context';
+	import ArrivalNote from '$lib/ui/ArrivalNote.svelte';
 	import BreathingDots from '$lib/ui/BreathingDots.svelte';
 	import Dot from '$lib/ui/Dot.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Segment from '$lib/ui/Segment.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
-	import StoryArrivalNote from './StoryArrivalNote.svelte';
 	import StoryIntroduction from './StoryIntroduction.svelte';
 	import StoryOptIn from './StoryOptIn.svelte';
+	import { chaptersIn } from './story-words';
 
 	// What each view is called, on its segment and on the pointer, where its words give way first; and what Story
 	// adds while the agent writes it, which gives way before its name, to the dots that say it already
@@ -41,6 +42,8 @@
 	// it stands; else Story's introduction, which the guide holds back while the note stands, its ring on Story
 	// with it
 	const storyOffered = $derived(review.storyOffered);
+	// What the note of a story that arrived says of it
+	const storyReady = $derived(`The story is ready: ${chaptersIn(review.story.contents.chapters.length)}.`);
 	const introducingStory = $derived(review.guide.introducesStory);
 	// What draws the reader to Story's segment: its introduction while the page introduces it, else a story unread
 	const storyCalling = $derived.by(() => {
@@ -117,7 +120,17 @@
 			</Segment>
 		</Segmented>
 		{#if storyOffered}
-			<StoryArrivalNote pointsAt={buttons.story} onOpen={() => review.wayIntoStory.readAsStory()} />
+			<ArrivalNote
+				pointsAt={buttons.story}
+				label="The story is ready"
+				placement="below-start"
+				words={storyReady}
+				act="Open it"
+				actTestId="open-story"
+				onAct={() => review.wayIntoStory.readAsStory()}
+				testId="story-ready"
+				onGone={() => review.story.putOfferAway()}
+			/>
 		{:else}
 			<StoryIntroduction
 				introducing={introducingStory}

@@ -127,9 +127,6 @@ tests. Remove items when done — don't check them off.
 - [ ] `refactor(api)`: what the agent has of each thread, as the API says
       it, is made twice — `{thread_id: ThreadAsHanded.from_domain(has)}` in
       `presentation/event_pushes.py` and in `routers/page.py` (`held_threads`).
-- [ ] `fix(agent)`: an agent catching up is told no round in the panel
-      (`Review._as_an_agent_reads`), so a round another agent took and
-      never answered stays "worked through" with nobody to answer it.
 - [ ] `fix(ui)`: the round's pane says "round N" on a thread the agent
       raised (`FinishReview.svelte`), which its bar never says
       (`ThreadBar.svelte`: it went out with nobody's round).

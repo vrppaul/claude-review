@@ -8,12 +8,9 @@
 	import Button from '$lib/ui/Button.svelte';
 	import Chip from '$lib/ui/Chip.svelte';
 	import Count from '$lib/ui/Count.svelte';
-	import Failure from '$lib/ui/Failure.svelte';
 	import Field from '$lib/ui/Field.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
-	import IconButton from '$lib/ui/IconButton.svelte';
 	import ItemCard from '$lib/ui/ItemCard.svelte';
-	import PassingNote from '$lib/ui/PassingNote.svelte';
 	import type { UnderHead } from '$lib/ui/pane';
 	import Popover from '$lib/ui/Popover.svelte';
 	import Tag from '$lib/ui/Tag.svelte';
@@ -22,10 +19,10 @@
 	import { COMMENTS, counted, type CountedWords } from '$lib/utils/words';
 	import { finishingTitle } from './finishing';
 	import { chordName, FINISH_CHORD } from './keymap';
-	import RoundAnsweredNote from './RoundAnsweredNote.svelte';
 	import RoundWithAgent from './RoundWithAgent.svelte';
 	import { severityTone } from './severity-tone';
 	import SuggestionDiff from './SuggestionDiff.svelte';
+	import UnderSend from './UnderSend.svelte';
 
 	// The chord that sends the review, as its hint and the button's title name it
 	const FINISH_CHORD_NAME = chordName(FINISH_CHORD);
@@ -55,9 +52,8 @@
 	const roundOut = $derived(inRounds ? review.conversation.roundWithAgent : undefined);
 	// Said under the pane's head while a round is out
 	const roundStanding = $derived<UnderHead | undefined>(
-		roundOut === undefined ? undefined : { speaksOf: 'agent', says: roundWithAgent }
+		roundOut === undefined ? undefined : { voice: 'agent', says: roundWithAgent }
 	);
-	const roundAnswered = $derived(review.conversation.roundAnswered);
 
 	/** Put the pane away and go to a thread in it. */
 	function jump(thread: Thread) {
@@ -282,34 +278,5 @@
 			{/if}
 		</div>
 	</Popover>
-	{#if roundAnswered !== null}
-		<RoundAnsweredNote pointsAt={sendButton} round={roundAnswered} />
-	{/if}
-	{#if submission.failed}
-		{@const failed = submission.failed}
-		<!-- As the note of a story that arrived stands under Story: pointing at Send, in the colour of what failed,
-			its time running out along its foot, and put away by its cross. Called for whatever the pane did, a send
-			or the end, which its words name -->
-		<PassingNote
-			pointsAt={sendButton}
-			label="Not done"
-			placement="below-end"
-			arrow
-			edge="failure"
-			fades={false}
-			testId="send-failed"
-			onGone={() => submission.putFailureAway()}
-		>
-			{#snippet children(putAway: () => void)}
-				<!-- Its words and its cross, as a pane's head holds its name and its close: no act to lead to, so no row of
-					acts, whose last is always one -->
-				<div class="flex items-center gap-2 py-2 pr-2 pl-3">
-					<Failure stands="inline" testId="submit-error" said={failed} />
-					<IconButton tone="quiet" size="sm" shape="square" label="Close" testId="send-failed-close" onclick={putAway}>
-						<Icon name="cross" size="xs" />
-					</IconButton>
-				</div>
-			{/snippet}
-		</PassingNote>
-	{/if}
+	<UnderSend pointsAt={sendButton} />
 </div>

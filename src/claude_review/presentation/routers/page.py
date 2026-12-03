@@ -19,6 +19,7 @@ from claude_review.domain.exceptions import (
     LineRangeError,
     MessageAnsweredError,
     NoRepositoryError,
+    NotReadersMessageError,
     NoWordHereError,
     QuestionNotInThreadError,
     ReviewEndedError,
@@ -385,7 +386,9 @@ async def take_panel_message(request: MessageRequest, review: ReviewDep) -> None
 
 
 @router.post(
-    "/cancel", status_code=HTTPStatus.NO_CONTENT, responses=refusals(MessageAnsweredError, takes=Takes.JSON_BODY)
+    "/cancel",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=refusals(NotReadersMessageError, MessageAnsweredError, takes=Takes.JSON_BODY),
 )
 async def cancel_panel_message(request: CancelRequest, review: ReviewDep) -> None:
     """Take back a message the agent has not answered yet; one it has answered is refused.

@@ -8,7 +8,7 @@ from claude_review.cli.rendering import GIST_LENGTH, render_catch_up, render_thr
 from claude_review.domain import models
 from claude_review.domain.checks import CheckStatus
 from claude_review.domain.models import CommentSeverity, LineStanding, Turn, TurnAuthor
-from claude_review.presentation.schemas.agent import AgentStatus, CatchUpResponse, PanelEntry
+from claude_review.presentation.schemas.agent import AgentStatus, CatchUpResponse, OpenRound, PanelEntry
 from claude_review.presentation.schemas.checks import Check
 from claude_review.presentation.schemas.threads import Thread, ThreadSummary
 from tests.helpers import line_anchor, thread
@@ -47,6 +47,7 @@ SEEN = CatchUpResponse(
     agent=AgentStatus(model="opus-5", context="45% of 1M", at=SAID_AT),
     threads=[_summary(DISCUSSED)],
     panel=[ASKED_TO_RUN_THE_TESTS],
+    open_rounds=[],
     checks=[],
 )
 
@@ -97,6 +98,17 @@ def test_only_threads_still_to_settle_count_as_open() -> None:
     printed = render_catch_up(SEEN.model_copy(update={"threads": threads}))
 
     assert "3 threads, 1 open" in printed
+
+
+def test_each_round_still_open_is_listed_by_the_id_it_is_answered_under() -> None:
+    """A round another agent took and never answered waits on whoever catches up: `say --message` with its id."""
+    still_open = OpenRound(number=2, message_id="round-7f3a", summary="Names first.\nThen the tests.")
+
+    printed = render_catch_up(SEEN.model_copy(update={"open_rounds": [still_open]}))
+
+    assert "round 2  round-7f3a" in printed
+    assert "Names first." in printed
+    assert "Then the tests." not in printed
 
 
 def test_one_of_anything_is_counted_as_one() -> None:

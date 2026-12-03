@@ -471,6 +471,16 @@ export interface components {
             after: number;
         };
         /**
+         * RoundEnd
+         * @description How a round's time with the agent ended.
+         *
+         *     ANSWERED — the agent answered it under its id, as a message is answered.
+         *     PASSED_OVER — the agent took a later round without answering it: an
+         *     agent waits again only once it is done with what it was on.
+         * @enum {string}
+         */
+        RoundEnd: "answered" | "passed_over";
+        /**
          * RoundInPanel
          * @description A round the reader sent, as a page draws it: their turn, which the agent answers as it answers a message.
          */
@@ -492,6 +502,7 @@ export interface components {
             threads: string[];
             /** Taken At */
             taken_at: number | null;
+            ended: components["schemas"]["RoundEnd"] | null;
         };
         /**
          * RoundPush

@@ -1,8 +1,8 @@
 """How a review already under way is laid out for an agent catching up on it.
 
-An index first — a line per thread, the panel in short — because handing
-over the whole review unasked would cost more than the work; a thread in
-full when it is named.
+An index first — a line per thread, the panel in short, a line per round
+still open — because handing over the whole review unasked would cost more
+than the work; a thread in full when it is named.
 """
 
 from pathlib import Path
@@ -35,6 +35,10 @@ ROUND_LABEL = "round"
 NOBODY_ANSWERING = "nobody answering"
 OPEN_LABEL = "open"
 PANEL_HEADING = "panel:"
+# The rounds no agent has answered yet, each by the id `say --message` answers it under
+OPEN_ROUNDS_HEADING = "rounds open:"
+# What stands between the parts of an item's own line: a thread's id and its place, a round and its id
+ITEM_SEPARATOR = "  "
 # The line of the checks the agent reported, each said in short, and the
 # words a check the code moved on from is marked with
 CHECKS_HEADING = "checks:"
@@ -80,7 +84,7 @@ def render_catch_up(seen: CatchUpResponse) -> str:
 
     for summary in seen.threads:
         lines.append("")
-        lines.append(f"{summary.thread_id}  {summary.where}  {_marks(summary)}")
+        lines.append(ITEM_SEPARATOR.join([summary.thread_id, summary.where, _marks(summary)]))
         lines.append(_indent(_gist(summary.body)))
 
     if seen.panel:
@@ -90,12 +94,20 @@ def render_catch_up(seen: CatchUpResponse) -> str:
             lines.append(_indent(_said(_gist(entry.body), entry.images), who=SPEAKERS[entry.author]))
             lines.extend(_images(entry.images))
 
+    if seen.open_rounds:
+        lines.append("")
+        lines.append(OPEN_ROUNDS_HEADING)
+        for still_open in seen.open_rounds:
+            lines.append(_indent(ITEM_SEPARATOR.join([f"{ROUND_LABEL} {still_open.number}", still_open.message_id])))
+            if not says_nothing(still_open.summary):
+                lines.append(_indent(_indent(_gist(still_open.summary))))
+
     return "\n".join(lines)
 
 
 def render_thread(thread: Thread) -> str:
     """One thread in full: everything said in it, each image as a file to open, and the lines it hangs on."""
-    lines = [f"{thread.thread_id}  {thread.where}  {_marks(ThreadSummary.from_thread(thread))}"]
+    lines = [ITEM_SEPARATOR.join([thread.thread_id, thread.where, _marks(ThreadSummary.from_thread(thread))])]
     lines.append(_indent(_said(thread.body, thread.images)))
     lines.extend(_images(thread.images))
     for turn in thread.turns:

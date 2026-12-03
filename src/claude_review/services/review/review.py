@@ -183,6 +183,7 @@ class Review:
             file_count=len(self._source.content.files),
             threads=self._threads.held,
             panel=[entry for held in self._conversation.held if (entry := self._as_an_agent_reads(held)) is not None],
+            open_rounds=self._conversation.open_rounds,
         )
 
     def conversation_held(self) -> list[HeldInPanel]:
@@ -345,7 +346,8 @@ class Review:
                 log.info("story_request_taken")
             elif isinstance(taken, PanelMessage | RoundSubmission):
                 # The reader's turn the panel holds, now with the agent: the same id for a message and a round
-                self._tell_held(self._conversation.taken(taken.message_id))
+                for held in self._conversation.taken(taken.message_id):
+                    self._tell_held(held)
             return taken
 
     def ask(self, question_id: str, thread: ThreadDraft) -> None:
@@ -401,6 +403,7 @@ class Review:
         """Take back a message the agent has not answered yet: a request it picks up, not a kill.
 
         Raises:
+            NotReadersMessageError: if it names a round, or the agent's words; nothing is handed to the agent then.
             MessageAnsweredError: if the agent has answered it; nothing is handed to the agent then.
         """
         self._tell_held(self._conversation.taken_back(message_id))
@@ -413,7 +416,8 @@ class Review:
 
         The files are any the agent names, as the work it reports names them.
         """
-        self._tell_held(self._conversation.agent_said(message_id=message_id, body=body, files=self._named(files)))
+        for held in self._conversation.agent_said(message_id=message_id, body=body, files=self._named(files)):
+            self._tell_held(held)
         self._answerer.end_work_for(message_id)
         log.info("panel_answer", message_id=message_id, unprompted=message_id is None)
 

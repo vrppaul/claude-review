@@ -31,7 +31,7 @@
 </header>
 {#if head.under}
 	<!-- Its own line, on the ground of whom it speaks of, so it reads as news of that, not as the pane's name -->
-	<div data-testid="{testId}-under-head" class={['cr-ui-pane-under-head', UNDER_HEAD_VOICES[head.under.speaksOf]]}>
+	<div data-testid="{testId}-under-head" class={['cr-ui-pane-under-head', UNDER_HEAD_VOICES[head.under.voice]]}>
 		{@render head.under.says()}
 	</div>
 {/if}

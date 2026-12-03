@@ -912,11 +912,23 @@ class SaidInPanel(BaseModel):
         )
 
 
+class RoundEnd(StrEnum):
+    """How a round's time with the agent ended.
+
+    ANSWERED — the agent answered it under its id, as a message is answered.
+    PASSED_OVER — the agent took a later round without answering it: an
+    agent waits again only once it is done with what it was on.
+    """
+
+    ANSWERED = auto()
+    PASSED_OVER = auto()
+
+
 class RoundInPanel(BaseModel):
     """A round the reader sent, as the panel holds it: their turn, which the agent answers as it answers a message.
 
-    The agent's answer names it by its id; until one does, the round is the
-    agent's to work through.
+    The agent's answer names it by its id; until one does, or the agent takes
+    a later round, the round is the agent's to work through.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -930,6 +942,8 @@ class RoundInPanel(BaseModel):
     threads: list[str]
     # When an agent took it from its inbox; None while it waits there
     taken_at: EpochMillis | None
+    # How its time with the agent ended; None while the agent has it
+    ended: RoundEnd | None
 
     def taken(self, at: EpochMillis) -> RoundInPanel:
         """The round, marked as taken by an agent at that moment."""
@@ -941,6 +955,20 @@ class RoundInPanel(BaseModel):
             at=self.at,
             threads=self.threads,
             taken_at=at,
+            ended=self.ended,
+        )
+
+    def ended_as(self, end: RoundEnd) -> RoundInPanel:
+        """The round, its time with the agent ended so."""
+        return RoundInPanel(
+            kind=self.kind,
+            said_id=self.said_id,
+            number=self.number,
+            summary=self.summary,
+            at=self.at,
+            threads=self.threads,
+            taken_at=self.taken_at,
+            ended=end,
         )
 
 

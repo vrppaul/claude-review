@@ -980,6 +980,8 @@ export interface components {
             threads: components["schemas"]["ThreadSummary"][];
             /** Panel */
             panel: components["schemas"]["PanelEntry"][];
+            /** Open Rounds */
+            open_rounds: components["schemas"]["OpenRound"][];
             /** Checks */
             checks: components["schemas"]["Check"][];
         };
@@ -1801,6 +1803,18 @@ export interface components {
             commit: string;
         };
         /**
+         * OpenRound
+         * @description A round the agent has still to answer, as an agent catching up reads it: `say --message <id>` answers it.
+         */
+        OpenRound: {
+            /** Number */
+            number: number;
+            /** Message Id */
+            message_id: string;
+            /** Summary */
+            summary: string;
+        };
+        /**
          * OverviewBlock
          * @description One of the overview's three lines, by its name.
          */
@@ -2130,6 +2144,16 @@ export interface components {
             /** Changed */
             changed: number | null;
         };
+        /**
+         * RoundEnd
+         * @description How a round's time with the agent ended.
+         *
+         *     ANSWERED — the agent answered it under its id, as a message is answered.
+         *     PASSED_OVER — the agent took a later round without answering it: an
+         *     agent waits again only once it is done with what it was on.
+         * @enum {string}
+         */
+        RoundEnd: "answered" | "passed_over";
         /** RoundEvent */
         RoundEvent: {
             /**
@@ -2161,6 +2185,7 @@ export interface components {
             threads: string[];
             /** Taken At */
             taken_at: number | null;
+            ended: components["schemas"]["RoundEnd"] | null;
         };
         /**
          * RoundSubmission

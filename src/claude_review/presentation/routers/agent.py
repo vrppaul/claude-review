@@ -25,6 +25,7 @@ from claude_review.presentation.schemas.agent import (
     ClosedEvent,
     EventResponse,
     MessageEvent,
+    OpenRound,
     PanelCancel,
     PanelEntry,
     PanelMessage,
@@ -132,6 +133,7 @@ async def catch_up(review: ReviewDep) -> CatchUpResponse:
         agent=AgentStatus.from_domain(standing.agent),
         threads=[ThreadSummary.from_draft(held) for held in caught_up.threads],
         panel=[PanelEntry.from_domain(entry) for entry in caught_up.panel],
+        open_rounds=[OpenRound.from_domain(sent) for sent in caught_up.open_rounds],
         checks=[Check.from_domain(check) for check in standing.checks],
     )
 

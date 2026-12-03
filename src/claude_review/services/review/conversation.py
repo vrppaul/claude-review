@@ -8,14 +8,16 @@ already discussed.
 """
 
 import uuid
+from collections.abc import Callable
 from typing import assert_never
 
-from claude_review.domain.exceptions import MessageAnsweredError
+from claude_review.domain.exceptions import MessageAnsweredError, NotReadersMessageError
 from claude_review.domain.interfaces import Clock
 from claude_review.domain.models import (
     EpochMillis,
     HeldInPanel,
     NamedFile,
+    RoundEnd,
     RoundInPanel,
     SaidInPanel,
     TurnAuthor,
@@ -41,6 +43,11 @@ class Conversation:
         """Everything the panel holds so far, oldest first; a copy, so nothing outside changes what was said."""
         return list(self._held)
 
+    @property
+    def open_rounds(self) -> list[RoundInPanel]:
+        """The rounds sent that the agent has still to answer, oldest first."""
+        return [held for held in self._held if isinstance(held, RoundInPanel) and held.ended is None]
+
     def reader_said(self, *, message_id: str, body: str, images: list[str], threads: list[str]) -> SaidInPanel:
         """Keep a message the reader sent, known by the id its page gave it."""
         said = SaidInPanel(
@@ -58,8 +65,8 @@ class Conversation:
         self._held.append(said)
         return said
 
-    def agent_said(self, *, message_id: str | None, body: str, files: list[NamedFile]) -> SaidInPanel:
-        """Keep what the agent said, under an id of the review's, as every page is to know it."""
+    def agent_said(self, *, message_id: str | None, body: str, files: list[NamedFile]) -> list[HeldInPanel]:
+        """Keep what the agent said, under an id of the review's; say what changed: the words, a round they answer."""
         said = SaidInPanel(
             said_id=f"{AGENT_WORDS_PREFIX}{uuid.uuid4().hex}",
             message_id=message_id,
@@ -73,7 +80,7 @@ class Conversation:
             taken_at=None,
         )
         self._held.append(said)
-        return said
+        return [said, *self._end(lambda sent: sent.said_id == message_id, RoundEnd.ANSWERED)]
 
     def round_sent(self, *, number: int, summary: str, threads: list[str]) -> RoundInPanel:
         """Keep a round the reader sent as their turn, between what was said before and after it."""
@@ -84,15 +91,29 @@ class Conversation:
             at=self._clock.now(),
             threads=threads,
             taken_at=None,
+            ended=None,
         )
         self._held.append(sent)
         return sent
 
-    def taken(self, said_id: str) -> HeldInPanel | None:
-        """Mark the message or round an agent took from its inbox, and when; say it as now held."""
+    def taken(self, said_id: str) -> list[HeldInPanel]:
+        """Mark the message or round an agent took from its inbox, and when; say what changed, as now held.
+
+        An agent waits again only once it is done with what it was on, so a
+        round taken passes over every earlier round it left unanswered.
+        """
         now = self._clock.now()
         self._held = [held.taken(now) if held.said_id == said_id else held for held in self._held]
-        return self._found(said_id)
+        taken = self._found(said_id)
+        match taken:
+            case None:
+                return []
+            case SaidInPanel():
+                return [taken]
+            case RoundInPanel():
+                return [taken, *self._end(lambda sent: sent.number < taken.number, RoundEnd.PASSED_OVER)]
+            case _:
+                assert_never(taken)
 
     def taken_back(self, message_id: str) -> HeldInPanel | None:
         """Mark a message the reader took back, and when; say it as now held.
@@ -100,9 +121,14 @@ class Conversation:
         A question taken back in a thread names none here, and marks nothing.
 
         Raises:
+            NotReadersMessageError: if it names a round, or the agent's words: only a message is taken back.
             MessageAnsweredError: if the agent has answered it: a take-back crossing the answer on its way would
                 strike out what was answered.
         """
+        named = self._found(message_id)
+        if named is not None and not _is_readers_message(named):
+            msg = "only a message of the reader's is taken back"
+            raise NotReadersMessageError(msg)
         if any(_answers(held, message_id) for held in self._held):
             msg = "the agent has answered it already"
             raise MessageAnsweredError(msg)
@@ -112,6 +138,23 @@ class Conversation:
 
     def _found(self, said_id: str) -> HeldInPanel | None:
         return next((held for held in self._held if held.said_id == said_id), None)
+
+    def _end(self, ending: Callable[[RoundInPanel], bool], end: RoundEnd) -> list[HeldInPanel]:
+        """End so every round still open that is ending; say the rounds ended, as now held."""
+        ended: dict[str, HeldInPanel] = {sent.said_id: sent.ended_as(end) for sent in self.open_rounds if ending(sent)}
+        self._held = [ended.get(held.said_id, held) for held in self._held]
+        return list(ended.values())
+
+
+def _is_readers_message(held: HeldInPanel) -> bool:
+    """Whether what the panel holds is a message of the reader's, which may be taken back."""
+    match held:
+        case SaidInPanel():
+            return held.author == TurnAuthor.READER
+        case RoundInPanel():
+            return False
+        case _:
+            assert_never(held)
 
 
 def _answers(held: HeldInPanel, said_id: str) -> bool:

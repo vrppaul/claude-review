@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.checks import Check
-from claude_review.domain.models import AgentStatus, PanelEntry, ThreadDraft, WhereTheChangeIs
+from claude_review.domain.models import AgentStatus, PanelEntry, RoundInPanel, ThreadDraft, WhereTheChangeIs
 from claude_review.domain.story import StoryAsking
 
 
@@ -46,3 +46,5 @@ class CatchUp(BaseModel):
     file_count: int
     threads: list[ThreadDraft]
     panel: list[PanelEntry]
+    # The rounds sent that the agent has still to answer, oldest first
+    open_rounds: list[RoundInPanel]

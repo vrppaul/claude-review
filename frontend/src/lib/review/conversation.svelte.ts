@@ -13,7 +13,6 @@
 import { threadsIn } from '$lib/anchors/mentions';
 import { cancelMessage, sendMessage } from '$lib/api/review-api';
 import { PanelComposer } from '$lib/review/panel-composer.svelte';
-import { isAnswered, roundsWithAgent } from '$lib/review/rounds-with-agent';
 import type {
 	Composer,
 	HeldInPanel,
@@ -73,7 +72,8 @@ function turnOfRound(sent: RoundInPanel): RoundTurn {
 		at: sent.at,
 		threads: sent.threads,
 		round: sent.number,
-		...(sent.taken_at === null ? {} : { takenAt: sent.taken_at })
+		...(sent.taken_at === null ? {} : { takenAt: sent.taken_at }),
+		...(sent.ended === null ? {} : { ended: sent.ended })
 	};
 }
 
@@ -95,8 +95,28 @@ function turnOfHeld(held: HeldInPanel, threads: Thread[]): PanelTurn {
  */
 function openingTurns(held: PanelTurn[], kept: PanelTurn[]): PanelTurn[] {
 	const heldIds = new Set(held.map((turn) => turn.id));
-	const keptOnly = kept.filter((turn) => !heldIds.has(turn.id));
+	const keptOnly = kept.filter((turn) => !heldIds.has(turn.id)).map(asForgotten);
 	return [...held, ...keptOnly].sort((earlier, later) => earlier.at - later.at);
+}
+
+/** A turn only the draft keeps: a round of it was sent to a review that holds it no more, so no agent has it. */
+function asForgotten(turn: PanelTurn): PanelTurn {
+	return isRoundWithAgent(turn) ? { ...turn, ended: 'forgotten' } : turn;
+}
+
+/** Whether a turn is a round the agent has still to answer. */
+function isRoundWithAgent(turn: PanelTurn): turn is RoundTurn {
+	return turn.kind === 'round' && turn.ended === undefined;
+}
+
+/** Whether a turn of the reader's waits on the agent: a round until the review says it ended, a message until answered. */
+function awaitsAnswer(turn: PanelTurn, turns: PanelTurn[]): boolean {
+	switch (turn.kind) {
+		case 'round':
+			return turn.ended === undefined;
+		case 'said':
+			return !turns.some((said) => said.answers === turn.id);
+	}
 }
 
 /**
@@ -108,7 +128,12 @@ function openingTurns(held: PanelTurn[], kept: PanelTurn[]): PanelTurn[] {
 function workingOn(turns: PanelTurn[]): PanelTurn | undefined {
 	const last = turns.findLast((turn) => turn.author === READER);
 	if (!last || last.takenBackAt !== undefined) return undefined;
-	return isAnswered(last, turns) ? undefined : last;
+	return awaitsAnswer(last, turns) ? last : undefined;
+}
+
+/** Whoever says that the agent answered a round the reader sent, as it answers it while the page is open. */
+export interface RoundsAnsweredNoted {
+	noteRoundAnswered: (round: number) => void;
 }
 
 export class Conversation {
@@ -119,8 +144,7 @@ export class Conversation {
 	readonly #eventIds = new IdSequence(EVENT_ID_PREFIX);
 	readonly #working: PanelTurn | undefined;
 	readonly #roundsWithAgent: RoundTurn[];
-	// The round the agent answered while this page was open, until that has been said
-	#roundAnswered = $state<number | null>(null);
+	readonly #roundsAnswered: RoundsAnsweredNoted;
 	// A message on its way: nothing more is sent until it is answered
 	#sending = $state(false);
 	// Why the last message did not go, until the next one is tried
@@ -133,10 +157,18 @@ export class Conversation {
 	 * @param held what the review holds as said, from whatever window
 	 * @param composer the message being written there
 	 * @param threads the review's threads as they stand
+	 * @param roundsAnswered whoever says that the agent answered a round
 	 */
-	constructor(kept: PanelTurn[], held: HeldInPanel[], composer: Composer, threads: () => Thread[]) {
+	constructor(
+		kept: PanelTurn[],
+		held: HeldInPanel[],
+		composer: Composer,
+		threads: () => Thread[],
+		roundsAnswered: RoundsAnsweredNoted
+	) {
 		this.composer = new PanelComposer(composer);
 		this.#threads = threads;
+		this.#roundsAnswered = roundsAnswered;
 		const threadsHeld = threads();
 		const said = openingTurns(
 			held.map((entry) => turnOfHeld(entry, threadsHeld)),
@@ -144,7 +176,7 @@ export class Conversation {
 		);
 		this.#turns = $state.raw(said);
 		this.#working = $derived(workingOn(this.#turns));
-		this.#roundsWithAgent = $derived(roundsWithAgent(this.#turns));
+		this.#roundsWithAgent = $derived(this.#turns.filter(isRoundWithAgent));
 		// Past the highest id already handed out, here or in another window, so
 		// an answer cannot land under a message that only shares its number
 		const saidIds = said.map((turn) => turn.id);
@@ -164,16 +196,6 @@ export class Conversation {
 	/** The oldest round the agent has still to answer, if any: the one it works through, or the first it will take. */
 	get roundWithAgent(): RoundTurn | undefined {
 		return this.#roundsWithAgent.at(0);
-	}
-
-	/** The round the agent answered while this page was open, while that is still to be said. */
-	get roundAnswered(): number | null {
-		return this.#roundAnswered;
-	}
-
-	/** Let go of the round the agent answered, once that has been said. */
-	putRoundAnsweredAway(): void {
-		this.#roundAnswered = null;
 	}
 
 	/** Whether a message is on its way. */
@@ -252,17 +274,18 @@ export class Conversation {
 	 * Take something in the panel as the review now holds it — words said, a
 	 * round sent, either taken by the agent or taken back — and say whether it
 	 * was new. One the panel holds already, read as the page opened or said
-	 * here, takes the review's place in place of its own. Something new that
-	 * answers a round the agent had is the round answered, to be said.
+	 * here, takes the review's place in place of its own. A round the agent
+	 * had, now answered, is told to whoever says so.
 	 */
 	receive(held: HeldInPanel): boolean {
 		const turn = turnOfHeld(held, this.#threads());
-		if (!this.#turns.some((said) => said.id === turn.id)) {
-			const answered = this.#roundsWithAgent.find((round) => round.id === turn.answers);
-			if (answered) this.#roundAnswered = answered.round;
+		const before = this.#turns.find((said) => said.id === turn.id);
+		if (before === undefined) {
 			this.#say(turn);
 			return true;
 		}
+		if (isRoundWithAgent(before) && turn.kind === 'round' && turn.ended === 'answered')
+			this.#roundsAnswered.noteRoundAnswered(turn.round);
 		this.#turns = this.#turns.map((said) => (said.id === turn.id ? turn : said));
 		return false;
 	}

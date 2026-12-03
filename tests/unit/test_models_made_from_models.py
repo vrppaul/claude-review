@@ -27,6 +27,7 @@ from claude_review.domain.models import (
     OverviewBlock,
     OverviewText,
     ReaderSettings,
+    RoundEnd,
     RoundInPanel,
     SaidAsHanded,
     SaidInPanel,
@@ -149,7 +150,9 @@ TAKEN_AT = 1_760_000_004_000
 ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=None, stopped=False)
 TAKEN_ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=TAKEN_AT, stopped=False)
 # A round sent and waiting in the agent's inbox, which an agent takes a few seconds later
-ROUND_SENT = RoundInPanel(said_id="round-1", number=2, summary="Names first.", at=ASKED_AT, threads=[], taken_at=None)
+ROUND_SENT = RoundInPanel(
+    said_id="round-1", number=2, summary="Names first.", at=ASKED_AT, threads=[], taken_at=None, ended=None
+)
 # A story kept as it was told, in the first round, and a round's work that moved the code on under it
 KEPT_STORY = KeptStory(told=TOLD_STORY, told_on="a tree written down", round=1, moved_on=None)
 # A check held, with everything a report may say: a summary, and a place it failed, with why
@@ -265,6 +268,12 @@ MADE = [
     ),
     MadeFrom(
         what="a round taken by an agent", source=ROUND_SENT, made=ROUND_SENT.taken(TAKEN_AT), replaced={"taken_at"}
+    ),
+    MadeFrom(
+        what="a round the agent answered",
+        source=ROUND_SENT,
+        made=ROUND_SENT.ended_as(RoundEnd.ANSWERED),
+        replaced={"ended"},
     ),
     MadeFrom(what="a message taken by an agent", source=SAID, made=SAID.taken(TAKEN_AT), replaced={"taken_at"}),
     MadeFrom(

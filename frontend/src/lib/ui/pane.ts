@@ -187,7 +187,7 @@ export const UNDER_HEAD_VOICES: Record<UnderHeadVoice, string> = { agent: 'cr-ui
 
 /** A line under a pane's head, held while what the pane holds scrolls: where something the pane is about stands now. */
 export interface UnderHead {
-	speaksOf: UnderHeadVoice;
+	voice: UnderHeadVoice;
 	says: Snippet;
 }
 

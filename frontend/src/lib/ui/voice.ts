@@ -3,7 +3,8 @@
  * reader's, or the agent's. A chip names a thread or a file in the colour of
  * whoever named it (Chip); a field is edged in the colour of whose thread it
  * is written in (Field, FieldButton). A turn (Turn) and a folded card's
- * summary (FoldedSummary) say who spoke by the name of their voice.
+ * summary (FoldedSummary) say who spoke by the name of their voice. A line
+ * under a pane's head (pane.ts) is washed in the voice of whom it speaks of.
  */
 export type Voice = 'reader' | 'agent';
 

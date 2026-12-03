@@ -10,8 +10,10 @@
   way to read the answer. The panel draws the round as your turn, with
   its summary and a chip to each comment, then says whether it waits in
   the agent's queue or is being worked through, until the agent answers
-  it there as it answers a message. A message waiting in the agent's
-  queue says so too. Every tab, and a page opened later, shows the same.
+  it there as it answers a message, or takes a later round. A message
+  waiting in the agent's queue says so too. Every tab, and a page opened
+  later, shows the same; an agent catching up is told each round still
+  open, by the id it answers it under.
 
 ### Fixed
 - **A 760 px window shows the whole right rail.** Between 736 and 784 px

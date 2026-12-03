@@ -30,6 +30,8 @@ export class Submission {
 	#sending = $state(false);
 	// Why the last send did not go, until it has been said, the pane is opened again or the next send is tried
 	#failed = $state<string | null>(null);
+	// The round the agent answered while this page was open, until that has been said or the pane is opened
+	#roundAnswered = $state<number | null>(null);
 	// Settled once this page has sent the review for good, or ended it
 	readonly #over: PromiseWithResolvers<void> = Promise.withResolvers();
 
@@ -93,15 +95,35 @@ export class Submission {
 		return this.#failed;
 	}
 
+	/** The round the agent answered while this page was open, while that is still to be said. */
+	get roundAnswered(): number | null {
+		return this.#roundAnswered;
+	}
+
+	/** Note that the agent answered a round, to be said under Send. */
+	noteRoundAnswered(round: number): void {
+		this.#roundAnswered = round;
+	}
+
+	/** Let go of the round the agent answered, once that has been said. */
+	putRoundAnsweredAway(): void {
+		this.#roundAnswered = null;
+	}
+
 	/** Whether the pane the review is sent from is open. */
 	get finishing(): boolean {
 		return this.#finishing;
 	}
 
-	/** Open or close the pane the review is sent from; opened again, it is past a send that did not go. */
+	/**
+	 * Open or close the pane the review is sent from. Opened, it stands where the notes under Send stand: past a
+	 * send that did not go, and over the note of a round answered, which it puts away.
+	 */
 	setFinishing(open: boolean): void {
 		this.#finishing = open;
-		if (open) this.#failed = null;
+		if (!open) return;
+		this.#failed = null;
+		this.#roundAnswered = null;
 	}
 
 	/** Let go of why the last send did not go, once that has been said. */

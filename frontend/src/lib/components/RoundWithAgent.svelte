@@ -14,8 +14,10 @@
 	let { round }: Props = $props();
 	const review = useReview();
 
-	// What the agent says it is doing once it took the round; until it says anything, that it works through it
-	const doing = $derived(review.answerer.work?.text || workingThrough(round.round));
+	// What the agent says it is doing on the round once it took it; until it says anything of it, that it works
+	// through it
+	const work = $derived(review.answerer.work);
+	const doing = $derived(work?.message_id === round.id && work.text ? work.text : workingThrough(round.round));
 	const went = $derived(counted(round.threads.length, COMMENTS));
 </script>
 

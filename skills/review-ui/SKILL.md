@@ -115,9 +115,10 @@ somebody who is waiting.
    `wait` hands over what happens next, never what already happened — so an
    agent that restarted mid-review knows nothing until somebody says
    something. This prints the round, a line per thread, the panel in short,
-   and the checks you reported, each marked once it is out of date. It is
-   an index on purpose: `claude-review catch-up --thread comment-4` gets
-   that one thread in full, with its lines and every turn.
+   each round sent and not answered yet with the `message_id` to answer it
+   under, and the checks you reported, each marked once it is out of date.
+   It is an index on purpose: `claude-review catch-up --thread comment-4`
+   gets that one thread in full, with its lines and every turn.
    `--json` is the same thing for a program to read rather than a person —
    worth it when you mean to count or filter rather than to catch up. The
    index lists each thread in short (`thread_id`, `where`, `severity`,
@@ -176,7 +177,8 @@ somebody who is waiting.
      diff again (step 9), then answer the round with `say --message
      <message_id>` (step 7), saying what changed. That answer lands under
      the round and ends it: until then the panel says you are working
-     through it. An `Image: /path` line under a comment or a turn is a
+     through it. Taking the next round from `wait` ends any you left
+     unanswered, with no answer. An `Image: /path` line under a comment or a turn is a
      screenshot pasted there: open it before answering what it came with.
    - `{"type":"cancel","cancel":{"message_id":"panel-1"}}` — the user has
      taken back something they asked: a panel message, named by its
@@ -286,9 +288,9 @@ somebody who is waiting.
 
    `--message` names a round by its `message_id` as it names a message, and
    is optional too: work you started on your own is worth showing under the
-   same line. Send one whenever what
-   you are doing changes — this is the third rule, and it is the only thing
-   that makes a long silence readable as work.
+   same line. Send one whenever what you are doing changes — this is the
+   third rule, and it is the only thing that makes a long silence readable
+   as work.
 
    Two more, for what a paragraph cannot do:
    ```bash

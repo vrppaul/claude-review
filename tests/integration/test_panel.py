@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from httpx2 import AsyncClient
 
 from claude_review.domain.interfaces import GitError
-from claude_review.domain.models import FIRST_ROUND, CommentSeverity, TurnAuthor
+from claude_review.domain.models import FIRST_ROUND, CommentSeverity, RoundEnd, TurnAuthor
 from claude_review.presentation.schemas.agent import ConversationResponse, HeldInPanel, ProgressStep, RoundInPanel
 from claude_review.presentation.schemas.pushes import (
     ChatPush,
@@ -82,6 +82,8 @@ QUESTION = {"question_id": FIRST_THREAD_ID, "thread": THREAD}
 
 # A thread on the one line a review of one line shows, which goes with a round
 A_ROUND_THREAD = thread_json(line_json(REVIEWED_FILE, 1), "Still reads oddly.")
+# A round with nothing in it but its summary, as the reader sends one
+A_ROUND = {"threads": [], "body": "Names first.", "end": False}
 
 
 def held_in_the_panel(review: TestClient) -> list[HeldInPanel]:
@@ -205,6 +207,7 @@ def test_a_round_sent_is_the_readers_turn_in_every_page_as_the_review_holds_it(r
         at=pushed.at,
         threads=[FIRST_THREAD_ID],
         taken_at=None,
+        ended=None,
     )
     assert held_in_the_panel(review_page) == [pushed]
 
@@ -283,6 +286,45 @@ async def test_a_message_the_agent_answered_cannot_be_taken_back(client: AsyncCl
     picked_up = (await client.post(EVENTS_ROUTE, params=GLANCE_AT_EVENTS)).json()
 
     assert (refused.status_code, asked["taken_back_at"], picked_up["type"]) == (HTTPStatus.CONFLICT, None, "timeout")
+
+
+async def _round_taken(client: AsyncClient) -> str:
+    """Send a round and have the agent take it: the id the panel holds it under, which its answer names."""
+    await client.post("/api/submit", json=A_ROUND)
+    return (await client.post(EVENTS_ROUTE, params=WAIT_FOR_EVENT)).json()["round"]["message_id"]
+
+
+def test_every_page_hears_a_round_answered_as_answered(review_page: TestClient) -> None:
+    """Answered under its id, as a message is, the round is no longer with the agent, in every tab."""
+    review_page.post("/api/submit", json=A_ROUND)
+    round_id = review_page.post(EVENTS_ROUTE, params=WAIT_FOR_EVENT).json()["round"]["message_id"]
+
+    with open_session(review_page) as socket:
+        review_page.post("/api/say", json={"message_id": round_id, "body": "Renamed the three."})
+        told = [next_push(socket, ChatPush).entry for _ in range(2)]
+
+    [sent, _answer] = held_in_the_panel(review_page)
+    assert (told[-1], sent.ended) == (sent, RoundEnd.ANSWERED)
+
+
+async def test_a_round_left_unanswered_is_passed_over_once_the_agent_takes_a_later_one(client: AsyncClient) -> None:
+    """An agent waits again once it is done with what it was on: a round it never answered is behind it."""
+    await _round_taken(client)
+    await _round_taken(client)
+
+    said = (await client.get(CONVERSATION_ROUTE)).json()["said"]
+
+    assert [held["ended"] for held in said] == [RoundEnd.PASSED_OVER, None]
+
+
+async def test_a_round_cannot_be_taken_back(client: AsyncClient) -> None:
+    """Only a message of the reader's is taken back: a round goes on to its answer, and the agent is asked nothing."""
+    round_id = await _round_taken(client)
+
+    refused = await client.post("/api/cancel", json={"message_id": round_id})
+    picked_up = (await client.post(EVENTS_ROUTE, params=GLANCE_AT_EVENTS)).json()
+
+    assert (refused.status_code, picked_up["type"]) == (HTTPStatus.UNPROCESSABLE_CONTENT, "timeout")
 
 
 async def test_stopping_is_a_request_the_agent_picks_up(client: AsyncClient) -> None:
@@ -700,6 +742,22 @@ def test_an_agent_arriving_late_is_told_what_the_review_holds(review_page: TestC
     assert [(entry["author"], entry["body"]) for entry in seen["panel"]] == [
         ("reader", "Run the tests and say what fails."),
         ("author", "One failed; fixed."),
+    ]
+
+
+async def test_an_agent_arriving_late_is_told_each_round_still_open_by_the_id_it_answers_it_under(
+    client: AsyncClient,
+) -> None:
+    """A round another agent took and never answered is waiting on whoever catches up, and only that one."""
+    answered = await _round_taken(client)
+    await client.post("/api/say", json={"message_id": answered, "body": "Renamed the three."})
+    await client.post("/api/submit", json=A_ROUND)
+    [_, _, still_open] = (await client.get(CONVERSATION_ROUTE)).json()["said"]
+
+    seen = (await client.get(CATCH_UP_ROUTE)).json()
+
+    assert [(round_open["number"], round_open["message_id"]) for round_open in seen["open_rounds"]] == [
+        (2, still_open["said_id"])
     ]
 
 

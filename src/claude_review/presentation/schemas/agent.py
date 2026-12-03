@@ -246,6 +246,8 @@ class RoundInPanel(Schema):
     threads: list[str]
     # When an agent took it from its inbox; null while it waits there
     taken_at: EpochMillis | None
+    # How its time with the agent ended; null while the agent has it
+    ended: models.RoundEnd | None
 
     @classmethod
     def from_domain(cls, sent: models.RoundInPanel) -> Self:
@@ -257,6 +259,7 @@ class RoundInPanel(Schema):
             at=sent.at,
             threads=sent.threads,
             taken_at=sent.taken_at,
+            ended=sent.ended,
         )
 
 
@@ -305,6 +308,18 @@ class RoundSubmission(Schema):
         )
 
 
+class OpenRound(Schema):
+    """A round the agent has still to answer, as an agent catching up reads it: `say --message <id>` answers it."""
+
+    number: int
+    message_id: str
+    summary: str
+
+    @classmethod
+    def from_domain(cls, sent: models.RoundInPanel) -> Self:
+        return cls(number=sent.number, message_id=sent.said_id, summary=sent.summary)
+
+
 class CatchUpResponse(Schema):
     """Response for GET /api/catch-up — the review as it stands.
 
@@ -319,6 +334,8 @@ class CatchUpResponse(Schema):
     agent: AgentStatus
     threads: list[ThreadSummary]
     panel: list[PanelEntry]
+    # The rounds sent that no agent has answered or passed over, oldest first
+    open_rounds: list[OpenRound]
     # The checks the agent reported, each as it now stands against the working tree
     checks: list[Check]
 

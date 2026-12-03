@@ -12,7 +12,7 @@ import { contextLine, diffFile, hunk, OF_A_CONVERSATION, OF_FILES } from '../dif
 import { fakeServer, SERVER_ERROR } from '../fake-server';
 import { newComment } from '../new-comment';
 import { NOTE_STANDS_FOR } from '../passing-note';
-import { agentWords, chatPush, handedPush, handOverNext, roundSent } from '../pushes';
+import { agentWords, handedPush, handOverNext, heldPush, roundSent } from '../pushes';
 import { AGENT_ATTACHED, inReview, openReview } from '../review';
 
 const file = diffFile({ path: 'test.py', hunks: [hunk([contextLine(1, 1, 'hello')])] });
@@ -406,11 +406,13 @@ describe('the pane the review is sent from', () => {
 });
 
 describe('a round with the agent', () => {
-	// The first round and the two comments that went with it, waiting in the agent's queue, and once the agent took it
+	// The first round and the two comments that went with it, waiting in the agent's queue, once the agent took
+	// it, and once the agent answered it
 	const ROUND_WAITING = roundSent(1, 'Names first.', ['thread-1', 'thread-2'], null);
 	const ROUND_TAKEN = roundSent(1, 'Names first.', ['thread-1', 'thread-2'], Date.now());
+	const ROUND_ANSWERED: RoundInPanel = { ...ROUND_TAKEN, ended: 'answered' };
 	// What the agent answers the round with, said under its id
-	const ANSWERED_SO = { message_id: ROUND_TAKEN.said_id };
+	const ANSWER = agentWords('Renamed the three.', { message_id: ROUND_TAKEN.said_id });
 
 	/** A review an agent is answering, opened on a panel that holds the round, as it stands. */
 	function openedOnARound(round: RoundInPanel): Review {
@@ -424,6 +426,13 @@ describe('a round with the agent', () => {
 		return review;
 	}
 
+	/** The agent answers the round, as the review tells it: its words, then the round answered. */
+	function answered(review: Review): void {
+		handOverNext(review, heldPush(ANSWER));
+		handOverNext(review, heldPush(ROUND_ANSWERED));
+		flushSync();
+	}
+
 	it('breathes on Send while the agent has it, taken or not', () => {
 		const breathing = [ROUND_WAITING, ROUND_TAKEN].map((round) => {
 			const header = within(render(ReviewHeader, inReview(openedOnARound(round))).container);
@@ -433,12 +442,31 @@ describe('a round with the agent', () => {
 		expect(breathing).toEqual([true, true]);
 	});
 
-	it('stops breathing on Send once the agent answers it', () => {
+	it("stops carrying it, on Send and under its pane's head, once the agent answers it", () => {
+		const review = paneOpenOnARound(ROUND_TAKEN);
+		render(ReviewHeader, inReview(review));
+
+		answered(review);
+
+		expect(within(screen.getByTestId('quick-submit')).queryByTestId('round-with-agent-dots')).toBeNull();
+		expect(screen.queryByTestId('finish-review-under-head')).toBeNull();
+	});
+
+	it('stops breathing on Send once the agent passes it over for a later round', () => {
 		const review = openedOnARound(ROUND_TAKEN);
 		render(ReviewHeader, inReview(review));
 
-		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
+		handOverNext(review, heldPush({ ...ROUND_TAKEN, ended: 'passed_over' }));
 		flushSync();
+
+		expect(within(screen.getByTestId('quick-submit')).queryByTestId('round-with-agent-dots')).toBeNull();
+	});
+
+	it('does not breathe on Send for a round only the draft keeps, which no agent has', () => {
+		openedOnARound(ROUND_TAKEN);
+		const reopened = openReview({ files: [file], facts: AGENT_ATTACHED });
+
+		render(ReviewHeader, inReview(reopened));
 
 		expect(within(screen.getByTestId('quick-submit')).queryByTestId('round-with-agent-dots')).toBeNull();
 	});
@@ -447,18 +475,13 @@ describe('a round with the agent', () => {
 		const review = openedOnARound(ROUND_TAKEN);
 		render(ReviewHeader, inReview(review));
 
-		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
-		flushSync();
+		answered(review);
 
 		expect(screen.getByTestId('round-answered').textContent).toContain('The agent answered round 1.');
 	});
 
 	it('says nothing under Send of a round answered before the page opened', () => {
-		const review = openReview({
-			files: [file],
-			facts: AGENT_ATTACHED,
-			said: [ROUND_TAKEN, agentWords('Renamed the three.', ANSWERED_SO)]
-		});
+		const review = openReview({ files: [file], facts: AGENT_ATTACHED, said: [ROUND_ANSWERED, ANSWER] });
 
 		render(ReviewHeader, inReview(review));
 
@@ -470,8 +493,7 @@ describe('a round with the agent', () => {
 		const review = openedOnARound(ROUND_TAKEN);
 		review.layout.agentPanel.setOpen(false);
 		render(ReviewHeader, inReview(review));
-		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
-		flushSync();
+		answered(review);
 
 		await user.click(screen.getByTestId('read-answer'));
 
@@ -479,12 +501,24 @@ describe('a round with the agent', () => {
 		expect(screen.queryByTestId('round-answered')).toBeNull();
 	});
 
+	it('puts the note that it answered away as the pane under Send opens', async () => {
+		const user = userEvent.setup();
+		const review = openedOnARound(ROUND_TAKEN);
+		render(ReviewHeader, inReview(review));
+		answered(review);
+
+		await user.click(screen.getByTestId('quick-submit'));
+
+		expect(screen.queryByTestId('round-answered')).toBeNull();
+	});
+
 	it("says under the pane's head that it waits in the agent's queue, then what the agent does with it", () => {
-		// The round as it stands, and what the agent says it is doing, if anything
+		// The round as it stands, and what the agent says it is doing, if anything: for this round, or for another
 		const standings: [RoundInPanel, AgentWork | null][] = [
 			[ROUND_WAITING, null],
 			[ROUND_TAKEN, null],
-			[ROUND_TAKEN, work({ text: 'renaming the proxies' })]
+			[ROUND_TAKEN, work({ message_id: ROUND_TAKEN.said_id, text: 'renaming the proxies' })],
+			[ROUND_TAKEN, work({ message_id: 'panel-1', text: 'running the tests' })]
 		];
 
 		const said = standings.map(([round, doing]) => {
@@ -497,7 +531,8 @@ describe('a round with the agent', () => {
 		expect(said).toEqual([
 			expect.stringContaining("in the agent's queue"),
 			expect.stringContaining('Working through round 1'),
-			expect.stringContaining('renaming the proxies')
+			expect.stringContaining('renaming the proxies'),
+			expect.stringContaining('Working through round 1')
 		]);
 	});
 
@@ -505,15 +540,5 @@ describe('a round with the agent', () => {
 		render(ReviewHeader, inReview(paneOpenOnARound(ROUND_WAITING)));
 
 		expect(screen.getByTestId('finish-review-under-head').textContent).toContain('2 comments');
-	});
-
-	it("is gone from under the pane's head once the agent answers it", () => {
-		const review = paneOpenOnARound(ROUND_TAKEN);
-		render(ReviewHeader, inReview(review));
-
-		handOverNext(review, chatPush('Renamed the three.', ANSWERED_SO));
-		flushSync();
-
-		expect(screen.queryByTestId('finish-review-under-head')).toBeNull();
 	});
 });
