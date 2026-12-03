@@ -19,12 +19,18 @@
 		whileQueued?: string | undefined;
 		/** What it says of the work once taken, until the agent reports any: where the review knows what it is at. */
 		untilReported?: string | undefined;
+		/** The turn whose own work alone it draws, by its id: a round's; any work the agent reports, where none. */
+		workOn?: string | undefined;
 	}
 
-	let { since, messageId, whatRemains, whileQueued, untilReported }: Props = $props();
+	let { since, messageId, whatRemains, whileQueued, untilReported, workOn }: Props = $props();
 	const review = useReview();
 
-	const work = $derived(whileQueued === undefined ? review.answerer.work : null);
+	// What the agent reports doing, where it is this row's to draw
+	const reported = $derived(
+		workOn === undefined || review.answerer.work?.message_id === workOn ? review.answerer.work : null
+	);
+	const work = $derived(whileQueued === undefined ? reported : null);
 	const saidInstead = $derived(whileQueued ?? untilReported);
 	// Only a message the reader sent can be taken back; the agent decides what to do about it
 	const takeBack = $derived(messageId === undefined ? undefined : () => takeBackAndStay(messageId));

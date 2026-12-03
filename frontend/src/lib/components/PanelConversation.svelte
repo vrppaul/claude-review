@@ -14,7 +14,7 @@
 	import { timeAgo } from '$lib/utils/time';
 	import { COMMENTS, counted } from '$lib/utils/words';
 	import AgentAtWork from './AgentAtWork.svelte';
-	import { ASKED_TO_DROP_IT, MESSAGE_IN_THE_QUEUE, ROUND_IN_THE_QUEUE, workingThrough } from './agent-waits';
+	import { ASKED_TO_DROP_IT, inTheQueue, workingThrough } from './agent-waits';
 	import AttachByHand from './AttachByHand.svelte';
 	import FileChip from './FileChip.svelte';
 	import MarkdownRenderer from './MarkdownRenderer.svelte';
@@ -208,14 +208,15 @@
 					since={working.at}
 					messageId={working.id}
 					whatRemains={() => stream}
-					whileQueued={working.takenAt === undefined ? MESSAGE_IN_THE_QUEUE : undefined}
+					whileQueued={working.takenAt === undefined ? inTheQueue('message') : undefined}
 				/>
 			{:else if working?.kind === 'round'}
-				<!-- A round: never taken back, and said worked through until the agent says what it does -->
+				<!-- A round: never taken back, and said worked through until the agent says what it does with it -->
 				<AgentAtWork
 					since={working.at}
-					whileQueued={working.takenAt === undefined ? ROUND_IN_THE_QUEUE : undefined}
+					whileQueued={working.takenAt === undefined ? inTheQueue('round') : undefined}
 					untilReported={workingThrough(working.round)}
+					workOn={working.id}
 				/>
 			{:else if review.answerer.work}
 				<!-- Work nobody is waiting on: what the agent took on itself.

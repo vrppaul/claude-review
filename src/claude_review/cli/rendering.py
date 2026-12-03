@@ -1,8 +1,8 @@
 """How a review already under way is laid out for an agent catching up on it.
 
 An index first — a line per thread, the panel in short, a line per round
-still open — because handing over the whole review unasked would cost more
-than the work; a thread in full when it is named.
+taken and left unanswered — because handing over the whole review unasked
+would cost more than the work; a thread in full when it is named.
 """
 
 from pathlib import Path
@@ -35,8 +35,8 @@ ROUND_LABEL = "round"
 NOBODY_ANSWERING = "nobody answering"
 OPEN_LABEL = "open"
 PANEL_HEADING = "panel:"
-# The rounds no agent has answered yet, each by the id `say --message` answers it under
-OPEN_ROUNDS_HEADING = "rounds open:"
+# The rounds an agent took and left unanswered, each by the id `say --message` answers it under
+ROUNDS_TAKEN_HEADING = "rounds taken, not answered:"
 # What stands between the parts of an item's own line: a thread's id and its place, a round and its id
 ITEM_SEPARATOR = "  "
 # The line of the checks the agent reported, each said in short, and the
@@ -94,13 +94,13 @@ def render_catch_up(seen: CatchUpResponse) -> str:
             lines.append(_indent(_said(_gist(entry.body), entry.images), who=SPEAKERS[entry.author]))
             lines.extend(_images(entry.images))
 
-    if seen.open_rounds:
+    if seen.rounds_taken:
         lines.append("")
-        lines.append(OPEN_ROUNDS_HEADING)
-        for still_open in seen.open_rounds:
-            lines.append(_indent(ITEM_SEPARATOR.join([f"{ROUND_LABEL} {still_open.number}", still_open.message_id])))
-            if not says_nothing(still_open.summary):
-                lines.append(_indent(_indent(_gist(still_open.summary))))
+        lines.append(ROUNDS_TAKEN_HEADING)
+        for taken in seen.rounds_taken:
+            lines.append(_indent(ITEM_SEPARATOR.join([f"{ROUND_LABEL} {taken.number}", taken.message_id])))
+            if not says_nothing(taken.summary):
+                lines.append(_indent(_indent(_gist(taken.summary))))
 
     return "\n".join(lines)
 

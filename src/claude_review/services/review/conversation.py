@@ -44,8 +44,13 @@ class Conversation:
         return list(self._held)
 
     @property
-    def open_rounds(self) -> list[RoundInPanel]:
-        """The rounds sent that the agent has still to answer, oldest first."""
+    def rounds_taken(self) -> list[RoundInPanel]:
+        """The rounds an agent took and has not answered or passed over, oldest first: `wait` hands them out no more."""
+        return [sent for sent in self._open_rounds if sent.taken_at is not None]
+
+    @property
+    def _open_rounds(self) -> list[RoundInPanel]:
+        """The rounds sent whose time with the agent has not ended, in its inbox or taken, oldest first."""
         return [held for held in self._held if isinstance(held, RoundInPanel) and held.ended is None]
 
     def reader_said(self, *, message_id: str, body: str, images: list[str], threads: list[str]) -> SaidInPanel:
@@ -141,7 +146,7 @@ class Conversation:
 
     def _end(self, ending: Callable[[RoundInPanel], bool], end: RoundEnd) -> list[HeldInPanel]:
         """End so every round still open that is ending; say the rounds ended, as now held."""
-        ended: dict[str, HeldInPanel] = {sent.said_id: sent.ended_as(end) for sent in self.open_rounds if ending(sent)}
+        ended: dict[str, HeldInPanel] = {sent.said_id: sent.ended_as(end) for sent in self._open_rounds if ending(sent)}
         self._held = [ended.get(held.said_id, held) for held in self._held]
         return list(ended.values())
 

@@ -307,14 +307,30 @@ def test_every_page_hears_a_round_answered_as_answered(review_page: TestClient) 
     assert (told[-1], sent.ended) == (sent, RoundEnd.ANSWERED)
 
 
-async def test_a_round_left_unanswered_is_passed_over_once_the_agent_takes_a_later_one(client: AsyncClient) -> None:
+def test_every_page_hears_a_round_left_unanswered_passed_over_once_the_agent_takes_a_later_one(
+    review_page: TestClient,
+) -> None:
     """An agent waits again once it is done with what it was on: a round it never answered is behind it."""
-    await _round_taken(client)
-    await _round_taken(client)
+    review_page.post("/api/submit", json=A_ROUND)
+    review_page.post(EVENTS_ROUTE, params=WAIT_FOR_EVENT)
+    review_page.post("/api/submit", json=A_ROUND)
 
-    said = (await client.get(CONVERSATION_ROUTE)).json()["said"]
+    with open_session(review_page) as socket:
+        review_page.post(EVENTS_ROUTE, params=WAIT_FOR_EVENT)
+        told = [next_push(socket, ChatPush).entry for _ in range(2)]
 
-    assert [held["ended"] for held in said] == [RoundEnd.PASSED_OVER, None]
+    assert [(entry.number, entry.ended) for entry in told] == [(2, None), (1, RoundEnd.PASSED_OVER)]
+
+
+async def test_a_message_taken_leaves_a_round_with_the_agent(client: AsyncClient) -> None:
+    """A message asked mid-round is answered on the way: the round is still the agent's to answer."""
+    await _round_taken(client)
+    await client.post("/api/message", json=MESSAGE)
+    await client.post(EVENTS_ROUTE, params=WAIT_FOR_EVENT)
+
+    [sent, _message] = (await client.get(CONVERSATION_ROUTE)).json()["said"]
+
+    assert sent["ended"] is None
 
 
 async def test_a_round_cannot_be_taken_back(client: AsyncClient) -> None:
@@ -745,20 +761,19 @@ def test_an_agent_arriving_late_is_told_what_the_review_holds(review_page: TestC
     ]
 
 
-async def test_an_agent_arriving_late_is_told_each_round_still_open_by_the_id_it_answers_it_under(
+async def test_an_agent_arriving_late_is_told_each_round_taken_and_unanswered_by_the_id_it_answers_it_under(
     client: AsyncClient,
 ) -> None:
-    """A round another agent took and never answered is waiting on whoever catches up, and only that one."""
+    """A round another agent took and left is waiting on whoever catches up; one answered is done, and one still in
+    the inbox is handed out by `wait`."""
     answered = await _round_taken(client)
     await client.post("/api/say", json={"message_id": answered, "body": "Renamed the three."})
+    left = await _round_taken(client)
     await client.post("/api/submit", json=A_ROUND)
-    [_, _, still_open] = (await client.get(CONVERSATION_ROUTE)).json()["said"]
 
     seen = (await client.get(CATCH_UP_ROUTE)).json()
 
-    assert [(round_open["number"], round_open["message_id"]) for round_open in seen["open_rounds"]] == [
-        (2, still_open["said_id"])
-    ]
+    assert [(taken["number"], taken["message_id"]) for taken in seen["rounds_taken"]] == [(2, left)]
 
 
 def test_one_thread_can_be_asked_for_on_its_own(review_page: TestClient) -> None:

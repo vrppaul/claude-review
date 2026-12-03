@@ -99,18 +99,22 @@ function openingTurns(held: PanelTurn[], kept: PanelTurn[]): PanelTurn[] {
 	return [...held, ...keptOnly].sort((earlier, later) => earlier.at - later.at);
 }
 
-/** A turn only the draft keeps: a round of it was sent to a review that holds it no more, so no agent has it. */
+/** A turn only the draft keeps: said to a review that holds it no more, so no agent will answer it. */
 function asForgotten(turn: PanelTurn): PanelTurn {
-	return isRoundWithAgent(turn) ? { ...turn, ended: 'forgotten' } : turn;
+	return { ...turn, forgotten: true };
 }
 
 /** Whether a turn is a round the agent has still to answer. */
 function isRoundWithAgent(turn: PanelTurn): turn is RoundTurn {
-	return turn.kind === 'round' && turn.ended === undefined;
+	return turn.kind === 'round' && turn.ended === undefined && turn.forgotten !== true;
 }
 
-/** Whether a turn of the reader's waits on the agent: a round until the review says it ended, a message until answered. */
+/**
+ * Whether a turn of the reader's waits on the agent: a round until the review says it ended, a message until
+ * answered; neither once only the draft keeps it.
+ */
 function awaitsAnswer(turn: PanelTurn, turns: PanelTurn[]): boolean {
+	if (turn.forgotten === true) return false;
 	switch (turn.kind) {
 		case 'round':
 			return turn.ended === undefined;
@@ -131,10 +135,11 @@ function workingOn(turns: PanelTurn[]): PanelTurn | undefined {
 	return awaitsAnswer(last, turns) ? last : undefined;
 }
 
-/** Whoever says that the agent answered a round the reader sent, as it answers it while the page is open. */
-export interface RoundsAnsweredNoted {
-	noteRoundAnswered: (round: number) => void;
-}
+/**
+ * What taking in something the panel holds came to: something new said, something said changed, or a round the
+ * agent had, now answered.
+ */
+export type Received = { kind: 'new' } | { kind: 'changed' } | { kind: 'round-answered'; round: number };
 
 export class Conversation {
 	/** The message being written. */
@@ -144,7 +149,6 @@ export class Conversation {
 	readonly #eventIds = new IdSequence(EVENT_ID_PREFIX);
 	readonly #working: PanelTurn | undefined;
 	readonly #roundsWithAgent: RoundTurn[];
-	readonly #roundsAnswered: RoundsAnsweredNoted;
 	// A message on its way: nothing more is sent until it is answered
 	#sending = $state(false);
 	// Why the last message did not go, until the next one is tried
@@ -157,18 +161,10 @@ export class Conversation {
 	 * @param held what the review holds as said, from whatever window
 	 * @param composer the message being written there
 	 * @param threads the review's threads as they stand
-	 * @param roundsAnswered whoever says that the agent answered a round
 	 */
-	constructor(
-		kept: PanelTurn[],
-		held: HeldInPanel[],
-		composer: Composer,
-		threads: () => Thread[],
-		roundsAnswered: RoundsAnsweredNoted
-	) {
+	constructor(kept: PanelTurn[], held: HeldInPanel[], composer: Composer, threads: () => Thread[]) {
 		this.composer = new PanelComposer(composer);
 		this.#threads = threads;
-		this.#roundsAnswered = roundsAnswered;
 		const threadsHeld = threads();
 		const said = openingTurns(
 			held.map((entry) => turnOfHeld(entry, threadsHeld)),
@@ -272,22 +268,20 @@ export class Conversation {
 
 	/**
 	 * Take something in the panel as the review now holds it — words said, a
-	 * round sent, either taken by the agent or taken back — and say whether it
-	 * was new. One the panel holds already, read as the page opened or said
-	 * here, takes the review's place in place of its own. A round the agent
-	 * had, now answered, is told to whoever says so.
+	 * round sent, either taken by the agent, taken back or ended — and say what
+	 * it came to. One the panel holds already, read as the page opened or said
+	 * here, takes the review's place in place of its own.
 	 */
-	receive(held: HeldInPanel): boolean {
+	receive(held: HeldInPanel): Received {
 		const turn = turnOfHeld(held, this.#threads());
 		const before = this.#turns.find((said) => said.id === turn.id);
 		if (before === undefined) {
 			this.#say(turn);
-			return true;
+			return { kind: 'new' };
 		}
-		if (isRoundWithAgent(before) && turn.kind === 'round' && turn.ended === 'answered')
-			this.#roundsAnswered.noteRoundAnswered(turn.round);
 		this.#turns = this.#turns.map((said) => (said.id === turn.id ? turn : said));
-		return false;
+		const answered = isRoundWithAgent(before) && turn.kind === 'round' && turn.ended === 'answered';
+		return answered ? { kind: 'round-answered', round: turn.round } : { kind: 'changed' };
 	}
 
 	/**

@@ -308,8 +308,8 @@ class RoundSubmission(Schema):
         )
 
 
-class OpenRound(Schema):
-    """A round the agent has still to answer, as an agent catching up reads it: `say --message <id>` answers it."""
+class RoundTaken(Schema):
+    """A round an agent took and left unanswered, as an agent catching up reads it: `say --message <id>` answers it."""
 
     number: int
     message_id: str
@@ -334,8 +334,8 @@ class CatchUpResponse(Schema):
     agent: AgentStatus
     threads: list[ThreadSummary]
     panel: list[PanelEntry]
-    # The rounds sent that no agent has answered or passed over, oldest first
-    open_rounds: list[OpenRound]
+    # The rounds an agent took and has not answered, oldest first: `wait` hands them out no more
+    rounds_taken: list[RoundTaken]
     # The checks the agent reported, each as it now stands against the working tree
     checks: list[Check]
 

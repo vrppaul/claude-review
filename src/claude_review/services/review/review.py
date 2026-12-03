@@ -183,7 +183,7 @@ class Review:
             file_count=len(self._source.content.files),
             threads=self._threads.held,
             panel=[entry for held in self._conversation.held if (entry := self._as_an_agent_reads(held)) is not None],
-            open_rounds=self._conversation.open_rounds,
+            rounds_taken=self._conversation.rounds_taken,
         )
 
     def conversation_held(self) -> list[HeldInPanel]:

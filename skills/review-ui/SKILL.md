@@ -115,10 +115,11 @@ somebody who is waiting.
    `wait` hands over what happens next, never what already happened — so an
    agent that restarted mid-review knows nothing until somebody says
    something. This prints the round, a line per thread, the panel in short,
-   each round sent and not answered yet with the `message_id` to answer it
-   under, and the checks you reported, each marked once it is out of date.
-   It is an index on purpose: `claude-review catch-up --thread comment-4`
-   gets that one thread in full, with its lines and every turn.
+   each round an agent took and never answered, with the `message_id` to
+   answer it under (one still in the inbox is not listed: `wait` hands it
+   to you), and the checks you reported, each marked once it is out of
+   date. It is an index on purpose: `claude-review catch-up --thread
+   comment-4` gets that one thread in full, with its lines and every turn.
    `--json` is the same thing for a program to read rather than a person —
    worth it when you mean to count or filter rather than to catch up. The
    index lists each thread in short (`thread_id`, `where`, `severity`,

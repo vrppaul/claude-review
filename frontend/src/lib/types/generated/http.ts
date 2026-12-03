@@ -980,8 +980,8 @@ export interface components {
             threads: components["schemas"]["ThreadSummary"][];
             /** Panel */
             panel: components["schemas"]["PanelEntry"][];
-            /** Open Rounds */
-            open_rounds: components["schemas"]["OpenRound"][];
+            /** Rounds Taken */
+            rounds_taken: components["schemas"]["RoundTaken"][];
             /** Checks */
             checks: components["schemas"]["Check"][];
         };
@@ -1803,18 +1803,6 @@ export interface components {
             commit: string;
         };
         /**
-         * OpenRound
-         * @description A round the agent has still to answer, as an agent catching up reads it: `say --message <id>` answers it.
-         */
-        OpenRound: {
-            /** Number */
-            number: number;
-            /** Message Id */
-            message_id: string;
-            /** Summary */
-            summary: string;
-        };
-        /**
          * OverviewBlock
          * @description One of the overview's three lines, by its name.
          */
@@ -2200,6 +2188,18 @@ export interface components {
             markdown: string;
             /** Comment Count */
             comment_count: number;
+        };
+        /**
+         * RoundTaken
+         * @description A round an agent took and left unanswered, as an agent catching up reads it: `say --message <id>` answers it.
+         */
+        RoundTaken: {
+            /** Number */
+            number: number;
+            /** Message Id */
+            message_id: string;
+            /** Summary */
+            summary: string;
         };
         /**
          * SaidAsHanded

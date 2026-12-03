@@ -46,11 +46,7 @@ function handlePush(review: Review, push: ServerPush, heard: HeardPush): void {
 			review.threads.agentHas(push.handed);
 			return;
 		case 'chat':
-			// Held already, read as the page opened or said here, it changed in place; only the agent's words are
-			// news to the reader, never their own message or round
-			if (!review.conversation.receive(push.entry) || !isAgentsWords(push.entry)) return;
-			review.layout.agentPanel.noteAnswer();
-			review.sound.announce();
+			heardInPanel(review, push.entry);
 			return;
 		case 'point':
 			raise(review, push);
@@ -70,6 +66,19 @@ function handlePush(review: Review, push: ServerPush, heard: HeardPush): void {
 		default:
 			if (!heard.factsHoldIt) learnFrom(review, push);
 	}
+}
+
+/**
+ * Take in something the panel holds. Held already, read as the page opened or said here, it changed in place, and
+ * a round it answered is said under Send; only the agent's words are news to the reader, never their own message or
+ * round.
+ */
+function heardInPanel(review: Review, entry: HeldInPanel): void {
+	const received = review.conversation.receive(entry);
+	if (received.kind === 'round-answered') review.submission.noteRoundAnswered(received.round);
+	if (received.kind !== 'new' || !isAgentsWords(entry)) return;
+	review.layout.agentPanel.noteAnswer();
+	review.sound.announce();
 }
 
 /** Whether what the panel holds is the agent's words. */

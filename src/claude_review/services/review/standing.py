@@ -46,5 +46,5 @@ class CatchUp(BaseModel):
     file_count: int
     threads: list[ThreadDraft]
     panel: list[PanelEntry]
-    # The rounds sent that the agent has still to answer, oldest first
-    open_rounds: list[RoundInPanel]
+    # The rounds an agent took and has not answered, oldest first: `wait` hands them out no more
+    rounds_taken: list[RoundInPanel]

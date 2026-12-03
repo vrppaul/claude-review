@@ -260,12 +260,8 @@ export type ThreadAsHanded = Schemas['ThreadAsHanded'];
 export type HeldInPanel = Schemas['SaidInPanel'] | Schemas['RoundInPanel'];
 export type SaidInPanel = Schemas['SaidInPanel'];
 export type RoundInPanel = Schemas['RoundInPanel'];
-/**
- * How a round's time with the agent ended, as the page tells it: as the
- * review says it ended, or forgotten, kept by this page's draft from a
- * review that holds it no more, so no agent will answer it.
- */
-type RoundEnded = Schemas['RoundEnd'] | 'forgotten';
+/** How a round's time with the agent ended: answered, or passed over for a later round. */
+type RoundEnd = Schemas['RoundEnd'];
 /** What was said in the panel, oldest first. */
 export type ConversationResponse = Schemas['ConversationResponse'];
 export type SubmitRequest = Schemas['SubmitRequest'];
@@ -400,8 +396,8 @@ export interface RoundTurn extends PanelTurnBase {
 	round: number;
 	/** The threads that went with it, by id. */
 	threads: string[];
-	/** How its time with the agent ended; while the agent has it, none. */
-	ended?: RoundEnded;
+	/** How its time with the agent ended, as the review says; while the agent has it, none. */
+	ended?: RoundEnd;
 }
 
 /** What every turn of the panel holds, whichever kind it is. */
@@ -422,6 +418,8 @@ interface PanelTurnBase {
 	answers?: string;
 	/** When the reader took it back before it was answered. */
 	takenBackAt?: number;
+	/** Kept only by this page's draft, from a review that holds it no more: no agent will answer it. */
+	forgotten?: boolean;
 }
 
 /** What happened to a comment field, for whoever follows along. */

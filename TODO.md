@@ -127,6 +127,11 @@ tests. Remove items when done — don't check them off.
 - [ ] `refactor(api)`: what the agent has of each thread, as the API says
       it, is made twice — `{thread_id: ThreadAsHanded.from_domain(has)}` in
       `presentation/event_pushes.py` and in `routers/page.py` (`held_threads`).
+- [ ] `refactor(rounds)`: whether a reader's message is answered is decided
+      twice: by the page pairing ids (`awaitsAnswer`,
+      `review/conversation.svelte.ts`) and by the server (`_answers`,
+      `services/review/conversation.py`). It belongs on the server, said on
+      `SaidInPanel` as a round's end is on `RoundInPanel`.
 - [ ] `fix(ui)`: the round's pane says "round N" on a thread the agent
       raised (`FinishReview.svelte`), which its bar never says
       (`ThreadBar.svelte`: it went out with nobody's round).

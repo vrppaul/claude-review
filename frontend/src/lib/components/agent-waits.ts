@@ -10,9 +10,13 @@
 /** Said in place of how long it has been worked on, or waited for, once the agent has stopped listening. */
 export const AGENT_STOPPED_LISTENING = 'The agent stopped listening before it answered';
 
-/** Said of a message, and of a round, while it waits in the agent's queue, behind whatever the agent is on. */
-export const MESSAGE_IN_THE_QUEUE = "In the agent's queue: it takes the message once it finishes what it is on";
-export const ROUND_IN_THE_QUEUE = "In the agent's queue: it takes the round once it finishes what it is on";
+/** What of the reader's waits in the agent's queue: a message, or a round. */
+type Queued = 'message' | 'round';
+
+/** Said of what waits in the agent's queue, behind whatever the agent is on. */
+export function inTheQueue(queued: Queued): string {
+	return `In the agent's queue: it takes the ${queued} once it finishes what it is on`;
+}
 /** Said of a round after its name where a line has room for no more. */
 export const IN_THE_QUEUE = "in the agent's queue";
 
