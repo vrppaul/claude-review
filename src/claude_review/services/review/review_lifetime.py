@@ -76,10 +76,11 @@ class ReviewLifetime:
         await self._ended.wait()
 
     async def before_the_end(self, awaited: Awaitable[object]) -> bool:
-        """Wait for `awaited` or for the review to end, and say whether `awaited` finished first.
+        """Wait for `awaited` or for the review to end, and say whether `awaited` finished while the review runs.
 
         Whatever is still waiting once the review is over is called off, so
-        nothing a review runs outlives it.
+        nothing a review runs outlives it; what finished as it ended came too
+        late, so nothing acts after the end.
         """
         waiting = asyncio.ensure_future(awaited)
         ending = asyncio.ensure_future(self._ended.wait())
@@ -88,7 +89,7 @@ class ReviewLifetime:
         finally:
             waiting.cancel()
             ending.cancel()
-        if waiting.cancelled() or not waiting.done():
+        if self.has_ended or waiting.cancelled() or not waiting.done():
             return False
         # Raises whatever it failed with: a failure is not the review ending
         waiting.result()

@@ -36,10 +36,6 @@ class Finding(BaseModel):
     line: int = Field(ge=FIRST_LINE)
     message: str
 
-    def shown(self, *, sends: bool) -> FindingShown:
-        """The finding as a page is shown it: whether its rule sends it with the round by itself."""
-        return FindingShown(finding=self, sends=sends)
-
 
 class FindingShown(BaseModel):
     """A finding as a page is shown it: the finding, and whether its rule sends it with the reader's round by itself."""
@@ -59,10 +55,6 @@ class Detection(BaseModel):
     path: FilePath
     line: int = Field(ge=FIRST_LINE)
     message: str
-
-    def found(self, fingerprint: str, rule: Rule) -> Finding:
-        """The detection as a finding of its take, known by its fingerprint, of the rule its detector declares."""
-        return Finding(fingerprint=fingerprint, rule=rule, path=self.path, line=self.line, message=self.message)
 
 
 class DetectorFailedError(Exception):
@@ -115,7 +107,7 @@ class TakeFindings(BaseModel):
             take=self.take,
             reading=self.reading,
             findings=[
-                finding.shown(sends=choice is RuleChoice.SEND)
+                FindingShown(finding=finding, sends=choice is RuleChoice.SEND)
                 for finding in self.findings
                 if (choice := choice_of(finding.rule, chosen)) is not RuleChoice.OFF
             ],

@@ -50,6 +50,16 @@ class Declared(BaseModel):
     detection: Detection
     rule: Rule
 
+    def found(self, fingerprint: str) -> Finding:
+        """What was found, as a finding of its take known by its fingerprint."""
+        return Finding(
+            fingerprint=fingerprint,
+            rule=self.rule,
+            path=self.detection.path,
+            line=self.detection.line,
+            message=self.detection.message,
+        )
+
 
 class DetectorSaid(BaseModel):
     """What one detector said of a batch of a take's files: what it found by the rules it declares, or that it could
@@ -146,13 +156,13 @@ class TakeDetection:
 
 
 async def _said_by(detector: Detector, files: list[FileToDetect]) -> DetectorSaid:
-    """What a detector said of a batch of files by the rules it declares, or that it failed. What it said of any other
-    rule is dropped: no reader could choose what its findings do."""
+    """What a detector said of a batch of files by the rules it declares, or that it failed."""
     try:
         detections = await detector.detect(files)
     except DetectorFailedError as failure:
         log.warning("detector_failed", source=detector.source, reason=str(failure))
         return DetectorSaid(source=detector.source, detections=[], failed=True)
+    # What it says of any other rule is dropped: no reader could choose what its findings do
     declares = {rule.id: rule for rule in detector.rules}
     undeclared = sorted({detection.rule for detection in detections} - declares.keys())
     if undeclared:
@@ -190,7 +200,7 @@ def _findings_in(file: DiffFile, added: dict[int, str], detections: list[Declare
     for declared in on_added:
         detection = declared.detection
         alike = _line_hash(detection.rule, file.path_before, added[detection.line])
-        findings.append(detection.found(f"{alike}{ORDINAL_APART}{met[alike]}", declared.rule))
+        findings.append(declared.found(f"{alike}{ORDINAL_APART}{met[alike]}"))
         met[alike] += 1
     return findings
 

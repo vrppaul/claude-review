@@ -343,7 +343,7 @@ class Review:
         kept = await self._record.opening()
         self._rounds.catch_up(kept.round)
         await self._source.open(self._rounds)
-        await self._findings.look_at(self._source.content)
+        self._findings.look_at(self._source.content)
         self._tell_asking(
             await self._story.open(
                 kept.story, self._source.content, round_number=self._rounds.current, wanted=kept.story_wanted
@@ -628,7 +628,7 @@ class Review:
         self._tell_asking(await self._story.follow(self._source.content, round_number=retaken.round))
         self._page.tell(DiffRetaken(file_count=retaken.file_count, changes=retaken.changes))
         # Read in the background: the agent goes on without waiting for the parsing
-        await self._findings.look_at(self._source.content)
+        self._findings.look_at(self._source.content)
         # Now, not as the watch last heard the tree: the agent retakes the moment it stops editing
         await self._checks.measure()
         await self._keep()

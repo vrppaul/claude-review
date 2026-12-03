@@ -76,3 +76,16 @@ def test_the_pages_hear_that_a_review_stopped_under_the_reader_was_not_finished(
     ReviewLifetime(page).end(EndReason.STOPPED)
 
     assert page.told == [ReviewEnded(finished=False)]
+
+
+async def test_what_finishes_as_the_review_ends_is_not_said_to_have_come_first() -> None:
+    """Both done by the time the wait looks: the review is over, and whatever waited acts on nothing after it."""
+    lifetime = ReviewLifetime(RecordingPage())
+    arrived = asyncio.Event()
+    waiting = asyncio.ensure_future(lifetime.before_the_end(arrived.wait()))
+    await asyncio.sleep(0)
+
+    arrived.set()
+    lifetime.end(EndReason.FINISHED)
+
+    assert not await asyncio.wait_for(waiting, timeout=SETTLE_SECONDS)

@@ -74,6 +74,9 @@ class ReviewFindings:
         self._held = TakeFindings.detecting(FIRST_TAKE)
         # The look at the latest take, while it lasts
         self._looking: asyncio.Task[None] | None = None
+        # Held while the pages are shown the findings and while a rule is chosen: each reads the choices, and the
+        # pages must be shown last what the reader chose last
+        self._showing = asyncio.Lock()
 
     async def shown(self) -> FindingsShown:
         """The findings of the take on screen, as the reader chose each rule's findings do."""
@@ -92,15 +95,17 @@ class ReviewFindings:
         if rule not in {known.id for known in self._source.rules}:
             msg = f"No rule {rule} is run in this review"
             raise UnknownRuleError(msg)
-        chosen = (await self._settings.change(RuleChosen(rule=rule, choice=choice))).rule_choices
-        self._page.tell(FindingsChanged(findings=self._held.shown(chosen)))
+        async with self._showing:
+            chosen = (await self._settings.change(RuleChosen(rule=rule, choice=choice))).rule_choices
+            self._page.tell(FindingsChanged(findings=self._held.shown(chosen)))
         return _standing(self._source.rules, chosen)
 
-    async def look_at(self, content: ReviewContent) -> None:
+    def look_at(self, content: ReviewContent) -> None:
         """Begin reading a take for findings, in place of any take still being read, and tell the pages."""
         if self._looking is not None:
             self._looking.cancel()
-        await self._tell(TakeFindings.detecting(content.take))
+        # Held at once, so the findings asked for from now on are of this take, before any page is told
+        self._held = TakeFindings.detecting(content.take)
         self._looking = asyncio.create_task(self._look(content))
 
     async def _look(self, content: ReviewContent) -> None:
@@ -110,6 +115,7 @@ class ReviewFindings:
         Told in the look itself, so a look called off tells nothing and a later take's state stands. A failure is
         logged as the reading ends, whether or not the look was called off meanwhile.
         """
+        await self._show(TakeFindings.detecting(content.take))
         reading = asyncio.ensure_future(self._source.findings_of(content))
         reading.add_done_callback(lambda read: _log_failure(content.take, read))
         try:
@@ -119,18 +125,21 @@ class ReviewFindings:
             # A look called off, or a review ended, calls the reading off with it
             reading.cancel()
         failure = reading.exception()
-        await self._tell(reading.result() if failure is None else TakeFindings.unread(content.take))
+        await self._show(reading.result() if failure is None else TakeFindings.unread(content.take))
 
-    async def _tell(self, findings: TakeFindings) -> None:
-        """Hold the findings of the take on screen as they now stand, and show them to the pages: held and told at
-        once, once the reader's choices are read, so a look called off meanwhile holds nothing."""
-        chosen = await self._chosen()
-        self._held = findings
-        self._page.tell(FindingsChanged(findings=findings.shown(chosen)))
+    async def _show(self, findings: TakeFindings) -> None:
+        """Hold the findings of the take on screen and show them to the pages as the reader's choices now say, unless
+        the review ends first."""
+        async with self._showing:
+            chosen = asyncio.ensure_future(self._chosen())
+            if not await self._lifetime.before_the_end(chosen):
+                return
+            self._held = findings
+            self._page.tell(FindingsChanged(findings=findings.shown(chosen.result())))
 
     async def _chosen(self) -> dict[RuleId, RuleChoice]:
         """What the reader chose each rule's findings do, as their settings now say."""
-        return (await self._settings.read() or self._settings.defaults()).rule_choices
+        return (await self._settings.current()).rule_choices
 
 
 def _standing(rules: list[Rule], chosen: dict[RuleId, RuleChoice]) -> list[RuleStanding]:

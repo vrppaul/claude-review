@@ -46,6 +46,7 @@ from claude_review.services.code_names.found import FoundSoFar
 from claude_review.domain.findings import FindingsReading, TakeFindings
 from claude_review.domain.rules import Rule, RuleChoice
 from claude_review.services.findings.builtin.rules import RuleHit
+from claude_review.services.findings.take_detection import Declared
 from claude_review.presentation.schemas.refusal import FieldRefusal
 from tests.helpers import line_anchor, story_anchor
 from tests.stories import canvas_story, hunk
@@ -187,7 +188,10 @@ NESTED = Rule(
     by_default=RuleChoice.SEND,
 )
 FOUND_IN_TAKE = TakeFindings(
-    take=2, reading=FindingsReading.READ, findings=[DETECTION.found("0a1b2c3d4e5f6a7b-0", NESTED)], failed=["fake"]
+    take=2,
+    reading=FindingsReading.READ,
+    findings=[Declared(detection=DETECTION, rule=NESTED).found("0a1b2c3d4e5f6a7b-0")],
+    failed=["fake"],
 )
 # A commit that changed some lines, as git wrote what it did to them, and the same read into hunks
 LINES_CHANGE_WRITTEN = LinesChangeWritten(
@@ -321,7 +325,7 @@ MADE = [
     MadeFrom(
         what="a detection, as a finding of the take",
         source=DETECTION,
-        made=DETECTION.found("0a1b2c3d4e5f6a7b-0", NESTED),
+        made=Declared(detection=DETECTION, rule=NESTED).found("0a1b2c3d4e5f6a7b-0"),
         replaced={"fingerprint", "rule"},
     ),
     MadeFrom(

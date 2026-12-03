@@ -94,7 +94,7 @@ class RulesStanding(Schema):
 
     @classmethod
     def from_domain(cls, standing: list[rules.RuleStanding]) -> Self:
-        return cls(rules=[RuleStanding.from_domain(rule) for rule in standing])
+        return cls(rules=[RuleStanding.from_domain(rule_standing) for rule_standing in standing])
 
 
 class RuleChoiceRequest(Schema):

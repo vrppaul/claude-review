@@ -26,6 +26,10 @@ class ReaderRecordService[Record: BaseModel]:
         """What a reader nothing has been kept about gets."""
         return self._record_type()
 
+    async def current(self) -> Record:
+        """The record as kept, or what a reader nothing has been kept about gets."""
+        return await self._store.read() or self.defaults()
+
     async def change(self, change: RecordChange[Record]) -> Record:
         """Keep the record as a change leaves it, starting from the defaults if nothing was kept.
 
@@ -33,8 +37,7 @@ class ReaderRecordService[Record: BaseModel]:
         another review on the machine may have changed something since.
         """
         async with self._changing:
-            current = await self._store.read() or self.defaults()
-            changed = change.applied_to(current)
+            changed = change.applied_to(await self.current())
             await self._store.write(changed)
             return changed
 
