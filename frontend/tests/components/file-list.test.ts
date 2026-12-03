@@ -21,6 +21,7 @@ import {
 	wholeFile
 } from '../diff';
 import { failedCheck, failure } from '../checks';
+import { finding, takeFindings } from '../findings';
 import { fakeServer, keepingSettings, SERVER_ERROR } from '../fake-server';
 import { frames } from '../frames';
 import { inReview, openReview } from '../review';
@@ -1153,5 +1154,22 @@ describe('the names the change touched, under their files', () => {
 
 			expect(document.activeElement).toBe(first);
 		});
+	});
+});
+
+describe('what the rules found, in the tree', () => {
+	it('says on a file’s row how many things the rules found in it, and nothing on a file they found none in', () => {
+		const review = openReview({
+			files: [diffFile({ path: 'src/a.py' }), diffFile({ path: 'src/b.py' })],
+			findings: takeFindings({
+				findings: [finding({ path: 'src/a.py', line: 3 }), finding({ path: 'src/a.py', line: 9 })]
+			})
+		});
+
+		const { getAllByTestId } = render(FileList, inReview(review));
+
+		expect(getAllByTestId('file-findings').map((mark) => mark.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+			'2 2 things the rules found'
+		]);
 	});
 });

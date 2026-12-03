@@ -12,6 +12,7 @@
 	import HunkGap from './HunkGap.svelte';
 	import LineGutter from './LineGutter.svelte';
 	import type { Reach } from './line-commenting.svelte';
+	import FindingsTag from './FindingsTag.svelte';
 	import LineNotes from './LineNotes.svelte';
 
 	// The two columns are the two sides, the old on the left: the kind of line each colours as changed
@@ -176,9 +177,21 @@
 								class={['cr-side-add cr-code-cell px-2 pr-4 whitespace-pre-wrap', tint(row.right, 'new')]}
 								onmousemove={(event) => row.right && naming?.point(event, event.currentTarget, row.right)}
 								onmouseleave={(event) => row.right && naming?.point(event, event.currentTarget, row.right)}
-								onclick={(event) => row.right && naming?.press(event, event.currentTarget, row.right)}
+								onclick={(event) => {
+									if (row.right === null) return;
+									naming?.press(event, event.currentTarget, row.right);
+									drawing.pressBrokenWords(event, row.right);
+								}}
 							>
-								{#if row.right}{@html row.right.markup}{/if}
+								<!-- What the rules found on it at the code's right edge, its count alone in half the room -->
+								{#if row.right}{@const right = row.right}{@const [first, ...more] = drawing.findingsOn(
+										right.place
+									)}{#if first !== undefined}<FindingsTag
+											{drawing}
+											line={right.place.number}
+											found={[first, ...more]}
+											says="count"
+										/>{/if}{@html drawing.markupOf(right)}{/if}
 							</td>
 						</tr>
 

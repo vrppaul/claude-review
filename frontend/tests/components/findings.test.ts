@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/svelte';
+import { userEvent } from '@testing-library/user-event';
+import FileSection from '$lib/components/FileSection.svelte';
+import { addedLine, contextLine, diffFile, hunk, removedLine } from '../diff';
+import { finding, takeFindings } from '../findings';
+import { inReview, openReview } from '../review';
+
+/** A change to line 30 of a file: what the rules found stands on it. */
+const file = diffFile({
+	path: 'src/app.py',
+	hunks: [
+		hunk([removedLine(30, 'gone = 1'), addedLine(30, 'there = 2'), contextLine(31, 31, 'kept = 3')], {
+			old_start: 30,
+			new_start: 30
+		})
+	]
+});
+
+/** A function defined inside another on new line 30, its rule sending it by itself; and one passing its call on. */
+const NESTED = finding({ path: 'src/app.py', line: 30, column: 0, words: 'there', message: 'a helper inside' });
+const PASSES_ON = finding({
+	fingerprint: 'b2c3d4e5f6a7b8c9-0',
+	rule: 'builtin/pass-through',
+	title: 'Passes its call on',
+	path: 'src/app.py',
+	line: 30,
+	column: 0,
+	words: 'there',
+	message: 'only calls another',
+	sends: false
+});
+
+/** Draw the file's section in a review whose rules found these on the take it opens on. */
+function drawnFinding(found: (typeof NESTED)[]): void {
+	const review = openReview({ files: [file], findings: takeFindings({ findings: found }) });
+	render(FileSection, inReview(review, { file }));
+}
+
+/** Words as the reader reads them, however the markup breaks them. */
+function read(element: HTMLElement): string {
+	return element.textContent.replace(/\s+/g, ' ').trim();
+}
+
+describe('the card of what the rules found on a line', () => {
+	it('opens from the line’s tag: why each rule was broken, and how many go with the round by themselves', async () => {
+		drawnFinding([NESTED, PASSES_ON]);
+
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		expect(read(screen.getByTestId('finding-card'))).toContain('1 of 2 go with your round by their rules');
+		expect(screen.getAllByTestId('finding-why').map(read)).toEqual(['a helper inside', 'only calls another']);
+	});
+
+	it('opens from the words the rule found, underlined in the line', async () => {
+		drawnFinding([NESTED]);
+
+		await userEvent.click(await screen.findByText('there'));
+
+		expect(screen.getAllByTestId('finding-why').map(read)).toEqual(['a helper inside']);
+	});
+});

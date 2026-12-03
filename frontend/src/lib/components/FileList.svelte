@@ -9,15 +9,14 @@
 	import { useReview } from '$lib/review/context';
 	import { NamesOutside } from '$lib/review/names-outside.svelte';
 	import { fileSectionKey } from '$lib/review/reading-view';
-	import Dot from '$lib/ui/Dot.svelte';
 	import EmptyNote from '$lib/ui/EmptyNote.svelte';
-	import FailureCount from '$lib/ui/FailureCount.svelte';
 	import Filter from '$lib/ui/Filter.svelte';
 	import Heading from '$lib/ui/Heading.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import SideColumn from '$lib/ui/SideColumn.svelte';
 	import ChangedLines from './ChangedLines.svelte';
+	import FileRowMarks from './FileRowMarks.svelte';
 	import FileNames from './FileNames.svelte';
 	import FileRow from './FileRow.svelte';
 	import FileTreeFolder from './FileTreeFolder.svelte';
@@ -65,9 +64,6 @@
 	const LIST_NAMES = 'List the names under each file';
 	// What a file lists under it while the tree lists no names
 	const NO_NAMES: readonly TouchedName[] = [];
-	// What the mark of the checks' failures on a file's row says, counted
-	const PLACES_FAILED: CountedWords = { one: 'place the checks failed', many: 'places the checks failed' };
-	const OUT_OF_DATE_SAID = ', out of date';
 	// What every row the filter leaves or finds carries — a file of the change, a name outside it — so the filter can
 	// hand the keyboard to the first of them
 	const FOUND_ROW_ROLE = 'found-row';
@@ -184,26 +180,7 @@
 			{shownAs}
 		{/snippet}
 		{#snippet marks()}
-			{@const failed = review.checks.failuresIn(file.path)}
-			{#if failed.length > 0}
-				<!-- Where the checks failed in it, in ink once every check that found them is out of date -->
-				{@const outOfDate = failed.every((found) => found.outOfDate)}
-				<FailureCount
-					count={failed.length}
-					{outOfDate}
-					label="{counted(failed.length, PLACES_FAILED)}{outOfDate ? OUT_OF_DATE_SAID : ''}"
-					testId="file-failures"
-				/>
-			{/if}
-			{#if !review.diff.narrowed && review.lastRetake.isChanged(file.path)}
-				<!-- The same fact the file header spells out, where there is no
-					room to spell it -->
-				<Dot tone="reader" title="Changed since round {review.lastRetake.changedSince}" testId="file-changed-mark" />
-				<span class="sr-only">changed since round {review.lastRetake.changedSince}</span>
-			{/if}
-			{#if viewed}
-				<Icon name="check" size="xs" tone="done" label="Viewed" testId="file-viewed-mark" />
-			{/if}
+			<FileRowMarks path={file.path} {viewed} />
 		{/snippet}
 		{#snippet end()}
 			{#if isDiffMode}

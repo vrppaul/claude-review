@@ -20,17 +20,18 @@ const LONGEST_ESCAPE = 8;
 
 /**
  * Wrap ranges of a line's plain text inside already highlighted markup, in
- * a mark of a class.
+ * a mark of a class, which says its role where the page answers a press on it.
  *
  * Offsets refer to the text a reader sees, so tags contribute nothing and an
  * escape such as `&amp;` counts as the one character it stands for. A mark is
  * closed before any tag and reopened after it, so a range crossing a
  * highlight span leaves both properly nested.
  */
-export function markRanges(html: string, ranges: TextRange[], markClass: string): string {
+export function markRanges(html: string, ranges: TextRange[], markClass: string, role: string | null = null): string {
 	if (ranges.length === 0) return html;
 
-	const writer = new MarkWriter(`<span class="${markClass}">`);
+	const roleSaid = role === null ? '' : ` data-role="${role}"`;
+	const writer = new MarkWriter(`<span class="${markClass}"${roleSaid}>`);
 	// The ranges in order: the one the text has reached, or none once it is past the last
 	const ahead = ranges.values();
 	let range = ahead.next().value;

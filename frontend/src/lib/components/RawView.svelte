@@ -11,6 +11,7 @@
 	import HunkGap from './HunkGap.svelte';
 	import LineGutter from './LineGutter.svelte';
 	import type { Reach } from './line-commenting.svelte';
+	import FindingsTag from './FindingsTag.svelte';
 	import LineNotes from './LineNotes.svelte';
 
 	// Columns a row spans: two numbers, the sign and the code where a change is shown, after who changed each line last
@@ -89,6 +90,7 @@
 				</colgroup>
 				<tbody>
 					{#each hunk.lines as drawn (drawn.key)}
+						{@const [first, ...more] = drawing.findingsOn(drawn.place)}
 						<tr
 							data-role={LINE_ROW_ROLE}
 							class={['cr-row', rowClass(drawn.line.kind, marked(drawn))]}
@@ -121,9 +123,18 @@
 								class="cr-code-cell px-2 pr-4 whitespace-pre-wrap"
 								onmousemove={(event) => naming?.point(event, event.currentTarget, drawn)}
 								onmouseleave={(event) => naming?.point(event, event.currentTarget, drawn)}
-								onclick={(event) => naming?.press(event, event.currentTarget, drawn)}
+								onclick={(event) => {
+									naming?.press(event, event.currentTarget, drawn);
+									drawing.pressBrokenWords(event, drawn);
+								}}
 							>
-								{@html drawn.markup}
+								<!-- What the rules found on it at the code's right edge, before the code so the code runs beside it -->
+								{#if first !== undefined}<FindingsTag
+										{drawing}
+										line={drawn.place.number}
+										found={[first, ...more]}
+										says="words"
+									/>{/if}{@html drawing.markupOf(drawn)}
 							</td>
 						</tr>
 

@@ -91,6 +91,11 @@ export type Check = Schemas['Check'];
 /** A place a check failed, and whether the review's base holds its file. */
 export type CheckFailure = Schemas['CheckFailure'];
 
+/** The findings on the lines one take added, as the reader chose each rule's findings do, and how far their reading got. */
+export type TakeFindings = Schemas['TakeFindings'];
+/** What one rule found on a line the change added: the words it found, why, and whether it goes with the round by itself. */
+export type Finding = Schemas['Finding'];
+
 /** Who wrote a turn: the reader, or whoever answers for the change. */
 export type TurnAuthor = Schemas['TurnAuthor'];
 

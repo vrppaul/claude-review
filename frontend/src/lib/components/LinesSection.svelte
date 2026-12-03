@@ -7,6 +7,8 @@
 	import type { FileToDraw } from '$lib/types';
 	import type { FileBlame } from './file-blame.svelte';
 	import FileBody from './FileBody.svelte';
+	import FindingsCard from './FindingsCard.svelte';
+	import { FindingsAsked } from './findings-asked.svelte';
 	import { type Extent, type FileView, roomOf } from './file-drawing.svelte';
 
 	interface Props {
@@ -68,6 +70,8 @@
 	let element: HTMLElement | undefined = $state();
 	// Rows are built when the section comes within reach, and kept from then on
 	const nearness = new BuiltWhenNear();
+	// The line whose findings the reader asked to see, its card drawn apart from the lines as any pane by them is
+	const findingsAsked = new FindingsAsked();
 
 	$effect(() => (element ? review.sections.register(sectionKey, file.path, element) : undefined));
 	$effect(() => (element ? nearness.watch(element, scrollArea()) : undefined));
@@ -95,7 +99,7 @@
 				style:--cr-hunk-headers={room.hunkHeaders}
 			>
 				{#if nearness.built}
-					<FileBody {sectionKey} {file} {language} {view} {extent} {blame} />
+					<FileBody {sectionKey} {file} {language} {view} {extent} {blame} {findingsAsked} />
 				{:else}
 					<div data-testid="file-placeholder" class="cr-file-placeholder"></div>
 				{/if}
@@ -103,4 +107,12 @@
 		{/if}
 	</div>
 	{@render apart?.()}
+	{#if findingsAsked.asked !== null}
+		{@const asked = findingsAsked.asked}
+		{@const [first, ...more] = review.findings.inFile(file.path).filter((found) => found.line === asked.line)}
+		<!-- None where the rules no longer find anything on it: the take on screen moved on under the card -->
+		{#if first !== undefined}
+			<FindingsCard found={[first, ...more]} pressed={asked.pressed} close={() => findingsAsked.close()} />
+		{/if}
+	{/if}
 </section>

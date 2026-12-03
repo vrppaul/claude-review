@@ -2,12 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import FileBody from '$lib/components/FileBody.svelte';
+import { FindingsAsked } from '$lib/components/findings-asked.svelte';
 import { addedLine, contextLine, diffFile, diffResponse, hunk, removedLine, sinceRound } from '../diff';
 import { fakeServer } from '../fake-server';
 import { newComment } from '../new-comment';
 import type { Review } from '$lib/review/review.svelte';
 import type { Check } from '$lib/types';
 import { failedCheck, failure } from '../checks';
+import { finding, takeFindings } from '../findings';
 import { inReview, openReview } from '../review';
 
 let review: Review;
@@ -27,7 +29,14 @@ const file = diffFile({
  * The file drawn as lines in one column, who changed them last not shown: what is asked for whether the whole of it
  * is drawn, or a piece.
  */
-const AS_LINES = { sectionKey: 'src/app.py', file, language: null, view: 'raw', blame: null } as const;
+const AS_LINES = {
+	sectionKey: 'src/app.py',
+	file,
+	language: null,
+	view: 'raw',
+	blame: null,
+	findingsAsked: new FindingsAsked()
+} as const;
 
 /** How a story step draws a file: a piece cut out of it, of the take the page reads. */
 const AS_A_STEP = { ...AS_LINES, extent: { kind: 'piece', shows: 'a-step' } } as const;
@@ -222,5 +231,49 @@ describe('where the checks failed', () => {
 		render(FileBody, inReview(review, AS_A_STEP));
 
 		expect(screen.getAllByTestId('line-failure').map(read)).toEqual(['pytest test_there expected 2']);
+	});
+});
+
+describe('what the rules found', () => {
+	/** A function defined inside another on new line 30, its rule sending it by itself; and one passing its call on. */
+	const NESTED = finding({ path: 'src/app.py', line: 30, column: 0, words: 'there', message: 'a helper inside' });
+	const PASSES_ON = finding({
+		fingerprint: 'b2c3d4e5f6a7b8c9-0',
+		rule: 'builtin/pass-through',
+		title: 'Passes its call on',
+		path: 'src/app.py',
+		line: 30,
+		column: 0,
+		words: 'there',
+		message: 'only calls another',
+		sends: false
+	});
+
+	/** Make the review one whose rules found these on the take it opens on. */
+	function foundOnLine30(found: (typeof NESTED)[]): void {
+		review = openReview({ files: [file], findings: takeFindings({ findings: found }) });
+	}
+
+	/** Words as the reader reads them, however the markup breaks them. */
+	function read(element: HTMLElement): string {
+		return element.textContent.replace(/\s+/g, ' ').trim();
+	}
+
+	it.each(['raw', 'split'] as const)('tags the line a rule found something on with the rule, in %s', (view) => {
+		foundOnLine30([NESTED]);
+
+		render(FileBody, inReview(review, { ...asAFile(), view }));
+
+		expect(
+			screen.getAllByRole('button', { name: 'Function inside a function; it goes with your round by itself' })
+		).toHaveLength(1);
+	});
+
+	it('draws nothing the rules found in another take than the one on screen', () => {
+		review = openReview({ files: [file], findings: takeFindings({ take: 2, findings: [NESTED] }) });
+
+		render(FileBody, inReview(review, asAFile()));
+
+		expect(screen.queryByTestId('finding-tag')).toBeNull();
 	});
 });

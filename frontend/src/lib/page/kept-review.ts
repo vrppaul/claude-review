@@ -5,7 +5,8 @@
 
 import { DraftKeeper } from '$lib/drafts/draft-keeper.svelte';
 import { type KeptDraft, readDraft, setDraftAside } from '$lib/drafts/draft-storage';
-import { type Opening, type ReaderParts, Review } from '$lib/review/review.svelte';
+import type { Opening, ReaderParts } from '$lib/review/opening';
+import { Review } from '$lib/review/review.svelte';
 
 /** What a review opens on, whatever draft it opens from. */
 type OpeningWithoutDraft = Omit<Opening, 'draft' | 'draftSetAside'>;

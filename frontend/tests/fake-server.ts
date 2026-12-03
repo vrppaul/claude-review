@@ -48,6 +48,7 @@ const ROUTES = [
 	'GET /api/review',
 	'GET /api/threads',
 	'GET /api/conversation',
+	'GET /api/findings',
 	'GET /api/story',
 	'POST /api/story/request',
 	'POST /api/story/cancel',

@@ -4,7 +4,7 @@
  * letting it go once it is over.
  */
 
-import { readConversation, readHeldThreads, readReview, readStory, takeDiff } from '$lib/api/review-api';
+import { readConversation, readFindings, readHeldThreads, readReview, readStory, takeDiff } from '$lib/api/review-api';
 import type { PageConnection } from '$lib/connection/page-connection';
 import { catchUp, followKeptThreads, takePush } from '$lib/page/push-handling';
 import { PageLayout } from '$lib/reader/page-layout.svelte';
@@ -77,15 +77,16 @@ export class ReviewPage {
 		try {
 			await this.#settings.load();
 			const facts = await readReview();
-			const [firstDiff, held, { said }, { held: story }] = await Promise.all([
+			const [firstDiff, held, { said }, { held: story }, findings] = await Promise.all([
 				takeDiff({ ignoreWhitespace: this.#settings.current.ignore_whitespace, base: null }),
 				readHeldThreads(),
 				readConversation(),
-				storyOf(facts)
+				storyOf(facts),
+				readFindings()
 			]);
 			// An unsent review of the same thing is picked up where it stopped
 			const { review, stopKeeping } = openKeptReview(
-				{ facts, firstDiff, held, said, story },
+				{ facts, firstDiff, held, said, story, findings },
 				{ settings: this.#settings, layout: this.#layout, sound: new ReplySound(this.#settings), theme: this.#theme }
 			);
 			window.addEventListener('beforeunload', this.#askBeforeLeaving);

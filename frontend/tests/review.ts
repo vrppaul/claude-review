@@ -17,10 +17,12 @@ import type {
 	StoryAsking,
 	StoryHeld,
 	StoryWriting,
+	TakeFindings,
 	ThreadAsHanded
 } from '$lib/types';
 import { openKeptReview, type KeptReview } from '$lib/page/kept-review';
 import { diffResponse, reviewResponse } from './diff';
+import { takeFindings } from './findings';
 import { NEW_READER, type FakeServer } from './fake-server';
 
 /** What a test says about the review it opens; the rest is a diff in its first round. */
@@ -40,6 +42,8 @@ export interface Opened {
 	said?: SaidInPanel[];
 	/** The story the review holds, if the agent told one. */
 	story?: StoryHeld | null;
+	/** What the review's rules found on the lines the take it opens on added. */
+	findings?: TakeFindings;
 	/** How the reader's asking for a story stands, if they asked for one. */
 	asking?: StoryAsking | null;
 }
@@ -76,7 +80,8 @@ export function openReview({
 	handed = {},
 	said = [],
 	story = null,
-	asking = null
+	asking = null,
+	findings = takeFindings()
 }: Opened = {}): Review {
 	leavePage();
 	openPage = openKeptReview(
@@ -85,7 +90,8 @@ export function openReview({
 			firstDiff: diffResponse({ files, ...diff }),
 			held: { threads: held, handed },
 			said,
-			story
+			story,
+			findings
 		},
 		{ settings, layout: new PageLayout(), sound: new ReplySound(settings), theme: new PageTheme(settings) }
 	);

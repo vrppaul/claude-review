@@ -24,7 +24,11 @@ import type { NamesInTheCode } from '$lib/review/names-in-the-code.svelte';
 import type { RevealedContext } from '$lib/review/revealed-context.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import { type FailureFound, NO_FAILURES } from '$lib/review/checks.svelte';
-import type { DiffLayout, DiffLine, FileToDraw, LinePlace } from '$lib/types';
+import { NO_FINDINGS } from '$lib/review/findings.svelte';
+import type { FindingsAsked } from './findings-asked.svelte';
+import { BROKEN_WORDS_ROLE, markedBroken } from '$lib/ui/broken-words';
+import { stretchOfName } from '$lib/utils/code-words';
+import type { DiffLayout, DiffLine, FileToDraw, Finding, LinePlace } from '$lib/types';
 import { type DrawnHunk, type DrawnLine, drawnHunks } from '$lib/utils/drawn-file';
 import {
 	type ContextGap,
@@ -231,6 +235,8 @@ export interface DrawingSource {
 	extent: () => Extent;
 	/** Who changed its lines last, drawn in a column beside them; none where it is not shown. */
 	blame: () => FileBlame | null;
+	/** The line whose findings the reader asked to see, held by the section the file is drawn in. */
+	findingsAsked: () => FindingsAsked;
 }
 
 export class FileDrawing implements DrawnFile {
@@ -244,6 +250,8 @@ export class FileDrawing implements DrawnFile {
 	readonly #end: ContextGap | null;
 	// Where the checks failed in the file, by the line of it as it stands: asked of every line drawn
 	readonly #failuresByLine: ReadonlyMap<number, readonly FailureFound[]>;
+	// What the rules found in the file, by the line of it as it stands: asked of every line drawn
+	readonly #findingsByLine: ReadonlyMap<number, readonly Finding[]>;
 	// The line the page took the reader to in its section, while the keyboard stays on it: asked of every line drawn
 	readonly #arrived: LineArrivedAt | null;
 	// The name gone to on it, found in the line as it is drawn while the line is lit
@@ -274,6 +282,7 @@ export class FileDrawing implements DrawnFile {
 		this.#failuresByLine = $derived(
 			Map.groupBy(review.checks.failuresIn(source.file().path), ({ failure }) => failure.line)
 		);
+		this.#findingsByLine = $derived(Map.groupBy(review.findings.inFile(source.file().path), (found) => found.line));
 		this.#arrived = $derived(review.sections.arrived.lineIn(source.section()));
 		this.#arrivedName = $derived(nameArrivedAt(review.sections, source.file().path, this.#arrived));
 		this.commenting = new LineCommenting(review, this);
@@ -297,6 +306,45 @@ export class FileDrawing implements DrawnFile {
 	 */
 	failuresUnder(place: LinePlace): readonly FailureFound[] {
 		return place.side === 'new' ? (this.#failuresByLine.get(place.number) ?? NO_FAILURES) : NO_FAILURES;
+	}
+
+	/**
+	 * What the rules found on a line: found on the lines the change added, on its new side, whose numbers are the
+	 * review's own in every drawing.
+	 */
+	findingsOn(place: LinePlace): readonly Finding[] {
+		return place.side === 'new' ? (this.#findingsByLine.get(place.number) ?? NO_FINDINGS) : NO_FINDINGS;
+	}
+
+	/** A line's markup with the words a rule found breaking it underlined. */
+	markupOf(drawn: DrawnLine): string {
+		const found = this.findingsOn(drawn.place);
+		if (found.length === 0) return drawn.markup;
+		const stretches = found.map((finding) => stretchOfName(drawn.line.content, finding.column, finding.words));
+		return markedBroken(
+			drawn.markup,
+			stretches.toSorted((first, second) => first.start - second.start)
+		);
+	}
+
+	/** Open the card of what the rules found on a line of the file as it stands, by what was pressed. */
+	askFindings(line: number, pressed: HTMLElement): void {
+		this.#source.findingsAsked().ask(line, pressed);
+	}
+
+	/**
+	 * A press on a line's code: on the words a rule found breaking it, the card of what the rules found on the line
+	 * opens by them. One the lookup of a name took is its own.
+	 */
+	pressBrokenWords(event: MouseEvent, drawn: DrawnLine): void {
+		if (event.defaultPrevented || !(event.target instanceof Element)) return;
+		const words = event.target.closest(`[data-role="${BROKEN_WORDS_ROLE}"]`);
+		if (words instanceof HTMLElement) this.askFindings(drawn.place.number, words);
+	}
+
+	/** Whether the card of what the rules found on a line is open. */
+	findingsAskedOn(line: number): boolean {
+		return this.#source.findingsAsked().asked?.line === line;
 	}
 
 	path(): string {

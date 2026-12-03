@@ -27,3 +27,8 @@ export function noCaretUnderThePointer(): void {
 	delete (document as Partial<Document>).caretPositionFromPoint;
 	delete (document as Partial<Document>).caretRangeFromPoint;
 }
+
+/** The first text a line's code holds: what stands before it in the cell, a tag or the place one would be, is none. */
+export function firstTextIn(code: HTMLElement): Node {
+	return document.createTreeWalker(code, NodeFilter.SHOW_TEXT).nextNode() as Node;
+}

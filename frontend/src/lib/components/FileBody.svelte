@@ -5,6 +5,7 @@
 	import CodeMark from '$lib/ui/CodeMark.svelte';
 	import ReadFailed from '$lib/ui/ReadFailed.svelte';
 	import type { FileBlame } from './file-blame.svelte';
+	import type { FindingsAsked } from './findings-asked.svelte';
 	import { type Extent, FileDrawing, type FileView } from './file-drawing.svelte';
 	import FileNotes from './FileNotes.svelte';
 	import PreviewView from './PreviewView.svelte';
@@ -23,9 +24,11 @@
 		extent: Extent;
 		/** Who changed its lines last, drawn in a column beside them; none where it is not shown. */
 		blame: FileBlame | null;
+		/** The line whose findings the reader asked to see, held by the section it is drawn in. */
+		findingsAsked: FindingsAsked;
 	}
 
-	let { sectionKey, file, language, view, extent, blame }: Props = $props();
+	let { sectionKey, file, language, view, extent, blame, findingsAsked }: Props = $props();
 	const review = useReview();
 	const names = useNamesInTheCode();
 
@@ -35,7 +38,8 @@
 		file: () => file,
 		language: () => language,
 		extent: () => extent,
-		blame: () => blame
+		blame: () => blame,
+		findingsAsked: () => findingsAsked
 	});
 
 	// Its sides are read whole as it is first built, near the screen, and again where a diff put on screen dropped

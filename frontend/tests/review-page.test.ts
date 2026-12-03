@@ -12,6 +12,7 @@ import { lineAnchor } from '$lib/anchors/line';
 import type { FollowRequest, HeldThread, ReaderSettings, SaidInPanel, ServerPush } from '$lib/types';
 import { newComment } from './new-comment';
 import { chatPush, namedFile, NO_WORK, pushedAt } from './pushes';
+import { takeFindings } from './findings';
 import { leavePage, openReview } from './review';
 import { settled } from './settled';
 import { STOPPED, storyHeld, storyResponse, TAKEN } from './story';
@@ -150,6 +151,7 @@ function serving(): FakeServer {
 	server.answer('GET /api/threads', { threads: [], handed: {} });
 	server.answer('GET /api/conversation', { said: [] });
 	server.answer('GET /api/story', storyResponse());
+	server.answer('GET /api/findings', takeFindings());
 	server.answer('GET /api/guide', {
 		record: { seen_release: '1.5.0', story_introduced: true, feedback_introduced: true },
 		stored: true

@@ -7,7 +7,7 @@
  * what it means. The compiler refuses a kind left out of the switch.
  */
 
-import { readHeldThreads, readReview } from '$lib/api/review-api';
+import { readFindings, readHeldThreads, readReview } from '$lib/api/review-api';
 import {
 	caughtUpNote,
 	diffNotTakenNote,
@@ -122,7 +122,7 @@ function learnFrom(review: Review, push: FactPush): void {
 			review.checks.take(push.checks);
 			return;
 		case 'findings':
-			// The page draws no findings: nothing here holds them
+			review.findings.take(push.findings);
 			return;
 		default:
 			unknown(push);
@@ -229,6 +229,7 @@ export async function catchUp(review: Review, from: TellingPosition): Promise<vo
 		review.learn(facts);
 		review.telling.factsReadAt({ instance: facts.instance, sequence: facts.sequence });
 		review.threads.agentHas((await readHeldThreads()).handed);
+		review.findings.take(await readFindings());
 		const moved = await review.takeRetakenDiff();
 		review.conversation.note(caughtUpNote(moved));
 	} catch (error) {

@@ -16,6 +16,7 @@ import type { Settings } from '$lib/reader/settings.svelte';
 import { WITHOUT_ASKING, writesWithoutAsking } from '$lib/reader/story-writing';
 import { Answerer } from '$lib/review/answerer.svelte';
 import { Checks } from '$lib/review/checks.svelte';
+import { Findings } from '$lib/review/findings.svelte';
 import { Clock } from '$lib/review/clock.svelte';
 import { CommentFields } from '$lib/review/comment-fields';
 import { Conversation } from '$lib/review/conversation.svelte';
@@ -48,49 +49,20 @@ import { WayBack } from '$lib/review/way-back.svelte';
 import { WayIntoStory } from '$lib/review/way-into-story.svelte';
 import type {
 	ChangesSince,
-	DiffResponse,
 	FollowOutcome,
-	HeldInPanel,
 	ReviewMode,
 	ReviewResponse,
 	SendLimits,
 	SessionHello,
-	StoryHeld,
-	ThreadsResponse,
 	WhereTheChangeIs
 } from '$lib/types';
 import { DRAFT_SHAPE, type Draft, emptyDraft } from '$lib/drafts/draft-shapes';
 import { diffCharacters, threadCharacters, tokensOf } from '$lib/review/weight';
-
-/**
- * What a review opens on: what the server says it is, its first diff, any
- * unsent draft, and the threads and the panel's conversation it holds.
- */
-export interface Opening {
-	facts: ReviewResponse;
-	firstDiff: DiffResponse;
-	draft: Draft | null;
-	/** Whether a draft this browser kept could not be read, and was set aside rather than opened from. */
-	draftSetAside: boolean;
-	/** What the review holds of its threads, and what the agent has of each: taken in only with no draft to open from. */
-	held: ThreadsResponse;
-	/** What the review holds in the panel: drawn whatever the draft holds, which adds what it does not. */
-	said: HeldInPanel[];
-	/** The story the review holds, if the agent told one. */
-	story: StoryHeld | null;
-}
+import type { Opening, ReaderParts } from '$lib/review/opening';
 
 /** Whoever carries what the page holds to the server. */
 export interface Greeter {
 	greet: (hello: SessionHello) => void;
-}
-
-/** What belongs to the reader rather than to the review, and outlives it. */
-export interface ReaderParts {
-	settings: Settings;
-	layout: PageLayout;
-	sound: ReplySound;
-	theme: PageTheme;
 }
 
 export class Review {
@@ -116,6 +88,8 @@ export class Review {
 	readonly telling: Telling;
 	readonly answerer: Answerer;
 	readonly checks: Checks;
+	/** What the review's rules found on the lines the take on screen added. */
+	readonly findings: Findings;
 	readonly diff: ReviewDiff;
 	/** The names the change touched in each file of the diff on screen, once read. */
 	readonly names: TouchedNames;
@@ -163,7 +137,7 @@ export class Review {
 	// What is being taken in of the review as it now stands — a retake, a story told — so the next waits for it
 	#takingIn: Promise<unknown> = Promise.resolve();
 
-	constructor({ facts, firstDiff, draft, draftSetAside, held, said, story }: Opening, reader: ReaderParts) {
+	constructor({ facts, firstDiff, draft, draftSetAside, held, said, story, findings }: Opening, reader: ReaderParts) {
 		this.title = facts.title;
 		this.where = facts.where;
 		this.identity = facts.identity;
@@ -183,6 +157,7 @@ export class Review {
 		this.answerer = new Answerer(facts.answerer_attached, facts.agent, facts.work);
 		this.checks = new Checks(facts.checks);
 		this.diff = new ReviewDiff(firstDiff, () => this.settings.current.ignore_whitespace);
+		this.findings = new Findings(findings, () => this.diff.takeOnScreen);
 		this.names = new TouchedNames(facts.where.kind, this.diff);
 		this.reading = new ReadingProgress(kept.files);
 		this.threads = new Threads(this.rounds, kept, this.commentFields);

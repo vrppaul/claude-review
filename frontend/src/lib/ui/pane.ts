@@ -180,10 +180,16 @@ export const PANE_EDGES: Record<PaneEdge, string> = {
 	failure: 'cr-ui-pane-failure'
 };
 
-/** Whom the line under a pane's head speaks of, which its ground is washed in: the agent. */
-export type UnderHeadVoice = Extract<Voice, 'agent'>;
+/**
+ * Whom the line under a pane's head speaks of, which its ground is washed in: the agent, at work on a round; the
+ * reader, what goes with their round.
+ */
+export type UnderHeadVoice = Voice;
 
-export const UNDER_HEAD_VOICES: Record<UnderHeadVoice, string> = { agent: 'cr-ui-pane-under-head-agent' };
+export const UNDER_HEAD_VOICES: Record<UnderHeadVoice, string> = {
+	agent: 'cr-ui-pane-under-head-agent',
+	reader: 'cr-ui-pane-under-head-reader'
+};
 
 /** A line under a pane's head, held while what the pane holds scrolls: where something the pane is about stands now. */
 export interface UnderHead {

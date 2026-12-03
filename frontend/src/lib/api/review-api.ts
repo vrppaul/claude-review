@@ -38,6 +38,7 @@ import type {
 	StoryResponse,
 	SubmitRequest,
 	SubmitResponse,
+	TakeFindings,
 	ThreadsResponse,
 	VersionsResponse
 } from '$lib/types';
@@ -46,6 +47,11 @@ import type { Query } from '$lib/types/routes';
 /** What the review is and where it stands: read as the page opens. */
 export function readReview(): Promise<ReviewResponse> {
 	return read('get', '/api/review', { doing: 'Could not open the review' });
+}
+
+/** What the review's rules found on the lines the take on screen added, as far as their reading has got. */
+export function readFindings(): Promise<TakeFindings> {
+	return read('get', '/api/findings', { doing: 'Could not read what the rules found in the change' });
 }
 
 /** The threads the review holds: what a page that opens with no draft of the review takes in. */

@@ -562,6 +562,88 @@
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 }
+/*
+ * The words a rule found breaking it (broken-words.ts): underlined in the warning's wave as an editor marks them, the
+ * line's own highlighting kept; pressed, the card of what the rules found on the line opens
+ */
+.cr-ui-broken-words {
+	cursor: pointer;
+	text-decoration: underline wavy var(--color-warning);
+	text-decoration-skip-ink: none;
+	text-decoration-thickness: var(--cr-line);
+	text-underline-offset: var(--cr-underline-offset);
+}
+.cr-ui-broken-words:hover {
+	border-radius: var(--radius-field);
+	background-color: var(--cr-warning-tint);
+}
+/*
+ * What was found on a line (LineTag), at the code's right edge: floated before the code in its cell, set in the
+ * middle of its line. The warning's chip, and joined to it the reader's, edged in the warning while pointed at or
+ * open
+ */
+.cr-ui-line-tag {
+	display: inline-flex;
+	float: right;
+	align-items: stretch;
+	margin-top: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
+	margin-inline-start: --spacing(4);
+	overflow: hidden;
+	border-radius: var(--radius-field);
+	font-family: var(--font-sans);
+	font-size: var(--text-2xs);
+	font-weight: var(--font-weight-medium);
+	line-height: var(--text-2xs--line-height);
+	white-space: nowrap;
+}
+.cr-ui-line-tag:hover,
+.cr-ui-line-tag[aria-expanded='true'] {
+	outline: var(--cr-line) solid var(--color-warning);
+	outline-offset: calc(-1 * var(--cr-line));
+}
+.cr-ui-line-tag-found,
+.cr-ui-line-tag-goes {
+	display: inline-flex;
+	align-items: center;
+	gap: --spacing(1);
+	padding: 0 --spacing(1.5);
+}
+.cr-ui-line-tag-found {
+	background-color: var(--cr-warning-chip);
+	color: var(--color-warning);
+}
+.cr-ui-line-tag-more,
+.cr-ui-line-tag-count {
+	font-weight: var(--font-weight-semibold);
+}
+/* How many go with the reader's round by themselves, on their chip */
+.cr-ui-line-tag-goes {
+	gap: --spacing(0.5);
+	background-color: var(--cr-mark-chip);
+	color: var(--cr-mark-text);
+	font-weight: var(--font-weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+/* Where the line has room, the first found in words and how many more; where it has not, how many alone */
+.cr-ui-line-tag-count {
+	display: none;
+}
+@media (width < theme(--breakpoint-cr-line-tag-in-words)) {
+	.cr-ui-line-tag-words,
+	.cr-ui-line-tag-more {
+		display: none;
+	}
+	.cr-ui-line-tag-count {
+		display: inline;
+	}
+}
+.cr-ui-line-tag-count-only .cr-ui-line-tag-words,
+.cr-ui-line-tag-count-only .cr-ui-line-tag-more {
+	display: none;
+}
+.cr-ui-line-tag-count-only .cr-ui-line-tag-count {
+	display: inline;
+}
 /* A field not begun (FieldButton): a line tall, saying what the field it opens says before anything is in it */
 .cr-ui-field-button {
 	display: block;
@@ -829,6 +911,9 @@
 }
 .cr-ui-pane-under-head-agent {
 	background-color: var(--cr-agent-wash);
+}
+.cr-ui-pane-under-head-reader {
+	background-color: var(--cr-mark-wash);
 }
 /* What a pane holds, scrolling inside it once it is as tall as the window leaves it room for */
 /*
@@ -3368,17 +3453,23 @@
 }
 
 /*
- * How many places the checks failed in a file, on its row of the tree (FailureCount): the error's cross and a
- * figure, in ink once every one of them is out of date
+ * How many places something was found in a file, on its row of the tree (PlacesCount): where the checks failed, the
+ * error's cross and a figure, in ink once every one of them is out of date; what the rules found, the warning's
  */
-.cr-ui-failure-count {
+.cr-ui-places-count {
 	display: inline-flex;
 	align-items: center;
 	gap: --spacing(0.5);
-	color: var(--color-error);
 	font-size: var(--text-xs);
 	font-weight: var(--font-weight-semibold);
 }
-.cr-ui-failure-count-out-of-date {
+/* Where the checks failed, in the error's red; what the rules found, in the warning's yellow: what to look at */
+.cr-ui-places-count-failed {
+	color: var(--color-error);
+}
+.cr-ui-places-count-found {
+	color: var(--color-warning);
+}
+.cr-ui-places-count-out-of-date {
 	color: var(--cr-muted);
 }

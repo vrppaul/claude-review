@@ -22,6 +22,7 @@ import { fakeServer, SERVER_ERROR, takingStoryAskings, type FakeServer } from '.
 import { THIS_RUN } from './fake-socket';
 import { newComment, storyComment } from './new-comment';
 import { inReview, openReview, settingsWritingStories } from './review';
+import { takeFindings } from './findings';
 import { chatPush, handedOf, handedPush, handOverNext, namedFile, pushedAt } from './pushes';
 import { settled } from './settled';
 import { ASKED, codeMovedOn, readTheStoryAgain, STOPPED, storyHeld, storyResponse, TAKEN } from './story';
@@ -424,6 +425,7 @@ function caughtUpFrom(): FakeServer {
 	server.answer('GET /api/diff', diffResponse({ files: [untouched('a.py'), untouched('b.py')] }));
 	server.answer('GET /api/story', storyResponse());
 	server.answer('GET /api/threads', { threads: [], handed: {} });
+	server.answer('GET /api/findings', takeFindings());
 	return server;
 }
 

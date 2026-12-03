@@ -1,0 +1,24 @@
+/** What the review's rules found, as the review holds it and sends it to the page. */
+import type { Finding, TakeFindings } from '$lib/types';
+import { FIRST_TAKE } from './diff';
+
+/** A function defined inside another, on line 1 of a file, its rule sending it by itself, unless a test says otherwise. */
+export function finding(given: Partial<Finding> = {}): Finding {
+	return {
+		fingerprint: 'a1b2c3d4e5f6a7b8-0',
+		rule: 'builtin/nested-function',
+		title: 'Function inside a function',
+		path: 'a.py',
+		line: 1,
+		column: 8,
+		words: 'inner',
+		message: '`inner` is defined inside another function',
+		sends: true,
+		...given
+	};
+}
+
+/** The findings of the take a test opens on, read: none, unless a test says otherwise. */
+export function takeFindings(given: Partial<TakeFindings> = {}): TakeFindings {
+	return { take: FIRST_TAKE, reading: 'read', findings: [], failed: [], ...given };
+}

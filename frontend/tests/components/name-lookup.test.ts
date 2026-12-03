@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import ReviewScreen from '$lib/components/ReviewScreen.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import type { DiffFile, FileOfTakeResponse, NamePlace, NameResponse } from '$lib/types';
-import { caretByRangeAlone, caretFallsAt, caretRangeFallsAt, noCaretUnderThePointer } from '../caret';
+import { caretByRangeAlone, caretFallsAt, caretRangeFallsAt, firstTextIn, noCaretUnderThePointer } from '../caret';
 import { A_LATER_TAKE, addedLine, contextLine, diffFile, diffResponse, hunk, OF_FILES, removedLine } from '../diff';
 import { type FakeServer, fakeServer, SERVER_ERROR } from '../fake-server';
 import { frames } from '../frames';
@@ -60,7 +60,7 @@ function place(given: Partial<NamePlace>): NamePlace {
 /** Press a line's code with the key held, the caret falling at a character of it, and let the review answer. */
 async function pressWithTheKey(row: number, offset: number): Promise<void> {
 	const code = screen.getAllByTestId('line-code')[row];
-	caretFallsAt(code.firstChild as Node, offset);
+	caretFallsAt(firstTextIn(code), offset);
 	fireEvent.click(code, { ctrlKey: true });
 	await settled();
 }
@@ -117,10 +117,10 @@ describe('asking where a name is defined and used', () => {
 	it('asks nothing at a click without the key, nor at one on no word', async () => {
 		opened();
 		const code = screen.getAllByTestId('line-code')[1];
-		caretFallsAt(code.firstChild as Node, 8);
+		caretFallsAt(firstTextIn(code), 8);
 
 		fireEvent.click(code);
-		caretFallsAt(code.firstChild as Node, 4);
+		caretFallsAt(firstTextIn(code), 4);
 		fireEvent.click(code, { ctrlKey: true });
 		await settled();
 
@@ -141,7 +141,7 @@ describe('asking where a name is defined and used', () => {
 		opened();
 		const code = screen.getAllByTestId('line-code')[1];
 
-		caretRangeFallsAt(code.firstChild as Node, 8);
+		caretRangeFallsAt(firstTextIn(code), 8);
 		fireEvent.click(code, { ctrlKey: true });
 		await settled();
 
