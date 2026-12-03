@@ -6,13 +6,14 @@
 	import Bar from '$lib/ui/Bar.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import Failure from '$lib/ui/Failure.svelte';
+	import { fileStats } from '$lib/utils/file-stats';
 	import { languageOf } from '$lib/utils/highlight';
-	import { EVERY_LINE } from './file-drawing.svelte';
+	import { EVERY_LINE, type Extent, type FileView, linesView } from './file-drawing.svelte';
 	import FileTitle from './FileTitle.svelte';
 	import LinesSection from './LinesSection.svelte';
 	import CodeNameLookup from './CodeNameLookup.svelte';
 
-	// What the bar says of the file, where a file of the change says what became of it
+	// What the bar says of a file the change did not touch, where a file of the change says what became of it
 	const NOT_IN_THIS_CHANGE = 'not in this change';
 
 	const review = useReview();
@@ -20,6 +21,13 @@
 
 	const path = $derived(alone.path);
 	const outcome = $derived(alone.outcome);
+	// The change's file, as the diff on screen has it: its change is drawn in it, in the layout the reader chose for
+	// a change; any other file is drawn as it stands, in one column
+	const change = $derived(alone.change);
+	const extent = $derived<Extent>(
+		change === null ? EVERY_LINE : { kind: 'whole-of-the-diff', numbering: review.diff.numbering }
+	);
+	const view = $derived<FileView>(change === null ? 'raw' : linesView(review.settings.current.diff_layout, change));
 	const threads = $derived(path === null ? 0 : review.threads.onLinesOf(path).length);
 
 	let container: HTMLElement | undefined = $state();
@@ -51,17 +59,17 @@
 	}
 </script>
 
-<!-- The file's bar: its path, that the change did not touch it, its threads, and at its far end the way out of it,
-	where a file of the change is marked viewed and folded -->
+<!-- The file's bar: its path, what the change made of it or that the change did not touch it, its threads, and at
+	its far end the way out of it, where a file among the change's files is marked viewed and folded -->
 {#snippet bar(shown: string)}
 	<Bar heads="section" testId="file-alone-header">
 		<FileTitle
 			path={shown}
-			formerPath={null}
+			formerPath={change?.old_path ?? null}
 			element="h2"
 			testId="file-alone-heading"
-			became={NOT_IN_THIS_CHANGE}
-			changed={null}
+			became={change?.status ?? NOT_IN_THIS_CHANGE}
+			changed={change === null ? null : fileStats(change)}
 			{threads}
 		/>
 		<div class="flex-1"></div>
@@ -78,9 +86,9 @@
 	</Bar>
 {/snippet}
 
-<!-- A file of the take the change did not touch, read alone in place of the change's files: whole, from its first
-	line to its last, in one column whatever layout the reader chose for a change, so scrolling never leads into
-	another file -->
+<!-- A file read alone in place of the change's files: whole, from its first line to its last, so scrolling never
+	leads into another file. One the change did not touch is drawn as it stands; one of the change with its change
+	in it, as one body, no gap or hunk between its lines -->
 <main bind:this={container} data-testid="file-alone-view" class="cr-diff-area bg-(--cr-ground-reading)">
 	{#if path !== null && outcome !== null}
 		{#key path}
@@ -89,8 +97,8 @@
 					sectionKey={fileSectionKey(path)}
 					file={outcome.file}
 					language={languageOf(review.mode, path)}
-					view="raw"
-					extent={EVERY_LINE}
+					{view}
+					{extent}
 					folded={false}
 					testId="file-alone"
 				>

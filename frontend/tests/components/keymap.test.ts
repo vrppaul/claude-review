@@ -206,6 +206,7 @@ describe('the keys the review answers', () => {
 			'f: Show or hide the file tree',
 			'v: Mark this file viewed',
 			'u: Fold or unfold this file',
+			'o: Read the whole file',
 			'Ctrl+Shift+Enter: Finish the review',
 			'?: Show this list',
 			'Ctrl+click: Where a name in the code is defined and used',

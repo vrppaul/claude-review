@@ -453,8 +453,8 @@ export class Review {
 		const [holdDiff, holdStory] = await Promise.all([this.diff.read(), this.story.read()]);
 		holdDiff();
 		holdStory();
-		// Taking the reader among the change's files is no part of taking the retake in, which it never holds up
-		void this.views.giveWayToTheChange();
+		// Keeping a file read alone true to the retake is no part of taking the retake in, which it never holds up
+		void this.views.followTheTake();
 		return moved;
 	}
 

@@ -4,7 +4,7 @@
  * once, as GitHub does.
  */
 
-import type { DiffHunk, DiffLine, FileToDraw } from '$lib/types';
+import type { DiffFile, DiffHunk, DiffLine, FileToDraw } from '$lib/types';
 
 /**
  * How many lines one step up or down reads: GitHub's step, enough to see
@@ -15,6 +15,12 @@ export const EXPAND_STEP = 20;
 
 /** What the gap below the last hunk is known by: the end of the file. Hunks are known by numbers, never by this. */
 const END_OF_FILE = 'end';
+
+/** The number of a file's first line, on either side. */
+const FIRST_LINE = 1;
+
+/** What heads a file's one hunk once every line is read in: nothing, as no gap stands above it to say where it is. */
+const NO_HEADER = '';
 
 /** Which way a read widens a gap: up from the hunk below it, down from the hunk above it, or across the whole of it. */
 export type Widening = 'up' | 'down' | 'all';
@@ -246,6 +252,33 @@ function withLinesBeside(hunk: DiffHunk, revealed: RevealedLines): DiffHunk {
 	const below = revealed.below.get(key) ?? [];
 	if (above.length === 0 && below.length === 0) return hunk;
 	return { ...hunk, lines: [...above, ...hunk.lines, ...below] };
+}
+
+/**
+ * A file of the change whole, from its first line to its last: every line
+ * its diff left out read in from the file as the take holds it, between its
+ * own changed lines, all in one hunk, so nothing parts what was its hunks.
+ *
+ * @param linesOfTheTake the file as the take holds it, its every line, the first first
+ */
+export function withEveryLine(file: DiffFile, linesOfTheTake: readonly string[]): DiffFile {
+	const { hunks } = file;
+	const last = hunks.at(-1);
+	const end = last === undefined ? null : gapBelow(last, linesOfTheTake.length);
+	const lines = [
+		...hunks.flatMap((hunk, index) => [
+			...linesHiddenIn(gapAbove(hunk, hunks[index - 1]), linesOfTheTake),
+			...hunk.lines
+		]),
+		...(end === null ? [] : linesHiddenIn(end, linesOfTheTake))
+	];
+	return { ...file, hunks: [{ header: NO_HEADER, old_start: FIRST_LINE, new_start: FIRST_LINE, lines }] };
+}
+
+/** The lines a gap hides, as unchanged lines read from the file as the take holds it. */
+function linesHiddenIn(gap: ContextGap, linesOfTheTake: readonly string[]): DiffLine[] {
+	const read = linesOfTheTake.slice(gap.first - FIRST_LINE, gap.last ?? linesOfTheTake.length);
+	return toContextLines(gap.first, read, gap.oldOffset);
 }
 
 /**

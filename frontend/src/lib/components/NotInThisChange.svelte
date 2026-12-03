@@ -4,7 +4,7 @@
 	import type { FoundOutside } from '$lib/review/names-outside.svelte';
 	import type { NameDefined } from '$lib/types';
 	import BreathingDots from '$lib/ui/BreathingDots.svelte';
-	import Heading from '$lib/ui/Heading.svelte';
+	import ListSection from '$lib/ui/ListSection.svelte';
 	import Row from '$lib/ui/Row.svelte';
 	import Standing from '$lib/ui/Standing.svelte';
 	import { fileName, folderOf } from '$lib/utils/paths';
@@ -30,7 +30,8 @@
 
 	const review = useReview();
 
-	// The files the change did not touch, under its own, and the one of them read alone now
+	// The files the change did not touch, under its own, and the one of them read alone now: a file of the change read
+	// whole is listed under its own heading
 	const readAlone = $derived(review.views.fileReadAlone);
 	const outside = $derived(filesOutsideTheChange(review.threads, review.diff, readAlone));
 
@@ -47,8 +48,10 @@
 {#if outside.length > 0 || found.names.length > 0 || found.looking}
 	<!-- Under the change's own files, what it did not touch: the files the reader reads or left something in, one
 		press to read each alone; and the names the filter finds, one press to where each is defined -->
-	<div data-testid="not-in-this-change" class="mt-3 flex flex-col gap-1">
-		<Heading tag="h3" heads="list" testId="not-in-this-change-heading">Not in this change</Heading>
+	<ListSection
+		heading="Not in this change"
+		testIds={{ section: 'not-in-this-change', heading: 'not-in-this-change-heading' }}
+	>
 		{#if outside.length > 0}
 			<ul>
 				{#each outside as path (path)}
@@ -110,5 +113,5 @@
 				>{counted(found.more, MORE_NAMES)}</Standing
 			>
 		{/if}
-	</div>
+	</ListSection>
 {/if}

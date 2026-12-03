@@ -9,7 +9,8 @@
  *
  * Read as Files, against the review's own base, every thread and file the
  * review holds is drawn: in the change's files, above them where its file
- * is gone, or in a file the change did not touch, read alone. A story draws
+ * is gone, or in a file the change did not touch, read alone. A file of the
+ * change may be read alone too, whole, its change drawn in it. A story draws
  * what it tells and what it leaves out, and a narrower base the lines it
  * shows. Whatever takes the reader to something the view on screen does not
  * draw asks here for the view that does, in one place.
@@ -53,8 +54,8 @@ export interface StoryIntroductions {
 	noteStoryIntroduced: () => void;
 }
 
-// The view every review can be read in, which draws the change's files; the one a file it did not touch is read
-// alone in; and the story's, which the reader is trying while it is on screen
+// The view every review can be read in, which draws the change's files; the one a file is read alone in; and the
+// story's, which the reader is trying while it is on screen
 const FILES: ReadingViewName = 'files';
 const FILE_ALONE = 'file-alone' satisfies ReadingViewName;
 const STORY: ReadingViewName = 'story';
@@ -97,14 +98,19 @@ export class ReadingViews implements ViewsOnScreen {
 		return this.#views[this.#nameOnScreen];
 	}
 
-	/** The view a file the change did not touch is read alone in, on screen or not. */
+	/** The view a file is read alone in, on screen or not. */
 	get fileAlone(): FileAloneReading {
 		return this.#views[FILE_ALONE];
 	}
 
-	/** The file read alone now; null while another view is on screen. */
+	/** The file the change did not touch read alone now; null while none is on screen. */
 	get fileReadAlone(): string | null {
-		return this.#nameOnScreen === FILE_ALONE ? this.fileAlone.path : null;
+		return this.#nameOnScreen === FILE_ALONE && !this.fileAlone.ofTheChange ? this.fileAlone.path : null;
+	}
+
+	/** The file of the change read whole now, apart from the change's files; null while none is on screen. */
+	get fileReadWhole(): string | null {
+		return this.#nameOnScreen === FILE_ALONE && this.fileAlone.ofTheChange ? this.fileAlone.path : null;
 	}
 
 	/** Read the review the way the reader chooses, and the next review they open too, back where they left it. */
@@ -142,7 +148,10 @@ export class ReadingViews implements ViewsOnScreen {
 		return files;
 	}
 
-	/** Bring a file the change did not touch on screen alone, and hand its view over once the file is read. */
+	/**
+	 * Bring a file on screen alone — one the change did not touch, or one of
+	 * the change whole — and hand its view over once the file is read.
+	 */
 	async readAlone(path: string): Promise<ReadingView> {
 		const alone = this.fileAlone;
 		const reading = alone.open(path);
@@ -152,18 +161,23 @@ export class ReadingViews implements ViewsOnScreen {
 	}
 
 	/**
-	 * Bring the change's files on screen in place of a file read alone that
-	 * the change now holds, taken again, and have them take the reader over
-	 * on the line they read (`FilesReading.takeOver`). A file the change
-	 * still leaves stays read alone as it is.
+	 * Keep the file read alone on screen true to the change taken again. One
+	 * the change did not touch and now holds gives way to the change's files,
+	 * which take the reader over on the line they read (`FilesReading.takeOver`);
+	 * one of the change read whole is read again, the reader kept on that line.
+	 * A file the change still leaves stays read alone as it is.
 	 */
-	async giveWayToTheChange(): Promise<void> {
+	async followTheTake(): Promise<void> {
 		const path = this.fileAlone.path;
-		if (path === null || !this.#readAmongTheFilesNow(this.#nameOnScreen, path)) return;
+		if (path === null || this.#nameOnScreen !== FILE_ALONE) return;
 		const read = this.onScreen.placeRead();
-		const files = this.#views.files;
-		this.#bring(FILES);
-		if (read !== null) await files.takeOver(read.place);
+		if (this.#readAmongTheFilesNow(FILE_ALONE, path)) {
+			const files = this.#views.files;
+			this.#bring(FILES);
+			if (read !== null) await files.takeOver(read.place);
+		} else if (this.fileAlone.ofTheChange) {
+			await (read === null ? this.fileAlone.open(path) : this.fileAlone.returnTo(read.place, 'where-it-is'));
+		}
 	}
 
 	/** Bring on screen the view of the Files way of reading that draws a thread on these lines, and hand it over. */
@@ -198,9 +212,13 @@ export class ReadingViews implements ViewsOnScreen {
 		return this.#readAmongTheFilesNow(left.view, left.place.within) ? FILES : left.view;
 	}
 
-	/** Whether a section of a view is a file read alone that the change has come to hold, read among its files now. */
+	/**
+	 * Whether a section of a view is a file read alone that the change has come to hold, read among its files now;
+	 * one of the change the reader reads whole stays so.
+	 */
 	#readAmongTheFilesNow(view: ReadingViewName, section: string): boolean {
 		// What a view of files whole knows a section by is its file's path
-		return view === FILE_ALONE && this.#diff.holds(section);
+		const readWhole = this.fileAlone.ofTheChange && this.fileAlone.path === section;
+		return view === FILE_ALONE && this.#diff.holds(section) && !readWhole;
 	}
 }

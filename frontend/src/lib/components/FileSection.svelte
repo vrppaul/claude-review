@@ -12,10 +12,14 @@
 	import Checkbox from '$lib/ui/Checkbox.svelte';
 	import Failure from '$lib/ui/Failure.svelte';
 	import FoldToggle from '$lib/ui/FoldToggle.svelte';
+	import Icon from '$lib/ui/Icon.svelte';
+	import IconButton from '$lib/ui/IconButton.svelte';
 	import ContentViewToggle from './ContentViewToggle.svelte';
 	import FileTitle from './FileTitle.svelte';
 	import { EVERY_LINE, type Extent, type FileView, linesView, showsAChange } from './file-drawing.svelte';
+	import { chordName, WHOLE_FILE_CHORD } from './keymap';
 	import LinesSection from './LinesSection.svelte';
+	import { offersTheWholeFile } from './whole-file';
 
 	interface Props {
 		file: DiffFile;
@@ -24,6 +28,8 @@
 	// Whether a file of each kind of review is drawn as the change made to it: a diff's is, and the files of a plan
 	// or the messages of a transcript are read as they are
 	const DRAWN_AS_A_CHANGE: Record<ReviewMode, boolean> = { diff: true, files: false, transcript: false };
+	// What the button that reads the file whole says it does, and its key
+	const READ_WHOLE = `Read the whole file (${chordName(WHOLE_FILE_CHORD)})`;
 
 	let { file }: Props = $props();
 	const review = useReview();
@@ -43,6 +49,7 @@
 	const commentCount = $derived(review.threads.onLinesOf(file.path).length);
 	const collapsed = $derived(review.reading.isFolded(file.path));
 	const viewed = $derived(review.reading.isViewed(file.path));
+	const offersWhole = $derived(offersTheWholeFile(review, file));
 
 	let changedSinceFailed = $state<string | null>(null);
 
@@ -112,6 +119,20 @@
 
 			{#if hasRenderablePreview && !collapsed}
 				<ContentViewToggle />
+			{/if}
+
+			{#if offersWhole}
+				<!-- The file from its first line to its last, read alone, its change drawn in it -->
+				<IconButton
+					tone="quiet"
+					size="xs"
+					shape="square"
+					label={READ_WHOLE}
+					testId="read-whole-file"
+					onclick={() => void review.navigator.readAlone(file.path)}
+				>
+					<Icon name="file" size="xs" />
+				</IconButton>
 			{/if}
 
 			<Checkbox

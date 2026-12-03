@@ -36,7 +36,7 @@ export interface ViewsOnScreen {
 	 * page waits for a section asked for before it is.
 	 */
 	showTheChange: () => Promise<ReadingView>;
-	/** Bring a file the change did not touch on screen alone, at once, and hand its view over once it is read. */
+	/** Bring a file on screen alone, at once, and hand its view over once it is read. */
 	readAlone: (path: string) => Promise<ReadingView>;
 	/** Bring on screen the view of the Files way of reading that draws a thread on these lines, and hand it over. */
 	showWhereRead: (lines: ThreadLines) => Promise<ReadingView>;
@@ -46,8 +46,8 @@ export interface ViewsOnScreen {
 	show: (name: ReadingViewName) => ReadingView;
 }
 
-// The view that alone draws the threads on the story's words; the one a file the change did not touch is read
-// alone in; and the one it is put away to, where the reader came to it from nowhere
+// The view that alone draws the threads on the story's words; the one a file is read alone in; and the one it is
+// put away to, where the reader came to it from nowhere
 const STORY: ReadingViewName = 'story';
 const FILE_ALONE: ReadingViewName = 'file-alone';
 const FILES: ReadingViewName = 'files';
@@ -181,14 +181,18 @@ export class Navigator {
 	}
 
 	/**
-	 * Take the reader into a file the change did not touch, to read it
-	 * alone from its head, from where they pick it: the tree's row of it.
-	 * Where they were is noted for Back.
+	 * Take the reader into a file to read it alone from its head, from where
+	 * they pick it: a file the change did not touch from the tree's row of
+	 * it, one of the change, whole, from its bar. Where they were is noted
+	 * for Back.
 	 */
 	async readAlone(path: string): Promise<void> {
 		const left = placeLeftIn(this.#views.onScreen);
-		const alone = await this.#views.readAlone(path);
-		this.#noteComingInto(left, alone, path);
+		const reading = this.#views.readAlone(path);
+		// Noted as the file comes on screen, before it is read: the tree's column draws its way back with the file's
+		// row, at once, and the row it brings into sight stays there
+		this.#noteComingInto(left, this.#views.onScreen, path);
+		const alone = await reading;
 		const section = alone.sectionOfFile(path);
 		if (section !== null) this.#sections.scrollTo(section);
 	}

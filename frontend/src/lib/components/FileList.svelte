@@ -3,7 +3,7 @@
 	import { fileStats } from '$lib/utils/file-stats';
 	import { filesFound, fileTree, type ListedFile, type TreeNode } from '$lib/utils/file-tree';
 	import { isComposingText } from '$lib/dom/keyboard';
-	import { formerName } from '$lib/utils/paths';
+	import { fileName, formerName } from '$lib/utils/paths';
 	import { counted, type CountedWords, FILES } from '$lib/utils/words';
 	import { tourStop } from '$lib/guide/tour';
 	import { useReview } from '$lib/review/context';
@@ -22,6 +22,7 @@
 	import FileRow from './FileRow.svelte';
 	import FileTreeFolder from './FileTreeFolder.svelte';
 	import NotInThisChange from './NotInThisChange.svelte';
+	import ReadWhole from './ReadWhole.svelte';
 	import { chordName, COLUMN_CHORD } from './keymap';
 	import { LookupFromTheTree } from './tree-name-lookup';
 	import TreeNameLookup from './TreeNameLookup.svelte';
@@ -33,6 +34,12 @@
 		label: string;
 		/** What it looks for, as it says nothing of it matches. */
 		sought: string;
+	}
+
+	/** Where the reader reads, as a list of files marks it: the file's row is current, or the row of its name read. */
+	interface ReadingAt {
+		file: string | null;
+		name: TouchedName | null;
 	}
 
 	// What the tree lists, counted in its heading, in each kind of review
@@ -64,6 +71,8 @@
 	// What every row the filter leaves or finds carries — a file of the change, a name outside it — so the filter can
 	// hand the keyboard to the first of them
 	const FOUND_ROW_ROLE = 'found-row';
+	// Where the reader reads, as a list beside what is read marks it, where they read in nothing it lists
+	const NOWHERE: ReadingAt = { file: null, name: null };
 
 	const review = useReview();
 
@@ -107,6 +116,17 @@
 		const listedThere = found.find((listed) => listed.file.path === read.path)?.names ?? NO_NAMES;
 		return standing !== null && listedThere.includes(standing) ? standing : null;
 	});
+	// Where the reader reads, as the tree marks it: in the change's files, while they are on screen
+	const readInTheTree = $derived<ReadingAt>(
+		review.views.onScreen.name === 'files' ? { file: review.sections.fileInView, name: nameInView } : NOWHERE
+	);
+
+	// The file of the change read whole, apart from the change's files, listed under the tree as the tree lists it
+	const readWhole = $derived.by(() => {
+		const path = review.views.fileReadWhole;
+		const file = review.diff.files.find((held) => held.path === path);
+		return file === undefined ? null : { file, names: namesListed ? review.names.of(file.path) : NO_NAMES };
+	});
 
 	// What the filter leaves and finds, drawn: where it looks for the first row to go to
 	let filtered: HTMLElement | undefined = $state();
@@ -140,7 +160,9 @@
 	}
 </script>
 
-{#snippet fileRow({ file, names }: ListedFile, shownAs: string, depth: number)}
+<!-- A file's row, and its names under it, marked where the reader reads as the list it stands in marks it; a press
+	goes where that list takes the reader -->
+{#snippet fileRow({ file, names }: ListedFile, shownAs: string, depth: number, readAt: ReadingAt, go: () => void)}
 	{@const viewed = review.reading.isViewed(file.path)}
 	{@const namesFolded = layout.areNamesFolded(file.path)}
 	<FileRow
@@ -148,10 +170,10 @@
 		role={FOUND_ROW_ROLE}
 		{depth}
 		status={isDiffMode ? file.status : null}
-		current={review.sections.fileInView === file.path && nameInView === null}
+		current={readAt.file === file.path && readAt.name === null}
 		{viewed}
 		threads={review.threads.onLinesOf(file.path).length}
-		onclick={() => goToFile(file.path)}
+		onclick={go}
 		namesFold={names.length === 0 ? undefined : { folded: namesFolded, toggle: () => layout.toggleNames(file.path) }}
 	>
 		{#snippet name()}
@@ -194,7 +216,7 @@
 				names={namesFolded ? NO_NAMES : names}
 				sought={query}
 				depth={depth + 1}
-				{nameInView}
+				nameInView={readAt.name}
 				{viewed}
 				fileRow={row}
 				{lookup}
@@ -205,7 +227,7 @@
 
 {#snippet treeNode(node: TreeNode, depth: number)}
 	{#if node.kind === 'file'}
-		{@render fileRow(node.listed, node.name, depth)}
+		{@render fileRow(node.listed, node.name, depth, readInTheTree, () => goToFile(node.listed.file.path))}
 	{:else}
 		<FileTreeFolder
 			folder={node}
@@ -298,10 +320,24 @@
 					{/each}
 				{:else}
 					{#each found as listed (listed.file.path)}
-						{@render fileRow(listed, listed.file.path, 0)}
+						{@render fileRow(listed, listed.file.path, 0, readInTheTree, () => goToFile(listed.file.path))}
 					{/each}
 				{/if}
 			</ul>
+		{/if}
+
+		{#if readWhole}
+			{@const path = readWhole.file.path}
+			<!-- Its row where the reader reads, a press on it taking them to its head -->
+			<ReadWhole {path}>
+				{@render fileRow(
+					readWhole,
+					fileName(path),
+					0,
+					{ file: path, name: nameInView },
+					() => void review.navigator.readAlone(path)
+				)}
+			</ReadWhole>
 		{/if}
 
 		<NotInThisChange found={foundOutside} sought={query} foundRole={FOUND_ROW_ROLE} />

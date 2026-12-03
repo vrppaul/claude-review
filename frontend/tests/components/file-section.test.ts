@@ -3,10 +3,11 @@ import { render, within } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
-import { addedLine, contextLine, diffFile, diffResponse, hunk, removedLine, sinceRound } from '../diff';
+import { addedLine, contextLine, diffFile, diffResponse, hunk, OF_FILES, removedLine, sinceRound } from '../diff';
 import { BAD_REQUEST, fakeServer } from '../fake-server';
 import { newComment } from '../new-comment';
 import type { Review } from '$lib/review/review.svelte';
+import type { DiffFile, ReviewResponse } from '$lib/types';
 import { inReview, openReview } from '../review';
 import { scriptTheScroll, scrollTo } from '../scripted-scroll';
 import { lineAnchor } from '$lib/anchors/line';
@@ -107,6 +108,50 @@ describe('a file in the review', () => {
 		const { queryByTestId } = render(FileSection, inReview(review, { file }));
 
 		expect(queryByTestId('section-comment-count')).toBeNull();
+	});
+});
+
+/** A file's bar as a review draws it: the file, what the review is of, and which files the reader folded. */
+interface BarDrawn {
+	file: DiffFile;
+	facts: Partial<ReviewResponse>;
+	folded: string[];
+}
+
+/** Whether the bar of a file offers to read it whole, the review open on it and the files folded. */
+function offersTheWholeFile({ file: drawn, facts, folded }: BarDrawn): boolean {
+	const review = openReview({ files: [drawn], facts });
+	for (const path of folded) review.reading.toggleFolded(path);
+	const { queryByTestId, unmount } = render(FileSection, inReview(review, { file: drawn }));
+	const offered = queryByTestId('read-whole-file') !== null;
+	unmount();
+	return offered;
+}
+
+describe('the way to read a file whole', () => {
+	it('is offered on the bar of a file whose diff hides lines of it, and on no other', () => {
+		const renamed = { ...file, status: 'renamed' as const, old_path: 'src/core/old_session.py' };
+		const added = diffFile({ path: 'new.py', status: 'added', hunks: [hunk([addedLine(1, 'x = 1')])] });
+		const deleted = diffFile({ path: 'gone.py', status: 'deleted', hunks: [hunk([removedLine(1, 'x = 1')])] });
+		const bars: Record<string, BarDrawn> = {
+			'a modified file': { file, facts: {}, folded: [] },
+			'a file moved and changed': { file: renamed, facts: {}, folded: [] },
+			'an added file': { file: added, facts: {}, folded: [] },
+			'a deleted file': { file: deleted, facts: {}, folded: [] },
+			'a modified file folded': { file, facts: {}, folded: [file.path] },
+			'a file of a review of files': { file, facts: { where: OF_FILES }, folded: [] }
+		};
+
+		const offered = Object.entries(bars).map(([named, bar]) => [named, offersTheWholeFile(bar)]);
+
+		expect(Object.fromEntries(offered)).toEqual({
+			'a modified file': true,
+			'a file moved and changed': true,
+			'an added file': false,
+			'a deleted file': false,
+			'a modified file folded': false,
+			'a file of a review of files': false
+		});
 	});
 });
 

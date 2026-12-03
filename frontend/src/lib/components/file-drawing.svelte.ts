@@ -1,8 +1,9 @@
 /**
  * A file made ready to draw, in whichever layout: its lines, commenting on
  * them, and reading in what the diff left out around its hunks — a file of
- * the diff, a piece cut out of one, which has nothing around it to read, or
- * a file read whole, which has nothing around it at all.
+ * the diff; the same with everything around its hunks read in already; a
+ * piece cut out of one, which has nothing around it to read; or a file read
+ * whole, which has nothing around it at all.
  *
  * Made once by whoever draws the file and handed to the layout, so both
  * layouts lay out the same lines, and switching between them prepares
@@ -91,8 +92,19 @@ interface EveryLine {
 	kind: 'every-line';
 }
 
-/** What of a file a drawing is of: a file of the diff, a piece cut out of one, or a file read whole. */
-export type Extent = OfTheDiff | Piece | EveryLine;
+/**
+ * A file of the diff on screen read from its first line to its last, its
+ * change drawn in it: every line around its hunks is read in already, so
+ * nothing lies around it to read in or to say.
+ */
+interface WholeOfTheDiff {
+	kind: 'whole-of-the-diff';
+	/** Whose numbers its lines carry, as the diff on screen was taken: see `DrawnFile`. */
+	numbering: Numbering;
+}
+
+/** What of a file a drawing is of: a file of the diff, the same whole, a piece cut out of one, or a file read whole. */
+export type Extent = OfTheDiff | WholeOfTheDiff | Piece | EveryLine;
 
 /** A file read whole, as every drawing of one is. */
 export const EVERY_LINE: Extent = { kind: 'every-line' };
@@ -107,11 +119,12 @@ interface DrawnAs {
 	saysGap: (gap: ContextGap) => boolean;
 }
 
-// What a drawing of each extent is. A file of the diff says every gap, which may be read in; a piece those between
-// its own hunks, the rest of its file being none of it. A file read whole is the file itself: it changes nothing,
-// and has no gap to say
+// What a drawing of each extent is. A file of the diff says every gap, which may be read in; the same read whole
+// has none left to say; a piece says those between its own hunks, the rest of its file being none of it. A file
+// read whole is the file itself: it changes nothing, and has no gap to say
 const DRAWN_AS: Record<Extent['kind'], DrawnAs> = {
 	'of-the-diff': { showsChange: true, ofItsFileWhole: true, saysGap: () => true },
+	'whole-of-the-diff': { showsChange: true, ofItsFileWhole: true, saysGap: () => false },
 	piece: { showsChange: true, ofItsFileWhole: false, saysGap: (gap) => gap.above !== null && gap.below !== null },
 	'every-line': { showsChange: false, ofItsFileWhole: true, saysGap: () => false }
 };
@@ -293,6 +306,7 @@ export class FileDrawing implements DrawnFile {
 		const extent = this.#source.extent();
 		switch (extent.kind) {
 			case 'of-the-diff':
+			case 'whole-of-the-diff':
 				return extent.numbering;
 			case 'piece':
 				return STORY_PIECES_NUMBERING;

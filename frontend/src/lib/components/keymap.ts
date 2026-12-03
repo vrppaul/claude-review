@@ -26,6 +26,7 @@ import { isComposingText, isTypingTarget } from '$lib/dom/keyboard';
 import type { ReadingViewName } from '$lib/review/reading-view';
 import type { Review } from '$lib/review/review.svelte';
 import type { ListedKeys } from '$lib/ui/key-list';
+import { offersTheWholeFile } from './whole-file';
 
 /**
  * What the header's button that opens the help carries: where the keyboard
@@ -96,6 +97,9 @@ export const COLUMN_CHORD: Chord = { key: 'f', held: [] };
 
 /** The key that brings the agent's column on screen to talk to it, as its rail says it. */
 export const TALK_CHORD: Chord = { key: 'c', held: [] };
+
+/** The key that reads the file the reader is at whole, as the button on its bar says it. */
+export const WHOLE_FILE_CHORD: Chord = { key: 'o', held: [] };
 
 // Enter on a line's number, which comments on the line: the number is a button
 const LINE_NUMBER_CHORD: Chord = { key: 'Enter', held: [] };
@@ -187,6 +191,13 @@ function talkToAgent(review: Review): void {
 function onCurrentFile(review: Review, act: (path: string) => void): void {
 	const path = review.sections.currentFile();
 	if (path) act(path);
+}
+
+/** Read the file the reader is reading whole, as `onCurrentFile` finds it, where it offers to be. */
+function readCurrentFileWhole(review: Review): void {
+	const path = review.sections.currentFile();
+	const file = review.diff.files.find((held) => held.path === path);
+	if (file !== undefined && offersTheWholeFile(review, file)) void review.navigator.readAlone(file.path);
 }
 
 // ] and [ walk the sections of whichever view is on screen; what a section is, each view's row says
@@ -297,6 +308,12 @@ const KEYMAP: readonly KeyRow[] = [
 	{
 		presses: [alone('u', (review) => onCurrentFile(review, (path) => review.reading.toggleFolded(path)))],
 		does: 'Fold or unfold this file',
+		views: THE_FILES,
+		live: WHILE_LINES_ARE_DRAWN
+	},
+	{
+		presses: [{ chord: WHOLE_FILE_CHORD, run: readCurrentFileWhole }],
+		does: 'Read the whole file',
 		views: THE_FILES,
 		live: WHILE_LINES_ARE_DRAWN
 	},

@@ -5,7 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import ReviewScreen from '$lib/components/ReviewScreen.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import type { Anchor, DiffFile, FileOfTakeResponse } from '$lib/types';
-import { A_LATER_TAKE, addedLine, contextLine, diffFile, diffResponse, hunk } from '../diff';
+import { A_LATER_TAKE, addedLine, contextLine, diffFile, diffResponse, hunk, removedLine } from '../diff';
 import { type FakeServer, fakeServer } from '../fake-server';
 import { frames } from '../frames';
 import { newComment, onAFileGone } from '../new-comment';
@@ -393,5 +393,176 @@ describe('the tree, beside the change’s files and a file read alone', () => {
 
 		expect(screen.queryByTestId('file-alone-view')).toBeNull();
 		expect(screen.getByTestId('diff-view').textContent).toContain('in a.py');
+	});
+});
+
+// A file of the change whose diff hides lines of it: above its first change, between its two, and below its last
+const SESSION = 'src/session.py';
+const SESSION_CHANGED = diffFile({
+	path: SESSION,
+	hunks: [
+		hunk([removedLine(3, 'x = 1'), addedLine(3, 'x = 2')], { header: '@@ -3 +3 @@', old_start: 3, new_start: 3 }),
+		hunk([contextLine(7, 7, 'def stop():'), addedLine(8, '    lock()'), contextLine(8, 9, '    pass')], {
+			header: '@@ -7,2 +7,3 @@ def stop():',
+			old_start: 7,
+			new_start: 7
+		})
+	]
+});
+// The file as the take holds it, from its first line to its last
+const SESSION_OF_THE_TAKE: FileOfTakeResponse = {
+	path: SESSION,
+	hunks: [
+		hunk(
+			[
+				'import os',
+				'import sys',
+				'x = 2',
+				'def run():',
+				'    serve()',
+				'',
+				'def stop():',
+				'    lock()',
+				'    pass',
+				'END = 1'
+			].map((content, index) => contextLine(null, index + 1, content)),
+			{ header: '' }
+		)
+	],
+	unshown: null,
+	commentable: true
+};
+
+describe('a file of the change, read whole', () => {
+	beforeEach(() => {
+		server.answer('GET /api/file-of-take', SESSION_OF_THE_TAKE);
+		openedOn([A_PY, SESSION_CHANGED]);
+	});
+
+	/** The section the change's file is drawn in among the change's files. */
+	function sessionInTheChange(): HTMLElement {
+		const [, session] = screen.getAllByTestId('file-section');
+		return session;
+	}
+
+	/** Open the change's file whole at the icon on its bar. */
+	async function openedWhole(): Promise<void> {
+		await userEvent.setup({ delay: null }).click(within(sessionInTheChange()).getByTestId('read-whole-file'));
+		await cameToRest();
+	}
+
+	it('opens at the icon on its bar: every line, its change in it, read at once, with no gap or hunk header', async () => {
+		await openedWhole();
+
+		const alone = within(screen.getByTestId('file-alone-view'));
+		expect(alone.getByTestId('file-alone-heading').textContent).toBe(SESSION);
+		expect(alone.getByTestId('file-alone-header').textContent).toContain('modified');
+		const lines = alone.getByTestId('file-lines').textContent;
+		expect(lines).toContain('import os');
+		expect(lines).toContain('x = 1');
+		expect(lines).toContain('x = 2');
+		expect(lines).toContain('    serve()');
+		expect(lines).toContain('    lock()');
+		expect(lines).toContain('END = 1');
+		expect(alone.queryAllByTestId('hunk-gap')).toEqual([]);
+		expect(alone.queryAllByTestId('hunk-header')).toEqual([]);
+		expect(server.requestsTo('GET /api/file-of-take')).toHaveLength(1);
+	});
+
+	it('opens at o on the file the reader is at', async () => {
+		const user = userEvent.setup();
+		review.threads.add(newComment({ file: SESSION, startLine: 3, body: 'why two' }));
+		flushSync();
+		await user.keyboard('n');
+		await cameToRest();
+
+		await user.keyboard('o');
+		await cameToRest();
+
+		expect(within(screen.getByTestId('file-alone-view')).getByTestId('file-lines').textContent).toContain('END = 1');
+	});
+
+	it('hangs a thread on a line its diff hid under that line', async () => {
+		review.threads.add(newComment({ file: SESSION, startLine: 5, quote: ['    serve()'], body: 'serve what' }));
+		flushSync();
+
+		await openedWhole();
+
+		const alone = within(screen.getByTestId('file-alone-view'));
+		expect(alone.getByTestId('raw-view').textContent).toContain('serve what');
+		expect(alone.queryByTestId('unplaced-threads')).toBeNull();
+	});
+
+	it('is walked by n to a thread on it, in it, the keyboard on the thread', async () => {
+		const user = userEvent.setup();
+		review.threads.add(newComment({ file: SESSION, startLine: 5, quote: ['    serve()'], body: 'serve what' }));
+		await openedWhole();
+
+		await user.keyboard('n');
+		await cameToRest();
+
+		expect(screen.getByTestId('file-alone-view')).toBeTruthy();
+		expect(document.activeElement?.textContent).toContain('serve what');
+	});
+
+	it('leaves the gaps of the change’s files as they were once put away', async () => {
+		const gapsBefore = within(sessionInTheChange()).getAllByTestId('hunk-gap').length;
+		await openedWhole();
+
+		await press('put-file-away');
+
+		expect(screen.queryByTestId('file-alone-view')).toBeNull();
+		expect(within(sessionInTheChange()).getAllByTestId('hunk-gap')).toHaveLength(gapsBefore);
+	});
+
+	it('is left at b for where the reader was', async () => {
+		const user = userEvent.setup();
+		await openedWhole();
+
+		await user.keyboard('b');
+		await cameToRest();
+
+		expect(screen.queryByTestId('file-alone-view')).toBeNull();
+		expect(screen.getByTestId('diff-view').textContent).toContain('x = 2');
+	});
+
+	it('stands in the tree under Read whole, current, while no row of the change’s files is', async () => {
+		await openedWhole();
+
+		const readWhole = within(screen.getByTestId('read-whole'));
+		expect(readWhole.getByText('Read whole')).toBeTruthy();
+		expect(readWhole.getByTestId('file-item').textContent).toContain('session.py');
+		expect(screen.getAllByTestId('file-item').map((row) => row.getAttribute('aria-current'))).toEqual([
+			null,
+			null,
+			'true'
+		]);
+	});
+
+	it('is not listed among the files the change did not touch', async () => {
+		await openedWhole();
+
+		expect(screen.queryByTestId('not-in-this-change')).toBeNull();
+	});
+
+	it('is read again, and stays whole, as the change is taken again', async () => {
+		// The take after it changes the file's first line too, which its diff hides
+		const retaken = {
+			...SESSION_CHANGED,
+			hunks: [hunk([removedLine(1, 'import os'), addedLine(1, 'import re')], { old_start: 1, new_start: 1 })]
+		};
+		await openedWhole();
+		server.answer('GET /api/file-of-take', {
+			...SESSION_OF_THE_TAKE,
+			hunks: [hunk([contextLine(null, 1, 'import re'), contextLine(null, 2, 'END = 2')], { header: '' })]
+		});
+		server.answer('POST /api/anchors/follow', { anchors: [] });
+		server.answer('GET /api/diff', diffResponse({ files: [A_PY, retaken], take: A_LATER_TAKE }));
+		server.answer('GET /api/story', storyResponse());
+
+		await review.takeRetakenDiff();
+		await cameToRest();
+
+		expect(within(screen.getByTestId('file-alone-view')).getByTestId('file-lines').textContent).toContain('END = 2');
 	});
 });

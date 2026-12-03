@@ -1,27 +1,30 @@
 /**
- * A file of the take the change did not touch, read alone in place of the
- * change's files: whole, from its first line to its last, so scrolling
- * never leads into another file. One the review reads no lines of says why
- * in their place.
+ * A file read alone in place of the change's files: whole, from its first
+ * line to its last, so scrolling never leads into another file. One the
+ * change did not touch is read as the take holds it; one of the change with
+ * its change drawn in it, every line its diff left out read in. One the
+ * review reads no lines of says why in their place.
  *
  * The reader comes here to read what the change left — a use the agent
- * forgot — and comments on it as on any line. It is read as Files, the way
- * the reader chose, so n and p walk on from it through every thread of the
- * files. The file comes on screen at once and reads itself here: what the
- * take holds of it is read only once the reader opens it.
+ * forgot — or a changed file its diff cuts short, and comments on it as on
+ * any line. It is read as Files, the way the reader chose, so n and p walk
+ * on from it through every thread of the files. The file comes on screen at
+ * once and reads itself here, in one read: what the take holds of it is read
+ * only once the reader opens it.
  */
 
 import { readFileOfTake } from '$lib/api/review-api';
 import type { ThreadLines } from '$lib/anchors/views';
 import type { FileSections } from '$lib/dom/file-sections';
 import type { KeyboardOnReturn, ReadingPlace } from '$lib/dom/reading-place';
-import { threadsInFilesOrder, whereRead } from '$lib/review/files-way';
+import { drawnByTheChange, threadsInFilesOrder, whereRead } from '$lib/review/files-way';
 import { type Drawn, fileSectionKey, placeInLines, type PlaceRead, type ReadingView } from '$lib/review/reading-view';
 import type { ReviewDiff } from '$lib/review/review-diff.svelte';
 import type { Threads } from '$lib/review/threads.svelte';
-import type { FileOfTakeResponse, FileToDraw, Thread } from '$lib/types';
+import type { DiffFile, FileOfTakeResponse, FileToDraw, Thread } from '$lib/types';
 import { hasLinesToDraw } from '$lib/utils/drawn-file';
 import { messageOf } from '$lib/utils/errors';
+import { withEveryLine } from '$lib/utils/expansions';
 import { namesTheFileAsItStands } from '$lib/utils/line-places';
 
 /** What reading the file came to: on its way, the file, or why it could not be read. */
@@ -30,10 +33,14 @@ type FileAloneRead = { kind: 'reading' } | { kind: 'read'; file: FileToDraw } | 
 /**
  * The file read alone, and what reading it came to. A file the change does
  * not touch is the pinned base's own in every take, so it is read once, and
- * again only at Try again: never for a take.
+ * again only at Try again; one of the change is read again for each take.
  */
 interface HeldRead {
 	path: string;
+	/** Whether the review's own change holds the file, whose change is then drawn in it. */
+	ofTheChange: boolean;
+	/** The take it was read at. */
+	take: number;
 	outcome: FileAloneRead;
 }
 
@@ -54,6 +61,16 @@ async function outcomeOfReading(path: string): Promise<FileAloneRead> {
 	}
 }
 
+/**
+ * What a read came to, as it is drawn: a file of the change whole, its
+ * change drawn among the lines read, where the review reads its lines.
+ */
+function withItsChange(outcome: FileAloneRead | null, change: DiffFile | null): FileAloneRead | null {
+	if (outcome?.kind !== 'read' || change === null || outcome.file.unshown !== null) return outcome;
+	const linesOfTheTake = outcome.file.hunks.flatMap((hunk) => hunk.lines.map((line) => line.content));
+	return { kind: 'read', file: withEveryLine(change, linesOfTheTake) };
+}
+
 export class FileAloneReading implements ReadingView {
 	readonly name = 'file-alone';
 	readonly readAs = 'files';
@@ -63,11 +80,15 @@ export class FileAloneReading implements ReadingView {
 	readonly #sections: FileSections;
 	// Which file is read alone, and what reading it came to; none until the reader opens one
 	#held = $state.raw<HeldRead | null>(null);
+	// The change's file read alone, as the diff on screen has it
+	readonly #change = $derived.by(() => this.#changeOf(this.#held));
+	// What reading it came to, as it is drawn
+	readonly #outcome = $derived.by(() => withItsChange(this.#held?.outcome ?? null, this.#change));
 	// Settled once the read last asked for is, for whoever waits to go to a place in the file
 	#settled: Promise<void> = Promise.resolve();
 
 	/**
-	 * @param diff the review's own diff, which the file is not in
+	 * @param diff the review's own diff, which says whether the file is one of the change, and draws its change
 	 * @param threads the threads, some on this file
 	 * @param sections where the file's section announces itself
 	 */
@@ -82,20 +103,35 @@ export class FileAloneReading implements ReadingView {
 		return this.#held?.path ?? null;
 	}
 
-	/** What reading that file came to; null until the reader opens one. */
+	/** Whether the file read alone, or read so last, is one of the change, its change drawn in it. */
+	get ofTheChange(): boolean {
+		return this.#held?.ofTheChange ?? false;
+	}
+
+	/** The change's file read alone, as the diff on screen has it; null for any other, or one it leaves out. */
+	get change(): DiffFile | null {
+		return this.#change;
+	}
+
+	/** What reading that file came to, a file of the change drawn with its change; null until the reader opens one. */
 	get outcome(): FileAloneRead | null {
-		return this.#held?.outcome ?? null;
+		return this.#outcome;
 	}
 
 	/**
 	 * Read a file alone, and settle once it is read: at once where it is read
-	 * already, or on its way; anew where it is another file, or its read
-	 * failed.
+	 * already for the take on screen, or on its way; anew where it is another
+	 * file, its read failed, or the take outdated it.
 	 */
 	open(path: string): Promise<void> {
 		const held = this.#held;
-		if (held?.path === path && held.outcome.kind !== 'failed') return this.#settled;
-		const asked: HeldRead = { path, outcome: READING };
+		if (held?.path === path && held.outcome.kind !== 'failed' && this.#readForTheTake(held)) return this.#settled;
+		const asked: HeldRead = {
+			path,
+			ofTheChange: this.#diff.holds(path),
+			take: this.#diff.takeOnScreen,
+			outcome: READING
+		};
 		this.#held = asked;
 		this.#settled = this.#read(asked);
 		return this.#settled;
@@ -118,9 +154,15 @@ export class FileAloneReading implements ReadingView {
 		return threadsInFilesOrder(this.#threads, this.#diff);
 	}
 
-	/** Every thread read in this file: under its line, or at its head where its lines are not drawn. */
+	/**
+	 * Every thread read in this file: under its line, or at its head where its
+	 * lines are not drawn; in a file of the change, every one its change draws.
+	 */
 	sectionOf(lines: ThreadLines): string | null {
-		return whereRead(lines, this.#diff) === 'in-its-file-alone' ? this.sectionOfFile(lines.file) : null;
+		const readHere = this.ofTheChange
+			? drawnByTheChange(lines, this.#diff)
+			: whereRead(lines, this.#diff) === 'in-its-file-alone';
+		return readHere ? this.sectionOfFile(lines.file) : null;
 	}
 
 	sectionOfFile(path: string): string | null {
@@ -160,9 +202,24 @@ export class FileAloneReading implements ReadingView {
 		if (this.#held === asked) this.#held = { ...asked, outcome };
 	}
 
-	/** The file as read; null while it is on its way, or once its read failed. */
+	/** The file as it is drawn; null while it is on its way, or once its read failed. */
 	#file(): FileToDraw | null {
-		const outcome = this.#held?.outcome;
+		const outcome = this.#outcome;
 		return outcome?.kind === 'read' ? outcome.file : null;
+	}
+
+	/**
+	 * Whether a read holds the file as the take on screen does: one the change
+	 * did not touch, in every take it still does not; one of the change, only
+	 * in the take it was read at.
+	 */
+	#readForTheTake(held: HeldRead): boolean {
+		return held.take === this.#diff.takeOnScreen || (!held.ofTheChange && !this.#diff.holds(held.path));
+	}
+
+	/** The change's file a read is of, as the diff on screen has it; null for a file outside the change. */
+	#changeOf(held: HeldRead | null): DiffFile | null {
+		if (held === null || !held.ofTheChange) return null;
+		return this.#diff.files.find((file) => file.path === held.path) ?? null;
 	}
 }

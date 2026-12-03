@@ -14,6 +14,11 @@
   waiting in the agent's queue says so too. Every tab, and a page opened
   later, shows the same; an agent catching up is told each round taken
   and never answered, by the id it answers it under.
+- **Read a changed file whole.** The file icon on a changed file's bar,
+  or `o`, opens it alone from its first line to its last, its change
+  drawn in it with no hunk or hidden lines between, threads hanging on
+  their lines. The tree lists it under "Read whole"; Put away or `b` goes
+  back to the diff, its hidden lines as they were.
 
 ### Fixed
 - **A 760 px window shows the whole right rail.** Between 736 and 784 px
