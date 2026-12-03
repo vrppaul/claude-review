@@ -94,7 +94,7 @@ function learnFrom(review: Review, push: FactPush): void {
 			review.diff.treeMoved.note(push.moved_count);
 			return;
 		case 'round':
-			review.rounds.reach(push.number);
+			review.rounds.learn(push.number, push.under_way);
 			return;
 		case 'story_asking':
 			review.story.learnAsking(push.asking);

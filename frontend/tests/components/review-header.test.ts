@@ -381,6 +381,24 @@ describe('the pane the review is sent from', () => {
 		expect(screen.getByTestId('submit-error').textContent).toContain(SERVER_ERROR);
 	});
 
+	it('says under Send that the round went to the agent, for its four seconds', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+		fakeServer().answer('POST /api/submit', { markdown: '## Round 1', comment_count: 1, round: 1, ended: false });
+		const review = openReview({ files: [file], facts: { answerer_attached: true } });
+		review.threads.add(newComment({ file: 'test.py', body: 'fix' }));
+		render(ReviewScreen, { props: { review } });
+		await user.click(screen.getByTestId('quick-submit'));
+		await user.click(screen.getByTestId('modal-submit'));
+
+		const said = (await screen.findByTestId('round-sent')).textContent;
+		vi.advanceTimersByTime(NOTE_STANDS_FOR);
+		flushSync();
+
+		expect(said).toContain('Round 1 sent to the agent');
+		expect(screen.queryByTestId('round-sent')).toBeNull();
+	});
+
 	it('stops saying why a send did not go once its four seconds are out', async () => {
 		await sendFailedOnTheClock();
 

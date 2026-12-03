@@ -177,7 +177,7 @@ export class Review {
 		// What the review picks up: the draft it opened from, or nothing yet
 		const kept = draft ?? emptyDraft(facts.round);
 		// A server restarted mid-review that lost what it kept comes back at round one: the draft knows better
-		this.rounds = new Rounds(facts.round);
+		this.rounds = new Rounds(facts.round, facts.round_under_way);
 		this.rounds.reach(kept.round);
 		this.telling = new Telling({ instance: facts.instance, sequence: facts.sequence }, kept.told);
 		this.answerer = new Answerer(facts.answerer_attached, facts.agent, facts.work);
@@ -267,7 +267,7 @@ export class Review {
 	 * what it pushed, the facts the pushes kept up to date are read again.
 	 */
 	learn(facts: ReviewResponse): void {
-		this.rounds.reach(facts.round);
+		this.rounds.learn(facts.round, facts.round_under_way);
 		this.noteAnswerer(facts.answerer_attached);
 		this.answerer.report(facts.agent);
 		this.answerer.showWork(facts.work);

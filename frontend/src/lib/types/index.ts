@@ -257,6 +257,8 @@ export type ThreadAsHanded = Schemas['ThreadAsHanded'];
  * a page opening draws, whatever its draft holds, and what a push tells.
  */
 export type SaidInPanel = Schemas['SaidInPanel'];
+/** The round sent last, until the agent has worked it through: when it was sent, and when an agent took it. */
+export type RoundUnderWay = Schemas['RoundUnderWay'];
 /** What was said in the panel, oldest first. */
 export type ConversationResponse = Schemas['ConversationResponse'];
 export type SubmitRequest = Schemas['SubmitRequest'];

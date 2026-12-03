@@ -15,9 +15,11 @@
 		messageId?: string | undefined;
 		/** What takes the keyboard once the message is taken back and this turn goes: the conversation it stood in. */
 		whatRemains?: (() => HTMLElement | null) | undefined;
+		/** What is said of the work while the agent reports none, where the review knows what it is at: a round. */
+		untold?: string | undefined;
 	}
 
-	let { since, messageId, whatRemains }: Props = $props();
+	let { since, messageId, whatRemains, untold }: Props = $props();
 	const review = useReview();
 
 	const work = $derived(review.answerer.work);
@@ -40,6 +42,8 @@
 >
 	{#if work?.text}
 		<p data-testid="panel-progress" class="cr-progress text-sm">{work.text}</p>
+	{:else if !work && untold}
+		<p class="text-sm">{untold}</p>
 	{/if}
 	{#if work && work.steps.length > 0}
 		<!-- Branches of the same work, drawn hanging off it: known by where they

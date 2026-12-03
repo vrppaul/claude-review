@@ -2,12 +2,21 @@
  * What is said of something waiting on the agent — a message in the panel,
  * a question in a thread — once the agent has stopped listening, what
  * taking back the unanswered is called, and what asking it now is called:
- * one set of words wherever it waits. And what is said of words the agent
- * was handed while the reader rewrote them.
+ * one set of words wherever it waits. What is said of a round sent, waiting
+ * for the agent or worked through. And what is said of words the agent was
+ * handed while the reader rewrote them.
  */
 
 /** Said in place of how long it has been worked on, or waited for, once the agent has stopped listening. */
 export const AGENT_STOPPED_LISTENING = 'The agent stopped listening before it answered';
+
+/** Said of a round sent while it waits in the agent's queue, behind whatever the agent is on. */
+export const IN_THE_AGENTS_QUEUE = "In the agent's queue: it takes the round once it finishes what it is on";
+
+/** Said of a round the agent took, while it says nothing of what it is doing. */
+export function workingThrough(round: number): string {
+	return `Working through round ${round}`;
+}
 
 /** What taking back a message or a question still unanswered is called. */
 export const TAKE_BACK = 'Take back';

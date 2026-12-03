@@ -4,9 +4,9 @@ import { fireEvent, render } from '@testing-library/svelte';
 import { flushSync, tick } from 'svelte';
 import { userEvent } from '@testing-library/user-event';
 import AgentPanel from '$lib/components/AgentPanel.svelte';
-import { AGENT_STOPPED_LISTENING, TAKE_BACK } from '$lib/components/agent-waits';
+import { AGENT_STOPPED_LISTENING, IN_THE_AGENTS_QUEUE, TAKE_BACK } from '$lib/components/agent-waits';
 import { chordName, FIELD_CHORD } from '$lib/components/keymap';
-import type { HeldThread, Thread, ReviewResponse } from '$lib/types';
+import type { HeldThread, Thread, ReviewResponse, RoundUnderWay } from '$lib/types';
 import { addedLine, diffFile, diffResponse, hunk, REVIEW_BASE, sinceRound } from '../diff';
 import { fakeServer, listeningToThePanel, SERVER_ERROR, UNPROCESSABLE } from '../fake-server';
 import { newComment } from '../new-comment';
@@ -15,7 +15,7 @@ import type { Review } from '$lib/review/review.svelte';
 import { inReview, openReview } from '../review';
 import { settled } from '../settled';
 import { SEND_LIMITS, KEPT_AS, keepingImages, oversizedScreenshot, paste, screenshot } from '../pasted-images';
-import { agentWords, chatPush, handOverNext, namedFile, roundSaidPush } from '../pushes';
+import { agentWords, chatPush, handOverNext, namedFile, roundPush, roundSaidPush } from '../pushes';
 
 const TITLE = 'claude-review: uncommitted changes';
 // The longest text a test's server takes, short enough to type past
@@ -937,11 +937,81 @@ describe('a message on its way', () => {
 	});
 });
 
+// How the first round stands while it waits in the agent's queue, and once the agent took it, a few seconds on
+const ROUND_WAITING: RoundUnderWay = { number: 1, sent_at: Date.now(), taken_at: null };
+const ROUND_TAKEN: RoundUnderWay = { ...ROUND_WAITING, taken_at: Date.now() };
+
+describe('a round sent', () => {
+	it("is the reader's turn: its summary, how many comments went with it, and a chip to each", () => {
+		const review = answeredReview();
+		const threadId = review.threads.add(newComment({ file: 'src/routes.py', startLine: 2, body: 'Why catch here?' }));
+		const { getByTestId } = render(AgentPanel, inReview(review));
+
+		handOverNext(review, roundSaidPush(1, 'Names first.', [threadId]));
+		flushSync();
+
+		const turn = getByTestId('panel-round').textContent;
+		expect(turn).toContain('sent round 1');
+		expect(turn).toContain('Names first.');
+		expect(turn).toContain('1 comment with it');
+		expect(turn).toContain('routes.py Line 2');
+	});
+
+	it("says it waits in the agent's queue until the agent takes it", () => {
+		const review = answeredReview();
+		const { getByTestId } = render(AgentPanel, inReview(review));
+
+		handOverNext(review, roundPush(2, ROUND_WAITING));
+		flushSync();
+
+		expect(getByTestId('panel-turns').textContent).toContain(IN_THE_AGENTS_QUEUE);
+	});
+
+	it('says the agent works through it once the agent took it', () => {
+		const review = answeredReview({ round_under_way: ROUND_WAITING });
+		const { getByTestId } = render(AgentPanel, inReview(review));
+
+		handOverNext(review, roundPush(2, ROUND_TAKEN));
+		flushSync();
+
+		expect(getByTestId('panel-turns').textContent).toContain('Working through round 1');
+	});
+
+	it('draws what the agent says it is doing on it in place of that', () => {
+		const review = answeredReview({ round_under_way: ROUND_TAKEN });
+		const { getByTestId } = render(AgentPanel, inReview(review));
+
+		handOverNext(review, { type: 'progress', work: work({ text: 'renaming the proxies' }) });
+		flushSync();
+
+		const turns = getByTestId('panel-turns').textContent;
+		expect(turns).toContain('renaming the proxies');
+		expect(turns).not.toContain('Working through round 1');
+	});
+
+	it('goes once the agent has worked it through', () => {
+		const review = answeredReview({ round_under_way: ROUND_TAKEN });
+		const { getByTestId } = render(AgentPanel, inReview(review));
+
+		handOverNext(review, roundPush(2, null));
+		flushSync();
+
+		expect(getByTestId('panel-turns').textContent).not.toContain('Working through round 1');
+	});
+
+	it('is drawn where it stands in a page opened while it waits for the agent', () => {
+		const { getByTestId } = render(AgentPanel, inReview(answeredReview({ round_under_way: ROUND_WAITING })));
+
+		expect(getByTestId('panel-turns').textContent).toContain(IN_THE_AGENTS_QUEUE);
+	});
+});
+
 describe('putting the agent away', () => {
-	// The two ways the agent is at work: on a message the reader sent, and on work nobody asked for
+	// The ways the agent is at work: on a message the reader sent, on work nobody asked for, and on a round it took
 	const SET_TO_WORK: [string, (review: Review) => Promise<unknown>][] = [
 		['on a message the reader sent', (review) => say(review, 'Run the tests')],
-		['on work nobody asked for', async (review) => review.answerer.showWork(work({ text: 'taking the diff again' }))]
+		['on work nobody asked for', async (review) => review.answerer.showWork(work({ text: 'taking the diff again' }))],
+		['on a round it took', async (review) => handOverNext(review, roundPush(2, ROUND_TAKEN))]
 	];
 
 	it.each(SET_TO_WORK)('says on its rail that the agent is at work, %s', async (_how, setToWork) => {

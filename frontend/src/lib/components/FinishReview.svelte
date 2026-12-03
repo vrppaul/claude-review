@@ -259,6 +259,22 @@
 			{/if}
 		</div>
 	</Popover>
+	{#if submission.justSent !== null}
+		{@const sent = submission.justSent}
+		<!-- What the send did, said where its failure would be, and gone by itself: the panel goes on telling the
+			round's way through the agent -->
+		<PassingNote
+			pointsAt={sendButton}
+			label="Round sent"
+			placement="below-end"
+			arrow
+			fades
+			testId="round-sent"
+			onGone={() => submission.putSentAway()}
+		>
+			<p class="px-3 py-2 text-sm">Round {sent} sent to the agent</p>
+		</PassingNote>
+	{/if}
 	{#if submission.failed}
 		{@const failed = submission.failed}
 		<!-- As the note of a story that arrived stands under Story: pointing at Send, in the colour of what failed,

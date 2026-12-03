@@ -2,7 +2,16 @@
 import { takePush } from '$lib/page/push-handling';
 import type { Review } from '$lib/review/review.svelte';
 import { threadOnTheWire } from '$lib/api/thread-wire';
-import type { ChatPush, NamedFile, SaidInPanel, ServerPush, TellingPosition, Thread, ThreadAsHanded } from '$lib/types';
+import type {
+	ChatPush,
+	NamedFile,
+	RoundUnderWay,
+	SaidInPanel,
+	ServerPush,
+	TellingPosition,
+	Thread,
+	ThreadAsHanded
+} from '$lib/types';
 import { THIS_RUN } from './fake-socket';
 
 /** A push that changes nothing a test reads. */
@@ -60,6 +69,11 @@ export function agentWords(body: string, said: Partial<Omit<SaidInPanel, 'body'>
 /** What the agent says in the panel, as the review pushes it. */
 export function chatPush(body: string, said: Partial<Omit<SaidInPanel, 'body'>> = {}): ChatPush {
 	return { type: 'chat', said: agentWords(body, said) };
+}
+
+/** How the rounds stand, as the review pushes it whenever that moves: the one being written, and the one under way. */
+export function roundPush(writing: number, underWay: RoundUnderWay | null): ServerPush {
+	return { type: 'round', number: writing, under_way: underWay };
 }
 
 /** A round the reader sent, as the review pushes it said in the panel: its summary, and the threads that went. */
