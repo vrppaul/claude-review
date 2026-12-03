@@ -172,7 +172,10 @@ somebody who is waiting.
      user has sent a round. Say so first, with `progress` (step 8): they
      wait on it. The markdown is the review itself; address it as
      you would a finished one, then take the diff again (step 9) and keep
-     waiting. An `Image: /path` line under a comment or a turn is a
+     waiting. Until you do, the panel says you are working through the
+     round; in a review of files or a conversation, which has no diff to
+     take again, `progress --done` once you are through is what ends it.
+     An `Image: /path` line under a comment or a turn is a
      screenshot pasted there: open it before answering what it came with.
    - `{"type":"cancel","cancel":{"message_id":"panel-1"}}` — the user has
      taken back something they asked: a panel message, named by its
@@ -305,7 +308,7 @@ somebody who is waiting.
    `--done` first, or the new diff lands under a spinner still saying what you
    were doing to the old one. `retake` is for a diff review: files and a
    conversation have no diff to take again, so there tell them what changed
-   with `say` instead.
+   with `say` instead, and `--done` alone says the round is worked through.
    The open review reloads the diff and moves its threads onto it: one whose
    lines survived follows them, one whose lines are gone is marked outdated
    and keeps a copy of what it was written against. What comes back names the
