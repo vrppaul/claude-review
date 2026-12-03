@@ -94,7 +94,10 @@ export interface components {
         ChapterText: "why" | "doubt";
         /**
          * ChatPush
-         * @description The agent speaking in the panel: an answer to a message, or nothing answered at all.
+         * @description Something said in the panel: the agent's words, or a round the reader sent.
+         *
+         *     Said as GET /api/conversation says it, under the same id: a page that read
+         *     it there as it opened takes it in once.
          */
         ChatPush: {
             /**
@@ -102,14 +105,7 @@ export interface components {
              * @enum {string}
              */
             type: "chat";
-            /** Said Id */
-            said_id: string;
-            /** Message Id */
-            message_id: string | null;
-            /** Body */
-            body: string;
-            /** Files */
-            files: components["schemas"]["NamedFile"][];
+            said: components["schemas"]["SaidInPanel"];
         };
         /**
          * Check
@@ -509,6 +505,31 @@ export interface components {
             body: string;
             /** Images */
             images: string[];
+        };
+        /**
+         * SaidInPanel
+         * @description One thing said in the panel, as a page draws it: the reader's message or round, or the agent's words.
+         */
+        SaidInPanel: {
+            /** Said Id */
+            said_id: string;
+            /** Message Id */
+            message_id: string | null;
+            author: components["schemas"]["TurnAuthor"];
+            /** Body */
+            body: string;
+            /** At */
+            at: number;
+            /** Images */
+            images: string[];
+            /** Threads */
+            threads: string[];
+            /** Files */
+            files: components["schemas"]["NamedFile"][];
+            /** Taken Back At */
+            taken_back_at: number | null;
+            /** Round */
+            round: number | null;
         };
         ServerPush: components["schemas"]["ReplyPush"] | components["schemas"]["HandedPush"] | components["schemas"]["AnswererPush"] | components["schemas"]["ChatPush"] | components["schemas"]["ProgressPush"] | components["schemas"]["ShowPush"] | components["schemas"]["StatusPush"] | components["schemas"]["PointPush"] | components["schemas"]["ChangedPush"] | components["schemas"]["RoundPush"] | components["schemas"]["DiffPush"] | components["schemas"]["StoryPush"] | components["schemas"]["StoryAskingPush"] | components["schemas"]["ChecksPush"] | components["schemas"]["FindingsPush"] | components["schemas"]["EndedPush"];
         /**

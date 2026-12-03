@@ -13,10 +13,12 @@ from claude_review.domain.exceptions import MessageAnsweredError
 from claude_review.domain.interfaces import Clock
 from claude_review.domain.models import NamedFile, SaidInPanel, TurnAuthor
 
-# What the ids the review gives the agent's words begin with. Unique rather
-# than counted: a page's draft outlives the review it was kept from, and the
-# next review of the same files must not name its words as the last one did.
+# What the ids the review gives the agent's words, and a round sent, begin
+# with. Unique rather than counted: a page's draft outlives the review it was
+# kept from, and the next review of the same files must not name its words as
+# the last one did.
 AGENT_WORDS_PREFIX = "answer-"
+ROUND_SENT_PREFIX = "round-"
 
 
 class Conversation:
@@ -33,7 +35,7 @@ class Conversation:
 
     def reader_said(self, *, message_id: str, body: str, images: list[str], threads: list[str]) -> None:
         """Keep a message the reader sent, known by the id its page gave it."""
-        self._said.append(
+        self._keep(
             SaidInPanel(
                 said_id=message_id,
                 message_id=message_id,
@@ -44,15 +46,15 @@ class Conversation:
                 threads=threads,
                 files=[],
                 taken_back_at=None,
+                round=None,
             )
         )
 
-    def agent_said(self, *, message_id: str | None, body: str, files: list[NamedFile]) -> str:
-        """Keep what the agent said, and say the id every page is to know it by."""
-        said_id = f"{AGENT_WORDS_PREFIX}{uuid.uuid4().hex}"
-        self._said.append(
+    def agent_said(self, *, message_id: str | None, body: str, files: list[NamedFile]) -> SaidInPanel:
+        """Keep what the agent said, under an id of the review's, as every page is to know it."""
+        return self._keep(
             SaidInPanel(
-                said_id=said_id,
+                said_id=f"{AGENT_WORDS_PREFIX}{uuid.uuid4().hex}",
                 message_id=message_id,
                 author=TurnAuthor.AUTHOR,
                 body=body,
@@ -61,9 +63,26 @@ class Conversation:
                 threads=[],
                 files=files,
                 taken_back_at=None,
+                round=None,
             )
         )
-        return said_id
+
+    def round_sent(self, *, number: int, summary: str, threads: list[str]) -> SaidInPanel:
+        """Keep a round the reader sent as their turn, between what was said before and after it."""
+        return self._keep(
+            SaidInPanel(
+                said_id=f"{ROUND_SENT_PREFIX}{uuid.uuid4().hex}",
+                message_id=None,
+                author=TurnAuthor.READER,
+                body=summary,
+                at=self._clock.now(),
+                images=[],
+                threads=threads,
+                files=[],
+                taken_back_at=None,
+                round=number,
+            )
+        )
 
     def taken_back(self, message_id: str) -> None:
         """Mark a message the reader took back, and when.
@@ -79,3 +98,8 @@ class Conversation:
             raise MessageAnsweredError(msg)
         now = self._clock.now()
         self._said = [said.withdrawn(now) if said.said_id == message_id else said for said in self._said]
+
+    def _keep(self, said: SaidInPanel) -> SaidInPanel:
+        """Keep something said, after everything said before it, and hand it back to be told."""
+        self._said.append(said)
+        return said

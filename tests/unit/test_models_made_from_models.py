@@ -88,6 +88,7 @@ SAID = SaidInPanel(
     threads=["thread-1"],
     files=[NamedFile(path="src/moved.py", held_by_base=True)],
     taken_back_at=None,
+    round=None,
 )
 # When the message above is taken back, forty seconds after it was said
 TAKEN_BACK_AT = 1_760_000_040_000

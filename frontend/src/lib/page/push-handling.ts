@@ -21,6 +21,7 @@ import {
 import type { Review } from '$lib/review/review.svelte';
 import type { HeardPush } from '$lib/review/telling.svelte';
 import type { DiffPush, PointPush, ServerPush, TellingPosition } from '$lib/types';
+import { AGENT } from '$lib/utils/speakers';
 
 /** A push that says something of the review's facts, which the draft does not keep. */
 type FactPush = Exclude<ServerPush, { type: 'reply' | 'handed' | 'chat' | 'point' | 'diff' | 'story' | 'ended' }>;
@@ -45,8 +46,9 @@ function handlePush(review: Review, push: ServerPush, heard: HeardPush): void {
 			review.threads.agentHas(push.handed);
 			return;
 		case 'chat':
-			// Read from the review as the page opened, the words are in the panel already
-			if (!review.conversation.receive(push)) return;
+			// Read from the review as the page opened, it is in the panel already; a round the reader sent is their
+			// own turn, and only the agent's words are news to them
+			if (!review.conversation.receive(push.said) || push.said.author !== AGENT) return;
 			review.layout.agentPanel.noteAnswer();
 			review.sound.announce();
 			return;

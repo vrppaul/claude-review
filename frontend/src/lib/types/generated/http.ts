@@ -1148,7 +1148,8 @@ export interface components {
          *
          *     Everything the review heard, oldest first: what was said before any page
          *     was open, and what a page in another browser saw. Read once, as the page
-         *     opens; from then on what the agent says is pushed, under the same ids.
+         *     opens; from then on what the agent says, and each round sent, is pushed
+         *     under the same ids.
          */
         ConversationResponse: {
             /** Said */
@@ -2200,7 +2201,7 @@ export interface components {
         };
         /**
          * SaidInPanel
-         * @description One thing said in the panel, as a page draws it: the reader's message, or the agent's words.
+         * @description One thing said in the panel, as a page draws it: the reader's message or round, or the agent's words.
          */
         SaidInPanel: {
             /** Said Id */
@@ -2220,6 +2221,8 @@ export interface components {
             files: components["schemas"]["NamedFile"][];
             /** Taken Back At */
             taken_back_at: number | null;
+            /** Round */
+            round: number | null;
         };
         /**
          * SayRequest

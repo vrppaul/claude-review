@@ -13,7 +13,7 @@
 import { threadsIn } from '$lib/anchors/mentions';
 import { cancelMessage, sendMessage } from '$lib/api/review-api';
 import { PanelComposer } from '$lib/review/panel-composer.svelte';
-import type { ChatPush, Composer, Thread, PanelTurn, SaidInPanel } from '$lib/types';
+import type { Composer, Thread, PanelTurn, SaidInPanel } from '$lib/types';
 import { EVENT_ID_PREFIX, IdSequence, MESSAGE_ID_PREFIX } from '$lib/utils/ids';
 import { threadOnTheWire } from '$lib/api/thread-wire';
 import { messageOf } from '$lib/utils/errors';
@@ -22,16 +22,13 @@ import { AGENT, READER, THE_REVIEW } from '$lib/utils/speakers';
 // Why a message handed over while another is on its way does not go
 const ONE_AT_A_TIME = 'Another message is on its way to the agent: try again once it has gone.';
 
-/** What the agent said, as it is pushed and as the review holds it: under its id, answering a message or not. */
-type AgentWords = Pick<ChatPush, 'said_id' | 'message_id' | 'body' | 'files'>;
-
 /** The agent's words as a turn: under what they answer, with their files and the threads they mention by token. */
-function agentTurn(words: AgentWords, at: number, threads: Thread[]): PanelTurn {
+function agentTurn(words: SaidInPanel, threads: Thread[]): PanelTurn {
 	return {
 		id: words.said_id,
 		author: AGENT,
 		body: words.body,
-		at,
+		at: words.at,
 		...(words.message_id === null ? {} : { answers: words.message_id }),
 		files: words.files,
 		// The threads its words mention by their tokens, as a message of the reader's points at them
@@ -39,9 +36,9 @@ function agentTurn(words: AgentWords, at: number, threads: Thread[]): PanelTurn 
 	};
 }
 
-/** Something the review holds as said, as the turn the page drew when it was said. */
+/** Something the review holds as said, as the turn the page draws: the agent's words, or a message or round. */
 function turnOfHeld(said: SaidInPanel, threads: Thread[]): PanelTurn {
-	if (said.author === AGENT) return agentTurn(said, said.at, threads);
+	if (said.author === AGENT) return agentTurn(said, threads);
 	return {
 		id: said.said_id,
 		author: READER,
@@ -49,7 +46,8 @@ function turnOfHeld(said: SaidInPanel, threads: Thread[]): PanelTurn {
 		at: said.at,
 		threads: said.threads,
 		images: said.images,
-		...(said.taken_back_at === null ? {} : { takenBackAt: said.taken_back_at })
+		...(said.taken_back_at === null ? {} : { takenBackAt: said.taken_back_at }),
+		...(said.round === null ? {} : { round: said.round })
 	};
 }
 
@@ -69,10 +67,11 @@ function openingTurns(held: PanelTurn[], kept: PanelTurn[]): PanelTurn[] {
  * The message the agent is still working on.
  *
  * Only the last one: an older question answered out of order is the agent's
- * business, and two "working" lines in a conversation read as a fault.
+ * business, and two "working" lines in a conversation read as a fault. A
+ * round is no message: the review says how far the agent is with it.
  */
 function workingOn(turns: PanelTurn[]): PanelTurn | undefined {
-	const last = turns.findLast((turn) => turn.author === READER);
+	const last = turns.findLast((turn) => turn.author === READER && turn.round === undefined);
 	if (!last || last.takenBackAt !== undefined) return undefined;
 	return turns.some((turn) => turn.answers === last.id) ? undefined : last;
 }
@@ -195,13 +194,14 @@ export class Conversation {
 	}
 
 	/**
-	 * Take what the agent said and put it under what it answers, if anything;
-	 * whether it was new. Words the page read from the review as it opened are
-	 * in the panel already, and their push says them again.
+	 * Take what the review says was said in the panel — the agent's words,
+	 * under what they answer, or a round the reader sent — and say whether it
+	 * was new. What the page read from the review as it opened is in the panel
+	 * already, and its push says it again.
 	 */
-	receive(words: AgentWords): boolean {
-		if (this.#turns.some((turn) => turn.id === words.said_id)) return false;
-		this.#say(agentTurn(words, Date.now(), this.#threads()));
+	receive(said: SaidInPanel): boolean {
+		if (this.#turns.some((turn) => turn.id === said.said_id)) return false;
+		this.#say(turnOfHeld(said, this.#threads()));
 		return true;
 	}
 

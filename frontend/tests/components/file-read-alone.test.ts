@@ -9,7 +9,7 @@ import { A_LATER_TAKE, addedLine, contextLine, diffFile, diffResponse, hunk } fr
 import { type FakeServer, fakeServer } from '../fake-server';
 import { frames } from '../frames';
 import { newComment, onAFileGone } from '../new-comment';
-import { chatPush, namedFile } from '../pushes';
+import { agentWords, namedFile } from '../pushes';
 import { openReview } from '../review';
 import { settled } from '../settled';
 import { storyResponse } from '../story';
@@ -237,7 +237,7 @@ describe('a file the agent names that the change did not touch', () => {
 		review = openReview({ files: [A_PY], facts: { answerer_attached: true } });
 		render(ReviewScreen, { props: { review } });
 		review.conversation.receive(
-			chatPush('It is called from here.', { files: [namedFile(CALLER, { held_by_base: true })] })
+			agentWords('It is called from here.', { files: [namedFile(CALLER, { held_by_base: true })] })
 		);
 		flushSync();
 
@@ -251,7 +251,7 @@ describe('a file the agent names that the change did not touch', () => {
 		server.answer('GET /api/file-of-take', LOGO_OF_THE_TAKE);
 		review = openReview({ files: [A_PY], facts: { answerer_attached: true } });
 		render(ReviewScreen, { props: { review } });
-		review.conversation.receive(chatPush('See the logo.', { files: [namedFile(LOGO, { held_by_base: true })] }));
+		review.conversation.receive(agentWords('See the logo.', { files: [namedFile(LOGO, { held_by_base: true })] }));
 		flushSync();
 
 		await press('answer-file');

@@ -68,9 +68,9 @@ from claude_review.domain.models import (
     VersionOnOffer,
 )
 from claude_review.domain.page_events import (
-    AgentSaid,
     DiffRetaken,
     FileShown,
+    SaidInThePanel,
     StoryAskingChanged,
     StoryTold,
     ThreadAnswered,
@@ -180,7 +180,8 @@ class Review:
             standing=self.standing(),
             file_count=len(self._source.content.files),
             threads=self._threads.held,
-            panel=[self._as_an_agent_reads(said) for said in self._conversation.said],
+            # A round reached the agent as a round, and its threads are among those above: never words to answer
+            panel=[self._as_an_agent_reads(said) for said in self._conversation.said if said.round is None],
         )
 
     def conversation_held(self) -> list[SaidInPanel]:
@@ -411,9 +412,8 @@ class Review:
 
         The files are any the agent names, as the work it reports names them.
         """
-        named = self._named(files)
-        said_id = self._conversation.agent_said(message_id=message_id, body=body, files=named)
-        self._page.tell(AgentSaid(said_id=said_id, message_id=message_id, body=body, files=named))
+        said = self._conversation.agent_said(message_id=message_id, body=body, files=self._named(files))
+        self._page.tell(SaidInThePanel(said=said))
         self._answerer.end_work_for(message_id)
         log.info("panel_answer", message_id=message_id, unprompted=message_id is None)
 
@@ -510,6 +510,10 @@ class Review:
             self._rounds.ended_with(submission)
             self._lifetime.end(EndReason.FINISHED)
         else:
+            said = self._conversation.round_sent(
+                number=number, summary=(body or "").strip(), threads=[thread.thread_id for thread in threads]
+            )
+            self._page.tell(SaidInThePanel(said=said))
             self._rounds.sent(submission)
 
         log.info("review_submitted", comment_count=result.comment_count, round=number, ended=ends)

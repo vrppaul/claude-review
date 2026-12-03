@@ -135,7 +135,7 @@ async def test_a_thread_raised_hangs_on_the_side_it_names_with_the_weight_it_is_
 async def test_what_the_agent_says_names_the_files_it_is_about(review: RunningReview) -> None:
     async with page_socket_held(review.port) as page:
         result = await _run(review, "say", "--file", REVIEWED_FILE, "Renamed it")
-        said = await asyncio.to_thread(next_push, page, ChatPush)
+        said = (await asyncio.to_thread(next_push, page, ChatPush)).said
 
     assert result.exit_code == 0, result.output
     assert [named.path for named in said.files] == [REVIEWED_FILE]

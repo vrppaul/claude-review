@@ -196,7 +196,7 @@ class PanelEntry(Schema):
 
 
 class SaidInPanel(Schema):
-    """One thing said in the panel, as a page draws it: the reader's message, or the agent's words."""
+    """One thing said in the panel, as a page draws it: the reader's message or round, or the agent's words."""
 
     # What every page knows it by: a message's own id, or the one the agent's words were pushed under
     said_id: str
@@ -207,12 +207,14 @@ class SaidInPanel(Schema):
     at: EpochMillis
     # Screenshots pasted with a message, by the ids GET /api/images/{image_id} serves them under
     images: list[str]
-    # The threads a message points at, by their ids
+    # The threads a message points at, or a round carried, by their ids
     threads: list[str]
     # Files the agent's words name, a chip each
     files: list[NamedFile]
     # When the reader took the message back before it was answered; null while it stands
     taken_back_at: EpochMillis | None
+    # The round the reader sent, its summary the words; null for a message or the agent's words
+    round: int | None
 
     @classmethod
     def from_domain(cls, said: models.SaidInPanel) -> Self:
@@ -226,6 +228,7 @@ class SaidInPanel(Schema):
             threads=said.threads,
             files=[NamedFile.from_domain(named) for named in said.files],
             taken_back_at=said.taken_back_at,
+            round=said.round,
         )
 
 
@@ -234,7 +237,8 @@ class ConversationResponse(Schema):
 
     Everything the review heard, oldest first: what was said before any page
     was open, and what a page in another browser saw. Read once, as the page
-    opens; from then on what the agent says is pushed, under the same ids.
+    opens; from then on what the agent says, and each round sent, is pushed
+    under the same ids.
     """
 
     said: list[SaidInPanel]

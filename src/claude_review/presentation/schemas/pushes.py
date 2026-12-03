@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from pydantic import ConfigDict, Field, StrictBool
 
 from claude_review.domain.models import CommentSeverity, FilePath
-from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, NamedFile
+from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, SaidInPanel
 from claude_review.presentation.schemas.base import Schema
 from claude_review.presentation.schemas.checks import Check
 from claude_review.presentation.schemas.content import ChangesSince, RoundUnderWay, StoryAsking
@@ -20,7 +20,7 @@ class PushKind(StrEnum):
     REPLY — an answer in a thread.
     HANDED — what the agent now has of a thread, which stays as it has it.
     ANSWERER — whether anything is waiting to answer.
-    CHAT — the agent speaking in the panel.
+    CHAT — something said in the panel: the agent's words, or a round sent.
     PROGRESS — what the agent is doing right now.
     SHOW — bring a file into view.
     STATUS — what the agent said about itself.
@@ -81,15 +81,14 @@ class AnswererPush(Push):
 
 
 class ChatPush(Push):
-    """The agent speaking in the panel: an answer to a message, or nothing answered at all."""
+    """Something said in the panel: the agent's words, or a round the reader sent.
+
+    Said as GET /api/conversation says it, under the same id: a page that read
+    it there as it opened takes it in once.
+    """
 
     type: Literal[PushKind.CHAT] = PushKind.CHAT
-    # What the review holds the words under, as GET /api/conversation says them:
-    # a page that read them there as it opened takes them in once
-    said_id: str
-    message_id: str | None
-    body: str
-    files: list[NamedFile]
+    said: SaidInPanel
 
 
 class ProgressPush(Push):

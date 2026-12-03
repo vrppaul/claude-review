@@ -253,8 +253,8 @@ export type ThreadsResponse = Schemas['ThreadsResponse'];
 export type ThreadAsHanded = Schemas['ThreadAsHanded'];
 /**
  * Something said in the panel, as the review holds it: the reader's message
- * or the agent's words, under the id every page knows it by — what a page
- * opening draws, whatever its draft holds.
+ * or round, or the agent's words, under the id every page knows it by — what
+ * a page opening draws, whatever its draft holds, and what a push tells.
  */
 export type SaidInPanel = Schemas['SaidInPanel'];
 /** What was said in the panel, oldest first. */
@@ -383,8 +383,10 @@ export interface PanelTurn {
 	author: PanelSpeaker;
 	body: string;
 	at: number;
-	/** Threads this message pointed at, by id. */
+	/** Threads this message pointed at, or that went with a round, by id. */
 	threads?: string[];
+	/** The round the reader sent, where the turn is one rather than a message. */
+	round?: number;
 	/** Files worth opening at what was said. */
 	files?: NamedFile[];
 	/** Images the reader attached, by the id the server kept them under. */

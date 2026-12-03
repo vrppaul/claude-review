@@ -67,7 +67,8 @@ const A_MESSAGE_SENT_ELSEWHERE: SaidInPanel = {
 	images: ['shot.png'],
 	threads: ['comment-1'],
 	files: [],
-	taken_back_at: null
+	taken_back_at: null,
+	round: null
 };
 // When it was taken back in that browser, a while after it was sent
 const TAKEN_BACK_ELSEWHERE_AT = NOW - A_MINUTE / 2;
@@ -81,7 +82,8 @@ const AN_ANSWER_BEFORE_ANY_PAGE: SaidInPanel = {
 	images: [],
 	threads: [],
 	files: [namedFile('a.py')],
-	taken_back_at: null
+	taken_back_at: null,
+	round: null
 };
 // What the agent said once the test had begun: after any note a page made of its own
 const AN_ANSWER_LATER: SaidInPanel = {

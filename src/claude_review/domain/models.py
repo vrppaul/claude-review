@@ -858,12 +858,14 @@ class SaidInPanel(BaseModel):
     at: EpochMillis
     # Screenshots pasted with a message, by the ids the review keeps them under
     images: list[str]
-    # The threads a message points at, by their ids
+    # The threads a message points at, or a round carried, by their ids
     threads: list[str]
     # Files the agent's words name, a chip each
     files: list[NamedFile]
     # When the reader took the message back before it was answered; None while it stands
     taken_back_at: EpochMillis | None
+    # The round the reader sent, its summary the words; None for a message or the agent's words
+    round: int | None
 
     def withdrawn(self, at: EpochMillis) -> SaidInPanel:
         """The same thing said, marked as taken back by the reader at that moment."""
@@ -877,6 +879,7 @@ class SaidInPanel(BaseModel):
             threads=self.threads,
             files=self.files,
             taken_back_at=at,
+            round=self.round,
         )
 
 

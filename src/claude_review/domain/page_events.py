@@ -17,8 +17,8 @@ from claude_review.domain.models import (
     ChangedSinceRound,
     CommentSeverity,
     FilePath,
-    NamedFile,
     RoundUnderWay,
+    SaidInPanel,
     ThreadAsHanded,
 )
 from claude_review.domain.story import StoryAsking
@@ -55,14 +55,13 @@ class AnswererChanged(PageEventBase):
     attached: bool
 
 
-class AgentSaid(PageEventBase):
-    """The agent speaking in the panel: an answer to a message, or nothing answered at all."""
+class SaidInThePanel(PageEventBase):
+    """Something said in the panel, as the review holds it: the agent's words, or a round the reader sent.
 
-    # What the review holds the words under, which a page reading the conversation as it opens knows them by
-    said_id: str
-    message_id: str | None
-    body: str
-    files: list[NamedFile]
+    Told as held, so a page reading the conversation as it opens knows it by the same id, and draws it once.
+    """
+
+    said: SaidInPanel
 
 
 class WorkReported(PageEventBase):
@@ -164,7 +163,7 @@ type PageEvent = (
     ThreadAnswered
     | ThreadsHandedOver
     | AnswererChanged
-    | AgentSaid
+    | SaidInThePanel
     | WorkReported
     | FileShown
     | StatusReported

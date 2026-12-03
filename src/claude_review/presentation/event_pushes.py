@@ -9,7 +9,6 @@ review without a push here fails the type check.
 from typing import assert_never
 
 from claude_review.domain.page_events import (
-    AgentSaid,
     AnswererChanged,
     ChecksChanged,
     DiffRetaken,
@@ -18,6 +17,7 @@ from claude_review.domain.page_events import (
     PageEvent,
     ReviewEnded,
     RoundsChanged,
+    SaidInThePanel,
     StatusReported,
     StoryAskingChanged,
     StoryTold,
@@ -27,7 +27,7 @@ from claude_review.domain.page_events import (
     TreeMoved,
     WorkReported,
 )
-from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, NamedFile
+from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, SaidInPanel
 from claude_review.presentation.schemas.base import made_or_none
 from claude_review.presentation.schemas.checks import Check
 from claude_review.presentation.schemas.content import RoundUnderWay, StoryAsking
@@ -66,13 +66,8 @@ def push_of(event: PageEvent) -> ServerPush:
             )
         case AnswererChanged():
             return AnswererPush(attached=event.attached)
-        case AgentSaid():
-            return ChatPush(
-                said_id=event.said_id,
-                message_id=event.message_id,
-                body=event.body,
-                files=[NamedFile.from_domain(named) for named in event.files],
-            )
+        case SaidInThePanel():
+            return ChatPush(said=SaidInPanel.from_domain(event.said))
         case WorkReported():
             return ProgressPush(work=made_or_none(AgentWork.from_domain, event.work))
         case FileShown():
