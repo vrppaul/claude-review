@@ -8,6 +8,7 @@ another.
 """
 
 import re
+from enum import StrEnum, auto
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -72,3 +73,47 @@ class FindingsFound(BaseModel):
     findings: list[Finding]
     # The source of each detector that could say nothing of the take: none of its findings is among them
     failed: list[str]
+
+    def read_in(self, take: int) -> TakeFindings:
+        """What was found, as the findings of this take, read."""
+        return TakeFindings(take=take, reading=FindingsReading.READ, findings=self.findings, failed=self.failed)
+
+
+class FindingsReading(StrEnum):
+    """How far the findings of a take have got.
+
+    DETECTING — its files are being read.
+    READ — every detector that could has said what it found.
+    UNREAD — its files could not be read: nothing can be said of them.
+    """
+
+    DETECTING = auto()
+    READ = auto()
+    UNREAD = auto()
+
+
+class TakeFindings(BaseModel):
+    """The findings on the lines one take added, in the order of its diff, and how far their reading got."""
+
+    model_config = ConfigDict(frozen=True)
+
+    take: int
+    reading: FindingsReading
+    findings: list[Finding]
+    # The source of each detector that could say nothing of the take: none of its findings is among them
+    failed: list[str]
+
+    @classmethod
+    def detecting(cls, take: int) -> TakeFindings:
+        """A take whose files are being read: nothing found yet."""
+        return cls(take=take, reading=FindingsReading.DETECTING, findings=[], failed=[])
+
+    @classmethod
+    def unread(cls, take: int) -> TakeFindings:
+        """A take whose files could not be read."""
+        return cls(take=take, reading=FindingsReading.UNREAD, findings=[], failed=[])
+
+    @classmethod
+    def none_to_find(cls, take: int) -> TakeFindings:
+        """A take of no repository's code: nothing in it is looked for, so nothing is found."""
+        return cls(take=take, reading=FindingsReading.READ, findings=[], failed=[])

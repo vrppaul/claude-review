@@ -14,7 +14,8 @@ whether it is on the reader's screen, `Answerer` of the agent answering it,
 of which round is being written, `Conversation` of what was said in the
 panel, `ReaderThreads` of the threads the page holds, `ReviewStory` of the
 story told of its change and of the reader's asking for one,
-`ReviewChecks` of the checks the agent ran, the `ReviewRecord` of what it
+`ReviewChecks` of the checks the agent ran, `ReviewFindings` of what its
+detectors found on the lines a take added, the `ReviewRecord` of what it
 keeps of itself to go on from if it is opened again, and the
 `ContentSource` of where its content comes from. Those two
 are handed in: its host says where the record is kept, and picks the
@@ -35,6 +36,7 @@ from pydantic import BaseModel
 from claude_review.domain.checks import CheckReport
 from claude_review.domain.code_names import CodePlace, NameFound, NamesFound, NamesTouched
 from claude_review.domain.exceptions import ReviewEndedError, UnknownFileError
+from claude_review.domain.findings import TakeFindings
 from claude_review.domain.interfaces import Clock, PageChannel
 from claude_review.domain.kept_review import KeptReview
 from claude_review.domain.models import (
@@ -92,6 +94,7 @@ from claude_review.services.review.content_sources import ContentSource, DiffVie
 from claude_review.services.review.conversation import Conversation
 from claude_review.services.review.reader_threads import ReaderThreads
 from claude_review.services.review.review_checks import ReviewChecks
+from claude_review.services.review.review_findings import ReviewFindings
 from claude_review.services.review.review_lifetime import EndReason, ReviewLifetime
 from claude_review.services.review.review_record import ReviewRecord
 from claude_review.services.review.review_story import ReviewStory
@@ -144,6 +147,7 @@ class Review:
         self._story = ReviewStory(clock, takes=source, takes_a_story=source.is_a_change)
         self._inbox = AgentInbox(self._lifetime, standing=self._story)
         self._checks = ReviewChecks(source, clock, page)
+        self._findings = ReviewFindings(source, page)
         self._record = record
         # Chosen once: a review of a conversation quotes what each comment is
         # on, since the agent will not have the conversation in front of it
@@ -286,6 +290,10 @@ class Review:
         """A file of the take on screen as the reader opens it: whole, or saying why none of its lines are read."""
         return await self._source.file_of_take(path)
 
+    def findings_held(self) -> TakeFindings:
+        """The findings on the lines the latest take added, as far as their reading has got."""
+        return self._findings.held
+
     async def follow(self, anchors: list[Anchor]) -> list[Anchor]:
         """Where each anchor is in the content and the story as they now stand, or that what it was on is gone."""
         found = await self._anchors_reading(anchors)
@@ -303,6 +311,7 @@ class Review:
         kept = await self._record.opening()
         self._rounds.catch_up(kept.round)
         await self._source.open(self._rounds)
+        self._findings.look_at(self._source.content)
         self._tell_asking(
             await self._story.open(
                 kept.story, self._source.content, round_number=self._rounds.current, wanted=kept.story_wanted
@@ -573,6 +582,8 @@ class Review:
         retaken = await self._source.retake(self._rounds)
         self._tell_asking(await self._story.follow(self._source.content, round_number=retaken.round))
         self._page.tell(DiffRetaken(file_count=retaken.file_count, changes=retaken.changes))
+        # Read in the background: the agent goes on without waiting for the parsing
+        self._findings.look_at(self._source.content)
         # Now, not as the watch last heard the tree: the agent retakes the moment it stops editing
         await self._checks.measure()
         await self._keep()

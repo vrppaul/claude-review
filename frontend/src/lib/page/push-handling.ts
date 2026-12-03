@@ -100,6 +100,9 @@ function learnFrom(review: Review, push: FactPush): void {
 		case 'checks':
 			review.checks.take(push.checks);
 			return;
+		case 'findings':
+			// The page draws no findings: nothing here holds them
+			return;
 		default:
 			unknown(push);
 	}

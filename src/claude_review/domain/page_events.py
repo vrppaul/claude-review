@@ -9,6 +9,7 @@ afterwards.
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.checks import Check
+from claude_review.domain.findings import TakeFindings
 from claude_review.domain.models import (
     AgentStatus,
     AgentWork,
@@ -136,6 +137,12 @@ class ChecksChanged(PageEventBase):
     checks: list[Check]
 
 
+class FindingsChanged(PageEventBase):
+    """The findings of the take on screen, whole, as they now stand: being read, read, or unreadable."""
+
+    findings: TakeFindings
+
+
 class ReviewEnded(PageEventBase):
     """The review is over, and nothing more will be told.
 
@@ -164,5 +171,6 @@ type PageEvent = (
     | StoryTold
     | StoryAskingChanged
     | ChecksChanged
+    | FindingsChanged
     | ReviewEnded
 )

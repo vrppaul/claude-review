@@ -232,6 +232,46 @@ export interface components {
             finished: boolean;
         };
         /**
+         * Finding
+         * @description What one rule found on a line the change added, and what the finding is known by across takes.
+         */
+        Finding: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Rule */
+            rule: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /** Message */
+            message: string;
+        };
+        /**
+         * FindingsPush
+         * @description The findings of the take on screen, whole, as GET /api/findings says them: being read, read, or unreadable.
+         *
+         *     After a retake it follows the diff's push, of the new take; the page draws findings only on the take they are of.
+         */
+        FindingsPush: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "findings";
+            findings: components["schemas"]["TakeFindings"];
+        };
+        /**
+         * FindingsReading
+         * @description How far the findings of a take have got.
+         *
+         *     DETECTING — its files are being read.
+         *     READ — every detector that could has said what it found.
+         *     UNREAD — its files could not be read: nothing can be said of them.
+         * @enum {string}
+         */
+        FindingsReading: "detecting" | "read" | "unread";
+        /**
          * HandedPush
          * @description Threads were handed to the agent, or raised by it: what it now has of each, by thread, words and all.
          */
@@ -457,7 +497,7 @@ export interface components {
             /** Images */
             images: string[];
         };
-        ServerPush: components["schemas"]["ReplyPush"] | components["schemas"]["HandedPush"] | components["schemas"]["AnswererPush"] | components["schemas"]["ChatPush"] | components["schemas"]["ProgressPush"] | components["schemas"]["ShowPush"] | components["schemas"]["StatusPush"] | components["schemas"]["PointPush"] | components["schemas"]["ChangedPush"] | components["schemas"]["RoundPush"] | components["schemas"]["DiffPush"] | components["schemas"]["StoryPush"] | components["schemas"]["StoryAskingPush"] | components["schemas"]["ChecksPush"] | components["schemas"]["EndedPush"];
+        ServerPush: components["schemas"]["ReplyPush"] | components["schemas"]["HandedPush"] | components["schemas"]["AnswererPush"] | components["schemas"]["ChatPush"] | components["schemas"]["ProgressPush"] | components["schemas"]["ShowPush"] | components["schemas"]["StatusPush"] | components["schemas"]["PointPush"] | components["schemas"]["ChangedPush"] | components["schemas"]["RoundPush"] | components["schemas"]["DiffPush"] | components["schemas"]["StoryPush"] | components["schemas"]["StoryAskingPush"] | components["schemas"]["ChecksPush"] | components["schemas"]["FindingsPush"] | components["schemas"]["EndedPush"];
         /**
          * SessionHello
          * @description What the browser says on connecting, and whenever its threads change.
@@ -580,6 +620,21 @@ export interface components {
              * @enum {string}
              */
             type: "story";
+        };
+        /**
+         * TakeFindings
+         * @description Response for GET /api/findings — the findings on the lines one take added, and how far their reading got.
+         *
+         *     The take is the one `GET /api/diff` names: a page draws them on the take they are of, and on no other.
+         */
+        TakeFindings: {
+            /** Take */
+            take: number;
+            reading: components["schemas"]["FindingsReading"];
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Failed */
+            failed: string[];
         };
         /**
          * ThreadAsHanded

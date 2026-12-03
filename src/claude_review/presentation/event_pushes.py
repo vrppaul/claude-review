@@ -14,6 +14,7 @@ from claude_review.domain.page_events import (
     ChecksChanged,
     DiffRetaken,
     FileShown,
+    FindingsChanged,
     PageEvent,
     ReviewEnded,
     RoundBegan,
@@ -30,6 +31,7 @@ from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, Nam
 from claude_review.presentation.schemas.base import made_or_none
 from claude_review.presentation.schemas.checks import Check
 from claude_review.presentation.schemas.content import StoryAsking
+from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.pushes import (
     AnswererPush,
     ChangedPush,
@@ -37,6 +39,7 @@ from claude_review.presentation.schemas.pushes import (
     ChecksPush,
     DiffPush,
     EndedPush,
+    FindingsPush,
     HandedPush,
     PointPush,
     ProgressPush,
@@ -95,6 +98,8 @@ def push_of(event: PageEvent) -> ServerPush:
             return StoryAskingPush(asking=made_or_none(StoryAsking.from_domain, event.asking))
         case ChecksChanged():
             return ChecksPush(checks=[Check.from_domain(check) for check in event.checks])
+        case FindingsChanged():
+            return FindingsPush(findings=TakeFindings.from_domain(event.findings))
         case ReviewEnded():
             return EndedPush(finished=event.finished)
         case _:

@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict
 
-from claude_review.domain.interfaces import Clock
+from claude_review.domain.interfaces import Clock, Detector
 from claude_review.domain.kept_review import KeptReview
 from claude_review.domain.models import GuideState, ReaderSettings
 from claude_review.hosting.workspace import ReaderFiles, ReviewWorkspace
@@ -11,6 +11,8 @@ from claude_review.presentation.app import create_app
 from claude_review.presentation.broadcast import PAGE_BACKLOG, BrowserBroadcast
 from claude_review.repositories.image_store import DirectoryImageStore
 from claude_review.repositories.json_record_store import JsonRecordStore
+from claude_review.services.code_names.outlines import NamesParsing
+from claude_review.services.findings.builtin.detector import BuiltinDetector
 from claude_review.services.image_service import REVIEW_IMAGE_QUOTA, ImageService
 from claude_review.services.reader_record_service import ReaderRecords, ReaderRecordService
 from claude_review.services.review.content_sources import CodeRead, content_source
@@ -49,18 +51,24 @@ def host_review(
     reader's settings: the app reads and changes them, and the review reads
     as it opens whether its story is written then. What the review keeps of
     itself is kept in the workspace too. Whoever hosts it says how it parses
-    the names outlining files, and where it keeps them.
+    the names outlining files, and where it keeps them; the review's
+    detectors parse in the same processes.
     """
     broadcast = BrowserBroadcast(backlog=PAGE_BACKLOG, identity=opening.identity_digest)
     records = _reader_records(reader_files)
     review = Review(
-        content_source(opening, code=code, clock=clock),
+        content_source(opening, code=code, detectors=review_detectors(code.parsing), clock=clock),
         page=broadcast,
         clock=clock,
         images=ImageService(DirectoryImageStore(workspace.images), REVIEW_IMAGE_QUOTA),
         record=ReviewRecord(JsonRecordStore(workspace.record, KeptReview), settings=records.settings),
     )
     return HostedReview(review=review, app=create_app(review, broadcast, records))
+
+
+def review_detectors(parsing: NamesParsing) -> list[Detector]:
+    """What reads each take of a review's change for findings: a detector added is one more here."""
+    return [BuiltinDetector(parsing.executor)]
 
 
 def _reader_records(reader_files: ReaderFiles) -> ReaderRecords:

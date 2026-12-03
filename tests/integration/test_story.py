@@ -520,6 +520,8 @@ async def page_reading_the_story(
         content_source(
             opening,
             code=CodeRead(repository=GitRepository(objects=workspace.objects), parsing=parsing_in_tests()),
+            # The story is told of the change, whatever is found in it
+            detectors=[],
             clock=clock,
         ),
         page=page,
@@ -544,8 +546,8 @@ async def test_a_page_told_the_diff_was_taken_again_reads_the_story_already_foll
 
     await review.retake()
 
-    [*_, (told, held)] = page_reading_the_story.read
-    assert (told, held) == (DiffRetaken, review.story_held())
+    held_as_told = dict(page_reading_the_story.read)
+    assert held_as_told[DiffRetaken] == review.story_held()
 
 
 async def test_where_the_review_stands_says_how_the_readers_asking_for_a_story_stands(review: Review) -> None:

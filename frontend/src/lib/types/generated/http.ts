@@ -337,6 +337,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Findings
+         * @description Say what the review's detectors found on the lines the latest take added, and how far their reading got.
+         *
+         *     Read in the background after each take: while it is, the answer says so
+         *     and holds nothing, and a push says when it is read. A review of files or
+         *     of a conversation finds nothing.
+         */
+        get: operations["get_findings_api_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/anchors/follow": {
         parameters: {
             query?: never;
@@ -1320,6 +1344,32 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * Finding
+         * @description What one rule found on a line the change added, and what the finding is known by across takes.
+         */
+        Finding: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Rule */
+            rule: string;
+            /** Path */
+            path: string;
+            /** Line */
+            line: number;
+            /** Message */
+            message: string;
+        };
+        /**
+         * FindingsReading
+         * @description How far the findings of a take have got.
+         *
+         *     DETECTING — its files are being read.
+         *     READ — every detector that could has said what it found.
+         *     UNREAD — its files could not be read: nothing can be said of them.
+         * @enum {string}
+         */
+        FindingsReading: "detecting" | "read" | "unread";
         /**
          * FollowRequest
          * @description Request body for POST /api/anchors/follow — where these are now.
@@ -2479,6 +2529,21 @@ export interface components {
             ended: boolean;
         };
         /**
+         * TakeFindings
+         * @description Response for GET /api/findings — the findings on the lines one take added, and how far their reading got.
+         *
+         *     The take is the one `GET /api/diff` names: a page draws them on the take they are of, and on no other.
+         */
+        TakeFindings: {
+            /** Take */
+            take: number;
+            reading: components["schemas"]["FindingsReading"];
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Failed */
+            failed: string[];
+        };
+        /**
          * Theme
          * @description How the review is coloured: as the system says, or always light or dark.
          * @enum {string}
@@ -3477,6 +3542,35 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    get_findings_api_findings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeFindings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

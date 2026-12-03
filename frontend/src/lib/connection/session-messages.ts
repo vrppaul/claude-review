@@ -30,6 +30,7 @@ const PUSH_KINDS: Record<ServerPush['type'], true> = {
 	story: true,
 	story_asking: true,
 	checks: true,
+	findings: true,
 	ended: true
 };
 

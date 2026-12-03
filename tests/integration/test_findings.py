@@ -1,0 +1,64 @@
+"""Functional requirement tests for the findings a review serves: what its detectors found on the lines a take added.
+
+The review reads each take in the background, from the tree git wrote it
+down as: the page asks for the findings, and is pushed them whole each
+time they change. These run on git, over the review's own detectors.
+"""
+
+from pathlib import Path
+
+from claude_review.presentation.schemas.pushes import FindingsPush
+from tests.helpers import (
+    ReviewFactory,
+    git,
+    next_push,
+    open_session,
+    page_client,
+    repository_opening,
+    until_the_findings_are_read,
+    write_files,
+)
+
+OUTER = "src/outer.py"
+# A helper nested before the change, which it leaves alone, and one the change adds
+KEPT_NESTED = "def kept():\n    def old():\n        pass\n"
+ADDED_NESTED = "\n\ndef outer():\n    def inner():\n        pass\n"
+ADDED_LATER = "\n\ndef later():\n    def again():\n        pass\n"
+NESTED_FUNCTION = "builtin/nested-function"
+RETAKE_ROUTE = "/api/retake"
+
+
+async def test_the_findings_are_served_of_the_lines_the_take_on_screen_added(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", "kept")
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        served = until_the_findings_are_read(review_page)
+        take = review_page.get("/api/diff").json()["take"]
+
+    assert (served["take"], served["failed"]) == (take, [])
+    assert [(found["path"], found["line"], found["rule"], found["message"]) for found in served["findings"]] == [
+        (OUTER, 7, NESTED_FUNCTION, "`inner` is defined inside another function")
+    ]
+
+
+async def test_a_retake_pushes_that_its_take_is_being_read_and_then_its_findings(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        until_the_findings_are_read(review_page)
+        with open_session(review_page) as socket:
+            write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED + ADDED_LATER})
+            review_page.post(RETAKE_ROUTE, json={})
+            detecting = next_push(socket, FindingsPush).findings
+            read = next_push(socket, FindingsPush).findings
+        take = review_page.get("/api/diff").json()["take"]
+
+    assert [(detecting.take, detecting.reading), (read.take, read.reading)] == [(take, "detecting"), (take, "read")]
+    assert [found.line for found in read.findings] == [2, 7, 12]

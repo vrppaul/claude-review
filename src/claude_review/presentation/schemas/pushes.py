@@ -10,6 +10,7 @@ from claude_review.presentation.schemas.agent import AgentStatus, AgentWork, Nam
 from claude_review.presentation.schemas.base import Schema
 from claude_review.presentation.schemas.checks import Check
 from claude_review.presentation.schemas.content import ChangesSince, StoryAsking
+from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.threads import Anchor, ThreadAsHanded
 
 
@@ -30,6 +31,7 @@ class PushKind(StrEnum):
     STORY — a story was told of the change.
     STORY_ASKING — how the reader's asking for a story now stands.
     CHECKS — the checks the agent ran, as they now stand.
+    FINDINGS — the findings on the lines the take on screen added, as they now stand.
     ENDED — the review is over.
     """
 
@@ -47,6 +49,7 @@ class PushKind(StrEnum):
     STORY = auto()
     STORY_ASKING = auto()
     CHECKS = auto()
+    FINDINGS = auto()
     ENDED = auto()
 
 
@@ -175,6 +178,16 @@ class ChecksPush(Push):
     checks: list[Check]
 
 
+class FindingsPush(Push):
+    """The findings of the take on screen, whole, as GET /api/findings says them: being read, read, or unreadable.
+
+    After a retake it follows the diff's push, of the new take; the page draws findings only on the take they are of.
+    """
+
+    type: Literal[PushKind.FINDINGS] = PushKind.FINDINGS
+    findings: TakeFindings
+
+
 class EndedPush(Push):
     """The review is over, and this is the last thing told: the page lets go of it rather than reach for it again.
 
@@ -204,6 +217,7 @@ type ServerPush = Annotated[
     | StoryPush
     | StoryAskingPush
     | ChecksPush
+    | FindingsPush
     | EndedPush,
     Field(discriminator="type"),
 ]

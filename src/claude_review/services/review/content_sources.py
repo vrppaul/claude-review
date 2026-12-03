@@ -2,10 +2,10 @@
 
 A review of a repository can be read against other bases, widened past its
 hunks, taken again after a round, watched for the tree moving under it,
-asked where a name in it stands and which names the change touched, and
-opened at a file the change did not touch.
-Files and a conversation can do none of that. Each kind of review answers
-for itself here, and its host picks the kind by what was opened
+asked where a name in it stands and which names the change touched, read
+for findings on the lines it added, and opened at a file the change did not
+touch. Files and a conversation can do none of that. Each kind of review
+answers for itself here, and its host picks the kind by what was opened
 (`content_source`). The one thing the review asks a source about its kind
 is whether its content is a change (`is_a_change`), once, as it makes its
 story: what a story can be told of.
@@ -28,7 +28,8 @@ from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.code_names import CodePlace, FileNamesTouched, NameFound, NamesFound, NamesTouched
 from claude_review.domain.exceptions import NoRepositoryError, TakeNotWrittenError
-from claude_review.domain.interfaces import Clock, GitError, ReviewedRepository, StagedTree
+from claude_review.domain.findings import TakeFindings
+from claude_review.domain.interfaces import Clock, Detector, GitError, ReviewedRepository, StagedTree
 from claude_review.domain.models import (
     ChangedSinceRound,
     DiffFile,
@@ -47,8 +48,10 @@ from claude_review.services.code_names.outlines import NamesParsing, Outlines, S
 from claude_review.services.code_names.touched import read_names_touched
 from claude_review.services.diff_reading import read_diff, read_diff_between
 from claude_review.services.files_of_take import FilesOfTake
+from claude_review.services.findings.take_detection import TakeDetection
 from claude_review.services.review.review_checks import TreesWritten
 from claude_review.services.review.review_content import ReviewContent, TakesCompared
+from claude_review.services.review.review_findings import FindingsSource
 from claude_review.services.review.review_lifetime import ReviewLifetime
 from claude_review.services.review.review_versions import ReviewVersions
 from claude_review.services.review.round_tracker import RoundBeingWritten
@@ -96,8 +99,9 @@ class Retaken(BaseModel):
     changes: ChangedSinceRound | None
 
 
-class ContentSource(TakesCompared, TreesWritten):
-    """What a review asks of where its content comes from: its takes, what changed between two, the tree written.
+class ContentSource(TakesCompared, TreesWritten, FindingsSource):
+    """What a review asks of where its content comes from: its takes, what changed between two, the tree written, what
+    its detectors find.
 
     It carries too the opening it was made from, which the review reads its
     name and kind from: made from one opening, it cannot be paired with another.
@@ -187,6 +191,7 @@ class RepositorySource(ContentSource):
         opened: OpenedRepository,
         *,
         code: CodeRead,
+        detectors: list[Detector],
         clock: Clock,
     ) -> None:
         repository = code.repository
@@ -197,6 +202,7 @@ class RepositorySource(ContentSource):
         self._watcher = TreeWatcherService(repository)
         self._names = NameLookup(repository, opened.root)
         self._outlines = Outlines(repository, opened.root, code.parsing)
+        self._detection = TakeDetection(repository, opened.root, detectors)
         self._files_of_take = FilesOfTake(repository, opened.root)
         self._versions = ReviewVersions(repository, clock, opened)
         # Held while the diff is taken again, so two retakes never interleave
@@ -424,6 +430,17 @@ class RepositorySource(ContentSource):
         )
 
     @override
+    async def findings_of(self, content: ReviewContent) -> TakeFindings:
+        """Read from the tree the take was written down as, never the disk, so its lines are the diff's: against
+        the pinned base, so whatever base a page reads, a finding stands on a line the review's own diff added."""
+        try:
+            found = await self._detection.detect(_tree_written(content), content.files)
+        except (TakeNotWrittenError, GitError) as unread:
+            log.warning("findings_unread", take=content.take, reason=str(unread))
+            return TakeFindings.unread(content.take)
+        return found.read_in(content.take)
+
+    @override
     async def file_of_take(self, path: str) -> OpenedFileOfTake:
         """Read from the tree the take on screen was written down as, never the disk, so its lines are the diff's.
 
@@ -566,6 +583,11 @@ class FixedSource(ContentSource):
         raise NoRepositoryError(msg)
 
     @override
+    async def findings_of(self, content: ReviewContent) -> TakeFindings:
+        """Nothing: what was read once is no change to a repository's code, which is what detectors read."""
+        return TakeFindings.none_to_find(content.take)
+
+    @override
     async def file_of_take(self, path: str) -> OpenedFileOfTake:
         """Raises: NoRepositoryError, always: what was read once is every file there is to open."""
         msg = "No repository to open a file the review does not hold from"
@@ -614,11 +636,12 @@ class CodeRead(BaseModel):
     parsing: NamesParsing
 
 
-def content_source(opening: ReviewOpening, *, code: CodeRead, clock: Clock) -> ContentSource:
-    """Where this review's content comes from: a repository's change from the repository, whenever it is taken."""
+def content_source(opening: ReviewOpening, *, code: CodeRead, detectors: list[Detector], clock: Clock) -> ContentSource:
+    """Where this review's content comes from: a repository's change from the repository, whenever it is taken, and
+    looked at by the detectors."""
     match opening.source:
         case OpenedRepository() as opened:
-            return RepositorySource(opening, opened, code=code, clock=clock)
+            return RepositorySource(opening, opened, code=code, detectors=detectors, clock=clock)
         case OfFiles() | OfConversation():
             return FixedSource(opening)
         case _:

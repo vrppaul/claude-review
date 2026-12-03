@@ -54,6 +54,7 @@ from claude_review.presentation.schemas.content import (
     VersionsResponse,
     where_from_domain,
 )
+from claude_review.presentation.schemas.findings import TakeFindings
 from claude_review.presentation.schemas.story import StoryHeld, StoryResponse
 from claude_review.presentation.schemas.threads import (
     AskRequest,
@@ -319,6 +320,17 @@ async def get_file_of_take(
     Whole where the review reads its lines; one that is not text, or too large, says so and shows none.
     """
     return FileOfTakeResponse.from_domain(await review.file_of_take(path))
+
+
+@router.get("/findings")
+async def get_findings(review: ReviewDep) -> TakeFindings:
+    """Say what the review's detectors found on the lines the latest take added, and how far their reading got.
+
+    Read in the background after each take: while it is, the answer says so
+    and holds nothing, and a push says when it is read. A review of files or
+    of a conversation finds nothing.
+    """
+    return TakeFindings.from_domain(review.findings_held())
 
 
 @router.post("/anchors/follow", responses=refusals(takes=Takes.JSON_BODY))

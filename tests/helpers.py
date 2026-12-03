@@ -97,6 +97,7 @@ SESSION_MESSAGES = TypeAdapter[SessionMessage](SessionMessage)
 REVIEW_ROUTE = "/api/review"
 DIFF_ROUTE = "/api/diff"
 CATCH_UP_ROUTE = "/api/catch-up"
+FINDINGS_ROUTE = "/api/findings"
 CONVERSATION_ROUTE = "/api/conversation"
 EVENTS_ROUTE = "/api/events"
 IMAGES_ROUTE = "/api/images"
@@ -582,6 +583,11 @@ def until_the_review_is_on_round(client: TestClient, round_number: int) -> None:
 def until_the_review_holds_threads(client: TestClient, count: int) -> list[dict]:
     """Return the threads the review holds, once it holds as many as the page sent."""
     return next(reading["threads"] for reading in _readings(client, CATCH_UP_ROUTE) if len(reading["threads"]) == count)
+
+
+def until_the_findings_are_read(client: TestClient) -> dict:
+    """Return the findings of the take on screen, once the review has read them: it does in the background."""
+    return next(reading for reading in _readings(client, FINDINGS_ROUTE) if reading["reading"] == "read")
 
 
 def _readings(client: TestClient, route: str) -> Iterator[dict]:
