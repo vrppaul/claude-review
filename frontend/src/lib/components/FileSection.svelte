@@ -58,7 +58,7 @@
 	const offersItsBlame = $derived(offersBlame(review, file));
 	const blamed = $derived(showsBlame(review, file));
 	// Who changed its lines last, read once its lines are built, and the pane of a run's history
-	const blame = new FileBlame(review.diff.blame, () => file);
+	const blame = new FileBlame(review.diff.blame, () => file.path);
 
 	let changedSinceFailed = $state<string | null>(null);
 
@@ -140,6 +140,7 @@
 					label={SHOW_BLAME}
 					testId="toggle-blame"
 					aria-pressed={blamed}
+					{@attach (toggle: HTMLElement) => blame.toggleDrawn(toggle)}
 					onclick={() => review.reading.chooseBlame(file.path, !blamed, review.settings.current.blame_every_file)}
 				>
 					<Icon name="commit" size="xs" />

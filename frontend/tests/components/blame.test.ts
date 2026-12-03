@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, within } from '@testing-library/svelte';
+import { render, waitFor, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
 import { Settings } from '$lib/reader/settings.svelte';
@@ -125,6 +125,21 @@ describe('who changed each line of a file last', () => {
 		expect(server.requestsTo('GET /api/blame')).toHaveLength(2);
 	});
 
+	it('hands the keyboard to the first run once Try again reads it', async () => {
+		const user = userEvent.setup();
+		const server = blamingServer();
+		server.refuse('GET /api/blame', SERVER_ERROR, 'git could not say');
+		const review = openReview({ files: [file] });
+		const { getByTestId, findByTestId, getAllByTestId } = render(FileSection, inReview(review, { file }));
+		await user.click(getByTestId('toggle-blame'));
+		await findByTestId('blame-failed');
+		server.answer('GET /api/blame', BLAME);
+
+		await user.click(getByTestId('blame-again'));
+
+		await waitFor(() => expect(document.activeElement).toBe(getAllByTestId('blame-label')[0]));
+	});
+
 	it("is not offered while the diff is read against a base narrower than the review's own", () => {
 		blamingServer();
 		const review = openReview({ files: [file], diff: { base: sinceRound(1) } });
@@ -189,6 +204,33 @@ describe('the history of a run of lines', () => {
 		await user.click(first!);
 		return { user, server, ...drawn };
 	}
+
+	it('closes at a press on the label it opened by', async () => {
+		const { user, findByTestId, getAllByTestId, queryByTestId } = await historyOpened();
+		await findByTestId('blame-history-summary');
+
+		await user.click(getAllByTestId('blame-label')[0]!);
+
+		expect(queryByTestId('blame-history')).toBeNull();
+	});
+
+	it('goes with its label as the setting puts who changed the lines away, and stays gone once it shows them again', async () => {
+		const user = userEvent.setup();
+		const server = blamingServer();
+		keepingSettings(server);
+		const settings = new Settings();
+		const review = openReview({ files: [file], settings });
+		await settings.change({ blame_every_file: true });
+		const { findAllByTestId, findByTestId, queryByTestId } = render(FileSection, inReview(review, { file }));
+		await user.click((await findAllByTestId('blame-label'))[0]!);
+		await findByTestId('blame-history-summary');
+		await settings.change({ blame_every_file: false });
+
+		await settings.change({ blame_every_file: true });
+
+		await findAllByTestId('blame-label');
+		expect(queryByTestId('blame-history')).toBeNull();
+	});
 
 	it('opens by its label at the newest change, asking for the lines of the run drawn', async () => {
 		const { server, findByTestId, getByText } = await historyOpened();

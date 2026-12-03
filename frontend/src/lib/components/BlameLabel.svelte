@@ -18,12 +18,11 @@
 	const commit = $derived(stretch.run.commit);
 
 	/**
-	 * The pane goes with its label, as the lines are drawn again or put away: told to the blame the label was drawn
-	 * for, which its section may have put away by the time the label goes.
+	 * The label announces itself to the blame it is drawn for, and is let go as it goes, with the pane by it: never
+	 * to the blame its prop names then, which its section may have put away by the time the label goes.
 	 */
-	function goneWithItsPane(label: HTMLElement): () => void {
-		const drawnFor = untrack(() => blame);
-		return () => drawnFor.labelGone(label);
+	function announce(label: HTMLElement): () => void {
+		return untrack(() => blame).labelDrawn(label);
 	}
 </script>
 
@@ -38,7 +37,7 @@
 	aria-expanded={blame.isOpen(stretch)}
 	onclick={(event: MouseEvent & { currentTarget: HTMLButtonElement }) =>
 		blame.toggleHistory(stretch, event.currentTarget)}
-	{@attach goneWithItsPane}
+	{@attach announce}
 >
 	<span class="cr-blame-age">{ageOf(commit.at, readAt)}</span>
 	<span class="cr-blame-summary">{commit.summary}</span>

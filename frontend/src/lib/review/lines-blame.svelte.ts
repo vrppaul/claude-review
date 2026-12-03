@@ -5,14 +5,13 @@
  * page lives. The base never moves, so what git said of it holds; the server
  * keeps none of it.
  *
- * Each is kept by what identifies it: a file by where the base holds it,
- * which is where it moved from if the change moved it, and a run by that and
- * its lines.
+ * Each is asked and kept by the path the diff names its file by, where the
+ * server finds the file in the base, and a run by that and its lines.
  */
 
 import { SvelteMap } from 'svelte/reactivity';
 import { readBlame, readLineHistory } from '$lib/api/review-api';
-import type { BlameRun, DiffFile, LinesChange } from '$lib/types';
+import type { BlameRun, LinesChange } from '$lib/types';
 import { messageOf } from '$lib/utils/errors';
 
 /** What reading something came to: on its way, read, or why it could not be. */
@@ -41,14 +40,9 @@ interface BaseLines {
 // A read on its way
 const READING = { kind: 'reading' } as const;
 
-/** Where the review's base holds a file of the change: where it moved from, if the change moved it. */
-function pathInBase(file: DiffFile): string {
-	return file.old_path ?? file.path;
-}
-
-/** What a run's history is kept by: its file where the base holds it, and its lines. */
-function runKey(file: DiffFile, lines: BaseLines): string {
-	return JSON.stringify([pathInBase(file), lines.first, lines.last]);
+/** What a run's history is kept by: its file's path, and its lines. */
+function runKey(path: string, lines: BaseLines): string {
+	return JSON.stringify([path, lines.first, lines.last]);
 }
 
 /** Each line of a file's blame by its number in the base, to the run it stands in. */
@@ -79,14 +73,14 @@ async function readInto<Value>(
 }
 
 /** A file's blame as it is drawn, out of what the review said. */
-async function blameDrawn(file: DiffFile): Promise<BlameDrawn> {
-	const blame = await readBlame(file.path);
+async function blameDrawn(path: string): Promise<BlameDrawn> {
+	const blame = await readBlame(path);
 	return { runs: runsByLine(blame.runs), readAt: Date.now() };
 }
 
 /** A run's history as its pane shows it, out of what the review said. */
-async function historyRead(file: DiffFile, lines: BaseLines): Promise<HistoryRead> {
-	const history = await readLineHistory(file.path, lines.first, lines.last);
+async function historyRead(path: string, lines: BaseLines): Promise<HistoryRead> {
+	const history = await readLineHistory(path, lines.first, lines.last);
 	return { changes: history.changes, older: history.older, readAt: Date.now() };
 }
 
@@ -95,22 +89,22 @@ export class LinesBlame {
 	readonly #histories = new SvelteMap<string, ReadOf<HistoryRead>>();
 
 	/** What reading a file's blame came to; on its way until it is asked for. */
-	blameOf(file: DiffFile): ReadOf<BlameDrawn> {
-		return this.#blames.get(pathInBase(file)) ?? READING;
+	blameOf(path: string): ReadOf<BlameDrawn> {
+		return this.#blames.get(path) ?? READING;
 	}
 
-	/** Read a file's blame, unless it is read or on its way: again where its read failed. */
-	readBlameOf(file: DiffFile): void {
-		void readInto(this.#blames, pathInBase(file), () => blameDrawn(file));
+	/** Read a file's blame, unless it is read or on its way: again where its read failed. Done once it is read. */
+	async readBlameOf(path: string): Promise<void> {
+		await readInto(this.#blames, path, () => blameDrawn(path));
 	}
 
 	/** What reading the history of a run of a file's lines came to; on its way until it is asked for. */
-	historyOf(file: DiffFile, lines: BaseLines): ReadOf<HistoryRead> {
-		return this.#histories.get(runKey(file, lines)) ?? READING;
+	historyOf(path: string, lines: BaseLines): ReadOf<HistoryRead> {
+		return this.#histories.get(runKey(path, lines)) ?? READING;
 	}
 
 	/** Read the history of a run of a file's lines, unless it is read or on its way: again where its read failed. */
-	readHistoryOf(file: DiffFile, lines: BaseLines): void {
-		void readInto(this.#histories, runKey(file, lines), () => historyRead(file, lines));
+	readHistoryOf(path: string, lines: BaseLines): void {
+		void readInto(this.#histories, runKey(path, lines), () => historyRead(path, lines));
 	}
 }

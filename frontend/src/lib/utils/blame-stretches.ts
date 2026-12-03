@@ -30,10 +30,18 @@ function shownNumber(drawn: DrawnLine): number {
 	return drawn.line.new_number ?? drawn.line.old_number ?? NO_NUMBER;
 }
 
-/** The run a drawn row stands in; none for a row the change added, or one whose line no run holds. */
-function runOf(drawn: DrawnLine | null, runs: ReadonlyMap<number, BlameRun>): BlameRun | undefined {
-	if (drawn === null || drawn.line.old_number === null) return undefined;
-	return runs.get(drawn.line.old_number);
+/** A drawn row whose line the base holds: its line's number there, and the run it stands in. */
+interface BlamedRow {
+	drawn: DrawnLine;
+	line: number;
+	run: BlameRun;
+}
+
+/** A drawn row as its blame holds it; none for a row the change added, or one whose line no run holds. */
+function blamedRow(drawn: DrawnLine | null, runs: ReadonlyMap<number, BlameRun>): BlamedRow | null {
+	const line = drawn?.line.old_number ?? null;
+	const run = line === null ? undefined : runs.get(line);
+	return drawn === null || line === null || run === undefined ? null : { drawn, line, run };
 }
 
 /**
@@ -51,17 +59,17 @@ export function blameStretches(
 	// Whether a row was drawn above the one at hand in the hunk
 	let rowAbove = false;
 	for (const drawn of rows) {
-		const run = runOf(drawn, runs);
-		if (drawn === null || run === undefined) {
+		const blamed = blamedRow(drawn, runs);
+		if (blamed === null) {
 			open = null;
-		} else if (open !== null && open.run === run) {
-			open.last = drawn.line.old_number ?? open.last;
-			open.lastShown = shownNumber(drawn);
+		} else if (open !== null && open.run === blamed.run) {
+			open.last = blamed.line;
+			open.lastShown = shownNumber(blamed.drawn);
 		} else {
-			const line = drawn.line.old_number ?? NO_NUMBER;
-			const shown = shownNumber(drawn);
+			const { line, run } = blamed;
+			const shown = shownNumber(blamed.drawn);
 			open = { run, first: line, last: line, firstShown: shown, lastShown: shown, ruledOff: rowAbove };
-			stretches.set(drawn.key, open);
+			stretches.set(blamed.drawn.key, open);
 		}
 		rowAbove = true;
 	}

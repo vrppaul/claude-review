@@ -3,7 +3,7 @@
 	import type { FileToDraw } from '$lib/types';
 	import { useNamesInTheCode, useReview } from '$lib/review/context';
 	import CodeMark from '$lib/ui/CodeMark.svelte';
-	import ReadingOrFailed from '$lib/ui/ReadingOrFailed.svelte';
+	import ReadFailed from '$lib/ui/ReadFailed.svelte';
 	import type { FileBlame } from './file-blame.svelte';
 	import { type Extent, FileDrawing, type FileView } from './file-drawing.svelte';
 	import FileNotes from './FileNotes.svelte';
@@ -44,15 +44,12 @@
 
 	const blameRead = $derived(drawing.blame?.outcome ?? null);
 
-	// What its blame on its way would say; its column stands empty instead, so the code beside it never moves
-	const READING_BLAME = 'Reading who changed each line last';
-
 	// Who changed its lines last is read as they are built and it is shown, never for lines not built: the first
 	// time, and again once it is shown anew after a read that failed. What the read writes is not followed, or a
 	// failure would read again at once
 	$effect(() => {
 		const shown = drawing.blame;
-		if (shown !== null) untrack(() => shown.read());
+		if (shown !== null) untrack(() => void shown.read());
 	});
 </script>
 
@@ -63,10 +60,9 @@
 {#if drawing.blame !== null && blameRead?.kind === 'failed'}
 	{@const failedBlame = drawing.blame}
 	<div class="p-3">
-		<ReadingOrFailed
-			read={blameRead}
-			reading={READING_BLAME}
-			readAgain={() => failedBlame.read()}
+		<ReadFailed
+			why={blameRead.why}
+			readAgain={() => void failedBlame.readAgain()}
 			takesTheKeyboard={false}
 			testId="blame"
 		/>
