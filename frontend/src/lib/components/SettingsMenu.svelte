@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { DiffLayout, Theme } from '$lib/types';
 	import {
 		chosenByAsTheReviewOpens,
@@ -46,9 +46,16 @@
 	const pane = review.settingsPane;
 	const heading = $derived(pane.page === 'rules' ? RULES : SETTINGS);
 	// On its page of rules, the way back to its settings, at its head
-	const back = $derived<PaneBack | undefined>(
-		pane.page === 'rules' ? { to: SETTINGS, go: () => pane.showSettings() } : undefined
-	);
+	const back = $derived<PaneBack | undefined>(pane.page === 'rules' ? { to: SETTINGS, go: backToSettings } : undefined);
+	// The button that leads to the page of rules, which takes the keyboard back on the way back
+	let setUpRules = $state<HTMLButtonElement>();
+
+	/** Back to the settings, the keyboard on the button that led away from them. */
+	async function backToSettings(): Promise<void> {
+		pane.showSettings();
+		await tick();
+		setUpRules?.focus();
+	}
 	const rulesSaid = $derived.by(() => {
 		const standing = review.rules.standing;
 		if (standing.kind !== 'read') return RULES_UNREAD;
@@ -174,7 +181,13 @@
 				<section class="mt-2 flex flex-col gap-(--cr-settings-gap)" data-testid="rules-section">
 					<Heading tag="h3" heads="list">{RULES}</Heading>
 					<Setting label={rulesSaid} testId="rules-setting">
-						<Button tone="secondary" size="xs" testId="set-up-rules" onclick={() => pane.showRules(null)}>
+						<Button
+							bind:element={setUpRules}
+							tone="secondary"
+							size="xs"
+							testId="set-up-rules"
+							onclick={() => pane.showRules(null)}
+						>
 							Set up rules
 						</Button>
 					</Setting>

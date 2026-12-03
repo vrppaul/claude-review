@@ -11,7 +11,8 @@
 
 import { SvelteSet } from 'svelte/reactivity';
 import { focusWhatRemains } from '$lib/dom/keyboard';
-import type { BlameDrawn, LinesBlame, ReadOf } from '$lib/review/lines-blame.svelte';
+import type { BlameDrawn, LinesBlame } from '$lib/review/lines-blame.svelte';
+import type { ReadOf } from '$lib/utils/read-of';
 import type { BlameStretch } from '$lib/utils/blame-stretches';
 import { LineHistoryShown } from './line-history.svelte';
 

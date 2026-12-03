@@ -40,6 +40,11 @@ export class SettingsPane {
 		this.#open = true;
 	}
 
+	/** The card's rule is in sight on the page of rules: no later read brings it there again. */
+	sighted(): void {
+		this.#pointed = null;
+	}
+
 	/** Back from its page of rules to its settings. */
 	showSettings(): void {
 		this.#page = 'settings';

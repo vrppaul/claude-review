@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { useReview } from '$lib/review/context';
 	import type { RuleChoice, RuleStanding } from '$lib/types';
 	import EmptyNote from '$lib/ui/EmptyNote.svelte';
+	import Failure from '$lib/ui/Failure.svelte';
 	import Filter from '$lib/ui/Filter.svelte';
 	import Heading from '$lib/ui/Heading.svelte';
 	import ReadingOrFailed from '$lib/ui/ReadingOrFailed.svelte';
@@ -33,9 +34,11 @@
 		return [rule.title, rule.id, rule.catches].some((said) => said.toLowerCase().includes(sought));
 	}
 
-	/** Opened on a card's rule, the list brings that rule's row into sight as it is drawn. */
+	/** Opened on a card's rule, the list brings that rule's row into sight once, as it is first drawn. */
 	function sightedIfPointed(row: HTMLElement, rule: string): void {
-		if (pane.pointed === rule) void tick().then(() => row.scrollIntoView({ block: 'nearest' }));
+		if (untrack(() => pane.pointed) !== rule) return;
+		pane.sighted();
+		void tick().then(() => row.scrollIntoView({ block: 'nearest' }));
 	}
 </script>
 
@@ -80,6 +83,10 @@
 									{/each}
 								</Segmented>
 							</Setting>
+							{#if review.rules.choiceFailed?.rule === rule.id}
+								<!-- Under the rule whose choice failed: the choices stay, to try again -->
+								<Failure stands="inline" testId="rule-choice-failed" said={review.rules.choiceFailed.why} />
+							{/if}
 						</div>
 					{/each}
 				</section>

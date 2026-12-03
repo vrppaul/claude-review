@@ -5,7 +5,8 @@
  * (LinesBlame); the pane keeps only where in it the reader stands.
  */
 
-import type { HistoryRead, ReadOf } from '$lib/review/lines-blame.svelte';
+import type { HistoryRead } from '$lib/review/lines-blame.svelte';
+import type { ReadOf } from '$lib/utils/read-of';
 import type { LinesChange } from '$lib/types';
 
 // The change a history starts at: the newest, the one the run comes from

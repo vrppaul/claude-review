@@ -185,6 +185,13 @@
 		return around?.contains(node) === true || control?.contains(node) === true;
 	}
 
+	// A page of the pane opened from another gives the keyboard to its way back, the first stop of the page: whatever
+	// had it on the page it left is gone. Back on that page, whoever drew the pane gives it to what led away from it
+	$effect(() => {
+		const shown = pane;
+		if (shown && back !== undefined) untrack(() => firstFocusable(shown)?.focus({ preventScroll: true }));
+	});
+
 	// An open pane gives the keyboard to the first of what it holds, unless something in it already has it — a
 	// field it opened on. Only where it holds nothing that takes the keyboard does its close take it. It is given
 	// without moving the screen: the pane is fitted to stand where the reader sees it, and the browser would

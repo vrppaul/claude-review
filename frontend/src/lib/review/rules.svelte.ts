@@ -6,33 +6,55 @@
  */
 
 import { chooseRule, readRules } from '$lib/api/review-api';
-import type { ReadOf } from '$lib/review/lines-blame.svelte';
-import type { RuleChoice, RuleStanding } from '$lib/types';
+import type { RuleChoice, RuleStanding, RulesStanding } from '$lib/types';
 import { messageOf } from '$lib/utils/errors';
+import type { ReadOf } from '$lib/utils/read-of';
+
+/** A choice the review could not keep: the rule, and why. */
+export interface ChoiceFailed {
+	rule: string;
+	why: string;
+}
 
 export class Rules {
 	#standing = $state.raw<ReadOf<readonly RuleStanding[]>>({ kind: 'reading' });
+	#choiceFailed = $state.raw<ChoiceFailed | null>(null);
+	// How many times the rules were asked for, a read or a choice: only the latest answer is taken
+	#asked = 0;
 
 	/** What reading them came to: on their way, read, or why they could not be. */
 	get standing(): ReadOf<readonly RuleStanding[]> {
 		return this.#standing;
 	}
 
+	/** The last choice the review could not keep, said under its rule until another is made. */
+	get choiceFailed(): ChoiceFailed | null {
+		return this.#choiceFailed;
+	}
+
 	/** Read them as the review says they stand now. */
 	async read(): Promise<void> {
-		await this.#take(readRules());
+		const asked = ++this.#asked;
+		try {
+			this.#take(asked, await readRules());
+		} catch (error) {
+			if (asked === this.#asked) this.#standing = { kind: 'failed', why: messageOf(error) };
+		}
 	}
 
 	/** Keep what the reader chose a rule's findings do, and hold the rules as the review then says they stand. */
 	async choose(rule: string, choice: RuleChoice): Promise<void> {
-		await this.#take(chooseRule(rule, choice));
+		const asked = ++this.#asked;
+		this.#choiceFailed = null;
+		try {
+			this.#take(asked, await chooseRule(rule, choice));
+		} catch (error) {
+			if (asked === this.#asked) this.#choiceFailed = { rule, why: messageOf(error) };
+		}
 	}
 
-	async #take(answer: Promise<{ rules: RuleStanding[] }>): Promise<void> {
-		try {
-			this.#standing = { kind: 'read', value: (await answer).rules };
-		} catch (error) {
-			this.#standing = { kind: 'failed', why: messageOf(error) };
-		}
+	/** The rules as an answer says them, unless a later ask was sent since: its answer is the one that stands. */
+	#take(asked: number, answer: RulesStanding): void {
+		if (asked === this.#asked) this.#standing = { kind: 'read', value: answer.rules };
 	}
 }

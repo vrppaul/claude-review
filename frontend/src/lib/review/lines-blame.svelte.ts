@@ -13,9 +13,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { readBlame, readLineHistory } from '$lib/api/review-api';
 import type { BlameRun, LinesChange } from '$lib/types';
 import { messageOf } from '$lib/utils/errors';
-
-/** What reading something came to: on its way, read, or why it could not be. */
-export type ReadOf<Value> = { kind: 'reading' } | { kind: 'read'; value: Value } | { kind: 'failed'; why: string };
+import type { ReadOf } from '$lib/utils/read-of';
 
 /** Who changed a file's lines last: each line's run by its number in the base. */
 export interface BlameDrawn {

@@ -140,13 +140,14 @@ describe('the settings', () => {
 describe('the rules on added lines', () => {
 	const NESTED = ruleStanding();
 	const PASSES_ON = ruleStanding({ id: 'builtin/pass-through', title: 'Passes its call on', choice: 'show' });
+	const SHORT_NAME = ruleStanding({ id: 'builtin/short-name', title: 'Short name' });
 	let server: FakeServer;
 
 	beforeEach(() => {
 		server = takingStoryAskings();
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
-		server.answer('GET /api/rules', { rules: [NESTED, PASSES_ON] });
+		server.answer('GET /api/rules', { rules: [NESTED, PASSES_ON, SHORT_NAME] });
 	});
 
 	/** Open Settings in the header of a review of a change, and let the rules be read. */
@@ -160,23 +161,24 @@ describe('the rules on added lines', () => {
 
 	it('say in Settings how many send by themselves, and list each on their page with what it does', async () => {
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
-		expect(getByTestId('rules-setting').textContent).toContain('1 of 2 send by themselves');
+		expect(getByTestId('rules-setting').textContent).toContain('2 of 3 send by themselves');
 
 		await user.click(getByTestId('set-up-rules'));
 
 		expect(getAllByTestId('rule-setting').map((rule) => rule.textContent.replace(/\s+/g, ' ').trim())).toEqual([
 			'Function inside a function SendShowOff',
-			'Passes its call on SendShowOff'
+			'Passes its call on SendShowOff',
+			'Short name SendShowOff'
 		]);
 		expect(
 			within(getByTestId('rules-page'))
 				.getAllByRole('button', { pressed: true })
 				.map((choice) => choice.textContent.trim())
-		).toEqual(['Send', 'Show']);
+		).toEqual(['Send', 'Show', 'Send']);
 	});
 
 	it('keep what the reader chose a rule’s findings do, and say it as the review then does', async () => {
-		server.answerWith('PUT /api/rules', () => ({ rules: [{ ...NESTED, choice: 'off' }, PASSES_ON] }));
+		server.answerWith('PUT /api/rules', () => ({ rules: [{ ...NESTED, choice: 'off' }, PASSES_ON, SHORT_NAME] }));
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
 		await user.click(getByTestId('set-up-rules'));
 
@@ -197,5 +199,40 @@ describe('the rules on added lines', () => {
 
 		expect(queryByTestId('rules-page')).toBeNull();
 		expect(getByTestId('rules-section')).toBeTruthy();
+	});
+
+	it('give the keyboard to the way back on their page, and to the button that led there on the way back', async () => {
+		const { user, getByTestId } = await settingsOpened();
+		await user.click(getByTestId('set-up-rules'));
+		await settled();
+		expect(document.activeElement).toBe(getByTestId('settings-menu-back'));
+
+		await user.click(getByTestId('settings-menu-back'));
+		await settled();
+
+		expect(document.activeElement).toBe(getByTestId('set-up-rules'));
+	});
+
+	it('open on the settings again after Settings was closed on their page', async () => {
+		const { user, getByTestId, queryByTestId } = await settingsOpened();
+		await user.click(getByTestId('set-up-rules'));
+
+		await user.keyboard('{Escape}');
+		await user.click(getByTestId('settings-toggle'));
+		await settled();
+
+		expect([queryByTestId('rules-page'), queryByTestId('rules-section') !== null]).toEqual([null, true]);
+	});
+
+	it('say under a rule that its choice could not be kept, the list and its choices staying', async () => {
+		server.refuse('PUT /api/rules', 500, 'the rules file could not be written');
+		const { user, getByTestId, getAllByTestId } = await settingsOpened();
+		await user.click(getByTestId('set-up-rules'));
+
+		await user.click(getAllByTestId('rule-off')[0]);
+		await settled();
+
+		expect(getAllByTestId('rule-setting')).toHaveLength(3);
+		expect(getByTestId('rule-choice-failed').textContent).toContain('the rules file could not be written');
 	});
 });
