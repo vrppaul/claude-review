@@ -37,7 +37,7 @@ from pydantic import BaseModel
 from claude_review.domain.checks import CheckReport
 from claude_review.domain.code_names import CodePlace, NameFound, NamesFound, NamesTouched
 from claude_review.domain.exceptions import ReviewEndedError, UnknownFileError
-from claude_review.domain.findings import TakeFindings
+from claude_review.domain.findings import FindingsShown
 from claude_review.domain.interfaces import Clock, PageChannel
 from claude_review.domain.kept_review import KeptReview
 from claude_review.domain.line_history import FileBlame, LinesHistory
@@ -83,6 +83,7 @@ from claude_review.domain.page_events import (
     ThreadsHandedOver,
     TreeMoved,
 )
+from claude_review.domain.rules import RuleChoice, RuleId, RuleStanding
 from claude_review.domain.story import Step, Story, StoryAsking, StoryHeld
 from claude_review.services.anchor_service import AnchorService, LineAnchorHandler, StoryAnchorHandler, TakeUnread
 from claude_review.services.exit_report import exit_report
@@ -152,7 +153,7 @@ class Review:
         self._story = ReviewStory(clock, takes=source, takes_a_story=source.is_a_change)
         self._inbox = AgentInbox(self._lifetime, standing=self._story)
         self._checks = ReviewChecks(source, clock, page)
-        self._findings = ReviewFindings(source, page, self._lifetime)
+        self._findings = ReviewFindings(source, page, self._lifetime, settings=record.settings)
         self._record = record
         # Chosen once: a review of a conversation quotes what each comment is
         # on, since the agent will not have the conversation in front of it
@@ -308,9 +309,22 @@ class Review:
         """How some lines of a file of the change came to be, as the review's base holds them, newest change first."""
         return await self._source.line_history(path, lines)
 
-    def findings_held(self) -> TakeFindings:
-        """The findings on the lines the latest take added, as far as their reading has got."""
-        return self._findings.held
+    async def findings_shown(self) -> FindingsShown:
+        """The findings on the lines the latest take added, as far as their reading has got, as the reader chose
+        each rule's findings do."""
+        return await self._findings.shown()
+
+    async def rules(self) -> list[RuleStanding]:
+        """Every rule the review's detectors run, and what its findings do for the reader now."""
+        return await self._findings.rules()
+
+    async def choose_rule(self, rule: RuleId, choice: RuleChoice) -> list[RuleStanding]:
+        """Keep what the reader chose a rule's findings do in every review, and show the pages the findings again.
+
+        Raises:
+            UnknownRuleError: if none of the review's detectors runs the rule.
+        """
+        return await self._findings.choose(rule, choice)
 
     async def follow(self, anchors: list[Anchor]) -> list[Anchor]:
         """Where each anchor is in the content and the story as they now stand, or that what it was on is gone."""
@@ -329,7 +343,7 @@ class Review:
         kept = await self._record.opening()
         self._rounds.catch_up(kept.round)
         await self._source.open(self._rounds)
-        self._findings.look_at(self._source.content)
+        await self._findings.look_at(self._source.content)
         self._tell_asking(
             await self._story.open(
                 kept.story, self._source.content, round_number=self._rounds.current, wanted=kept.story_wanted
@@ -614,7 +628,7 @@ class Review:
         self._tell_asking(await self._story.follow(self._source.content, round_number=retaken.round))
         self._page.tell(DiffRetaken(file_count=retaken.file_count, changes=retaken.changes))
         # Read in the background: the agent goes on without waiting for the parsing
-        self._findings.look_at(self._source.content)
+        await self._findings.look_at(self._source.content)
         # Now, not as the watch last heard the tree: the agent retakes the moment it stops editing
         await self._checks.measure()
         await self._keep()

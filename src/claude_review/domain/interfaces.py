@@ -17,6 +17,7 @@ from claude_review.domain.findings import Detection, FileToDetect
 from claude_review.domain.line_history import FileBlame, LinesChangesWritten
 from claude_review.domain.models import BlobsAt, Checkout, DiffFile, EpochMillis, FilesRead, GitRef, LineSpan
 from claude_review.domain.page_events import PageEvent
+from claude_review.domain.rules import Rule
 
 
 class Clock(ABC):
@@ -211,6 +212,11 @@ class Detector(ABC):
     @abstractmethod
     def source(self) -> str:
         """Whose rules it runs: the first part of the id of every rule it reports."""
+
+    @property
+    @abstractmethod
+    def rules(self) -> list[Rule]:
+        """Every rule it runs, as each says itself: what it reports of any other is dropped."""
 
     @abstractmethod
     async def detect(self, files: list[FileToDetect]) -> list[Detection]:

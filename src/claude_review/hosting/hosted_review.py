@@ -49,7 +49,8 @@ def host_review(
     with it and handed to both: to the review, as the channel it tells its
     pages through, and to the app, which serves those pages. So are the
     reader's settings: the app reads and changes them, and the review reads
-    as it opens whether its story is written then. What the review keeps of
+    as it opens whether its story is written then, and keeps and reads what
+    the reader chose each rule's findings do. What the review keeps of
     itself is kept in the workspace too. Whoever hosts it says how it parses
     the names outlining files, and where it keeps them; the review's
     detectors parse in the same processes.

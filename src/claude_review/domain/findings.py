@@ -2,24 +2,16 @@
 
 A finding is derived from a take, never written by anyone: a detector reads
 the take's files and says what its rules found where, and the review keeps
-what stands on a line the change added. A rule's id starts with the source
-of the detector that runs it.
+what stands on a line the change added. A page is shown each finding as the
+reader chose its rule's findings do: sent by itself, shown, or not at all.
 """
 
-import re
 from enum import StrEnum, auto
-from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from claude_review.domain.models import FIRST_LINE, FilePath
-
-# What stands between the source of a rule and its own name in its id
-SOURCE_ENDS = "/"
-# A rule's id: the source that runs it and its own name, each lower-case words joined by dashes
-NAME_WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
-RULE_ID = rf"^{NAME_WORDS}{re.escape(SOURCE_ENDS)}{NAME_WORDS}$"
-RuleId = Annotated[str, Field(pattern=RULE_ID)]
+from claude_review.domain.rules import Rule, RuleChoice, RuleId, choice_of
 
 
 class FileToDetect(BaseModel):
@@ -38,11 +30,24 @@ class Finding(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     fingerprint: str
-    rule: RuleId
+    rule: Rule
     path: FilePath
     # Numbered on the take's new side
     line: int = Field(ge=FIRST_LINE)
     message: str
+
+    def shown(self, *, sends: bool) -> FindingShown:
+        """The finding as a page is shown it: whether its rule sends it with the round by itself."""
+        return FindingShown(finding=self, sends=sends)
+
+
+class FindingShown(BaseModel):
+    """A finding as a page is shown it: the finding, and whether its rule sends it with the reader's round by itself."""
+
+    model_config = ConfigDict(frozen=True)
+
+    finding: Finding
+    sends: bool
 
 
 class Detection(BaseModel):
@@ -55,9 +60,9 @@ class Detection(BaseModel):
     line: int = Field(ge=FIRST_LINE)
     message: str
 
-    def found(self, fingerprint: str) -> Finding:
-        """The detection as a finding of its take, known by its fingerprint."""
-        return Finding(fingerprint=fingerprint, rule=self.rule, path=self.path, line=self.line, message=self.message)
+    def found(self, fingerprint: str, rule: Rule) -> Finding:
+        """The detection as a finding of its take, known by its fingerprint, of the rule its detector declares."""
+        return Finding(fingerprint=fingerprint, rule=rule, path=self.path, line=self.line, message=self.message)
 
 
 class DetectorFailedError(Exception):
@@ -102,3 +107,29 @@ class TakeFindings(BaseModel):
     def none_to_find(cls, take: int) -> TakeFindings:
         """A take of no repository's code: nothing in it is looked for, so nothing is found."""
         return cls(take=take, reading=FindingsReading.READ, findings=[], failed=[])
+
+    def shown(self, chosen: dict[RuleId, RuleChoice]) -> FindingsShown:
+        """The findings as a reader who made these choices is shown them: each that its rule sends by itself said so,
+        and none of a rule they turned off."""
+        return FindingsShown(
+            take=self.take,
+            reading=self.reading,
+            findings=[
+                finding.shown(sends=choice is RuleChoice.SEND)
+                for finding in self.findings
+                if (choice := choice_of(finding.rule, chosen)) is not RuleChoice.OFF
+            ],
+            failed=self.failed,
+        )
+
+
+class FindingsShown(BaseModel):
+    """The findings of a take as a page is shown them, in the order of its diff, and how far their reading got."""
+
+    model_config = ConfigDict(frozen=True)
+
+    take: int
+    reading: FindingsReading
+    findings: list[FindingShown]
+    # The source of each detector that could say nothing of the take: none of its findings is among them
+    failed: list[str]

@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from claude_review.domain.exceptions import QuestionNotInThreadError
+from claude_review.domain.rules import RuleChoice, RuleId
 
 
 class ReviewMode(StrEnum):
@@ -1312,6 +1313,20 @@ class ReaderSettings(BaseModel):
     # A tick when an answer arrives while the review is in a background tab
     sound_on_replies: bool = False
     story_writing: StoryWriting = StoryWriting.ASK_FIRST
+    # What the findings of each rule the reader chose for do; a rule they never chose for does as it says itself
+    rule_choices: dict[RuleId, RuleChoice] = Field(default_factory=dict)
+
+    def with_rule_chosen(self, rule: RuleId, choice: RuleChoice) -> ReaderSettings:
+        """The settings with what a rule's findings do chosen anew, and every other choice as it was."""
+        return ReaderSettings(
+            theme=self.theme,
+            diff_layout=self.diff_layout,
+            ignore_whitespace=self.ignore_whitespace,
+            blame_every_file=self.blame_every_file,
+            sound_on_replies=self.sound_on_replies,
+            story_writing=self.story_writing,
+            rule_choices={**self.rule_choices, rule: choice},
+        )
 
 
 class GuideState(BaseModel):

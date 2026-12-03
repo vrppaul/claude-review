@@ -96,6 +96,8 @@ class SettingsChange(Schema, RecordChange[models.ReaderSettings]):
             blame_every_file=_sent_or_kept(self.blame_every_file, record.blame_every_file),
             sound_on_replies=_sent_or_kept(self.sound_on_replies, record.sound_on_replies),
             story_writing=_sent_or_kept(self.story_writing, record.story_writing),
+            # Chosen a rule at a time, by PUT /api/rules
+            rule_choices=record.rule_choices,
         )
 
 

@@ -229,19 +229,24 @@ export interface components {
         };
         /**
          * Finding
-         * @description What one rule found on a line the change added, and what the finding is known by across takes.
+         * @description What one rule found on a line the change added, what the finding is known by across takes, and whether its rule
+         *     sends it with the reader's round by itself.
          */
         Finding: {
             /** Fingerprint */
             fingerprint: string;
             /** Rule */
             rule: string;
+            /** Title */
+            title: string;
             /** Path */
             path: string;
             /** Line */
             line: number;
             /** Message */
             message: string;
+            /** Sends */
+            sends: boolean;
         };
         /**
          * FindingsPush
@@ -684,9 +689,11 @@ export interface components {
         };
         /**
          * TakeFindings
-         * @description Response for GET /api/findings — the findings on the lines one take added, and how far their reading got.
+         * @description Response for GET /api/findings — the findings on the lines one take added, as the reader chose each rule's
+         *     findings do, and how far their reading got.
          *
-         *     The take is the one `GET /api/diff` names: a page draws them on the take they are of, and on no other.
+         *     The take is the one `GET /api/diff` names: a page draws them on the take they are of, and on no other. None of a
+         *     rule the reader turned off is among them.
          */
         TakeFindings: {
             /** Take */

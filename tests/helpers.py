@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 from starlette.testclient import WebSocketTestSession
 from starlette.types import Message, Scope
 
-from claude_review.domain.interfaces import Clock, PageChannel, ReviewedRepository
+from claude_review.domain.interfaces import Clock, PageChannel, RecordStore, ReviewedRepository
 from claude_review.domain.models import (
     FIRST_ROUND,
     Anchor,
@@ -44,6 +44,7 @@ from claude_review.domain.models import (
     LineType,
     OfConversation,
     OfFiles,
+    ReaderSettings,
     StoryAnchor,
     StoryBlock,
     Thread,
@@ -774,3 +775,18 @@ async def review_servers(reviews: ReviewFactory) -> AsyncGenerator[ReviewServers
         yield started
     finally:
         await started.stop()
+
+
+class KeptInMemory(RecordStore[ReaderSettings]):
+    """A store of the reader's settings that keeps its one record for as long as the test runs."""
+
+    def __init__(self, record: ReaderSettings | None = None) -> None:
+        self.record = record
+
+    @override
+    async def read(self) -> ReaderSettings | None:
+        return self.record
+
+    @override
+    async def write(self, record: ReaderSettings) -> None:
+        self.record = record

@@ -4,18 +4,25 @@ Each take is looked at in the background from the moment it is taken, so
 the agent's retake never waits on parsing, and a later take takes the place
 of one still being read: findings are of one take, and only the latest is on
 screen. A reading lasts no longer than the review. Every page is told the
-findings whole, each time they change.
+findings whole, each time they change, as the reader chose each rule's
+findings do: their choices are read from their settings, the one place they
+are kept, whenever the findings are shown.
 """
 
 import asyncio
 from abc import ABC, abstractmethod
+from typing import override
 
 import structlog
+from pydantic import BaseModel, ConfigDict
 
-from claude_review.domain.findings import TakeFindings
-from claude_review.domain.interfaces import PageChannel
-from claude_review.domain.models import FIRST_TAKE
+from claude_review.domain.exceptions import UnknownRuleError
+from claude_review.domain.findings import FindingsShown, TakeFindings
+from claude_review.domain.interfaces import PageChannel, RecordChange
+from claude_review.domain.models import FIRST_TAKE, ReaderSettings
 from claude_review.domain.page_events import FindingsChanged
+from claude_review.domain.rules import Rule, RuleChoice, RuleId, RuleStanding, choice_of
+from claude_review.services.reader_record_service import ReaderRecordService
 from claude_review.services.review.review_content import ReviewContent
 from claude_review.services.review.review_lifetime import ReviewLifetime
 
@@ -25,32 +32,75 @@ log = structlog.get_logger()
 class FindingsSource(ABC):
     """Where the findings of a take are worked out: the source of the review's content, which alone can read it."""
 
+    @property
+    @abstractmethod
+    def rules(self) -> list[Rule]:
+        """Every rule its detectors run, in the order they list them."""
+
     @abstractmethod
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
         """What the detectors found on the lines a take added; unread, never raised, where it cannot be read."""
 
 
-class ReviewFindings:
-    """The findings of the take on screen, as they now stand."""
+class RuleChosen(BaseModel, RecordChange[ReaderSettings]):
+    """What the reader chose a rule's findings do, as a change to their settings."""
 
-    def __init__(self, source: FindingsSource, page: PageChannel, lifetime: ReviewLifetime) -> None:
+    model_config = ConfigDict(frozen=True)
+
+    rule: RuleId
+    choice: RuleChoice
+
+    @override
+    def applied_to(self, record: ReaderSettings) -> ReaderSettings:
+        return record.with_rule_chosen(self.rule, self.choice)
+
+
+class ReviewFindings:
+    """The findings of the take on screen, as they now stand, and the rules they are found by."""
+
+    def __init__(
+        self,
+        source: FindingsSource,
+        page: PageChannel,
+        lifetime: ReviewLifetime,
+        *,
+        settings: ReaderRecordService[ReaderSettings],
+    ) -> None:
         self._source = source
         self._page = page
         self._lifetime = lifetime
+        self._settings = settings
         # Until the review opens, and looks at the take it opens on
         self._held = TakeFindings.detecting(FIRST_TAKE)
         # The look at the latest take, while it lasts
         self._looking: asyncio.Task[None] | None = None
 
-    @property
-    def held(self) -> TakeFindings:
-        return self._held
+    async def shown(self) -> FindingsShown:
+        """The findings of the take on screen, as the reader chose each rule's findings do."""
+        return self._held.shown(await self._chosen())
 
-    def look_at(self, content: ReviewContent) -> None:
+    async def rules(self) -> list[RuleStanding]:
+        """Every rule the review's detectors run, and what its findings do for the reader now."""
+        return _standing(self._source.rules, await self._chosen())
+
+    async def choose(self, rule: RuleId, choice: RuleChoice) -> list[RuleStanding]:
+        """Keep what the reader chose a rule's findings do, for every review, and show the pages the findings again.
+
+        Raises:
+            UnknownRuleError: if none of the review's detectors runs the rule.
+        """
+        if rule not in {known.id for known in self._source.rules}:
+            msg = f"No rule {rule} is run in this review"
+            raise UnknownRuleError(msg)
+        chosen = (await self._settings.change(RuleChosen(rule=rule, choice=choice))).rule_choices
+        self._page.tell(FindingsChanged(findings=self._held.shown(chosen)))
+        return _standing(self._source.rules, chosen)
+
+    async def look_at(self, content: ReviewContent) -> None:
         """Begin reading a take for findings, in place of any take still being read, and tell the pages."""
         if self._looking is not None:
             self._looking.cancel()
-        self._tell(TakeFindings.detecting(content.take))
+        await self._tell(TakeFindings.detecting(content.take))
         self._looking = asyncio.create_task(self._look(content))
 
     async def _look(self, content: ReviewContent) -> None:
@@ -69,12 +119,23 @@ class ReviewFindings:
             # A look called off, or a review ended, calls the reading off with it
             reading.cancel()
         failure = reading.exception()
-        self._tell(reading.result() if failure is None else TakeFindings.unread(content.take))
+        await self._tell(reading.result() if failure is None else TakeFindings.unread(content.take))
 
-    def _tell(self, findings: TakeFindings) -> None:
-        """Hold the findings of the take on screen as they now stand, and tell the pages."""
+    async def _tell(self, findings: TakeFindings) -> None:
+        """Hold the findings of the take on screen as they now stand, and show them to the pages: held and told at
+        once, once the reader's choices are read, so a look called off meanwhile holds nothing."""
+        chosen = await self._chosen()
         self._held = findings
-        self._page.tell(FindingsChanged(findings=findings))
+        self._page.tell(FindingsChanged(findings=findings.shown(chosen)))
+
+    async def _chosen(self) -> dict[RuleId, RuleChoice]:
+        """What the reader chose each rule's findings do, as their settings now say."""
+        return (await self._settings.read() or self._settings.defaults()).rule_choices
+
+
+def _standing(rules: list[Rule], chosen: dict[RuleId, RuleChoice]) -> list[RuleStanding]:
+    """Each rule, and what its findings do for a reader who made these choices."""
+    return [RuleStanding(rule=rule, choice=choice_of(rule, chosen)) for rule in rules]
 
 
 def _log_failure(take: int, read: asyncio.Future[TakeFindings]) -> None:

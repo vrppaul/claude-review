@@ -26,6 +26,8 @@ ADDED_NESTED = "\n\ndef outer():\n    def inner():\n        pass\n"
 ADDED_LATER = "\n\ndef later():\n    def again():\n        pass\n"
 NESTED_FUNCTION = "builtin/nested-function"
 RETAKE_ROUTE = "/api/retake"
+RULES_ROUTE = "/api/rules"
+FINDINGS_ROUTE = "/api/findings"
 
 
 async def test_the_findings_are_served_of_the_lines_the_take_on_screen_added(
@@ -62,3 +64,31 @@ async def test_a_retake_pushes_that_its_take_is_being_read_and_then_its_findings
 
     assert [(detecting.take, detecting.reading), (read.take, read.reading)] == [(take, "detecting"), (take, "read")]
     assert [found.line for found in read.findings] == [2, 7, 12]
+
+
+async def test_the_rules_are_served_each_with_what_its_findings_do_until_the_reader_chooses(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        served = review_page.get(RULES_ROUTE).json()
+
+    assert [(rule["id"], rule["source"], rule["choice"]) for rule in served["rules"]] == [
+        (NESTED_FUNCTION, "builtin", "send")
+    ]
+
+
+async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_as_chosen(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        until_the_findings_are_read(review_page)
+        review_page.put(RULES_ROUTE, json={"rule": NESTED_FUNCTION, "choice": "show"})
+        rules = review_page.get(RULES_ROUTE).json()
+        findings = review_page.get(FINDINGS_ROUTE).json()
+
+    assert ([rule["choice"] for rule in rules["rules"]], [found["sends"] for found in findings["findings"]]) == (
+        ["show"],
+        [False, False],
+    )

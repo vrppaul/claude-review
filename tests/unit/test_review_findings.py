@@ -5,7 +5,8 @@ pages are told it is being read, then what was found, or that it could not
 be read. A later take takes the place of one still being read, whose
 findings no page is ever told, and a review that ends calls off a look
 under way. The source works the findings out; a test puts one in its place
-that answers each take as the test says, when the test says.
+that answers each take as the test says, when the test says. A page is shown
+each finding as the reader chose its rule's findings do, in their settings.
 """
 
 import asyncio
@@ -14,17 +15,23 @@ from typing import override
 
 from structlog.typing import EventDict
 
+import pytest
+
+from claude_review.domain.exceptions import UnknownRuleError
 from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
 from claude_review.domain.interfaces import GitError
-from claude_review.domain.models import BlobsAt, TreeState
+from claude_review.domain.models import BlobsAt, ReaderSettings, TreeState
+from claude_review.domain.rules import Rule, RuleChoice
 from claude_review.domain.page_events import FindingsChanged, ReviewEnded
 from claude_review.services.review.content_sources import CodeRead, FixedSource, content_source
 from claude_review.services.review.review_content import ReviewContent
 from claude_review.services.review.review_findings import FindingsSource, ReviewFindings
+from claude_review.services.reader_record_service import ReaderRecordService
 from claude_review.services.review.review_lifetime import EndReason, ReviewLifetime
 from tests.helpers import (
     SETTLE_SECONDS,
     FixedClock,
+    KeptInMemory,
     RecordingPage,
     added_line,
     diff_file,
@@ -36,18 +43,52 @@ from tests.without_git import RepositoryHeldStill, change_held_still, parsing_in
 NO_TREE: TreeState = frozenset()
 OPENED = ReviewContent.opening_on([]).taken_again([], NO_TREE, written_as="tree-opened")
 RETAKEN = OPENED.taken_again([], NO_TREE, written_as="tree-retaken")
+NESTED = Rule(
+    id="builtin/nested-function",
+    title="Function inside a function",
+    catches="A helper defined in the body of another function",
+    by_default=RuleChoice.SEND,
+)
+PASSES_ON = Rule(
+    id="builtin/pass-through",
+    title="Passes its call on",
+    catches="A function that only calls another",
+    by_default=RuleChoice.SHOW,
+)
+SHORT_NAME = Rule(
+    id="builtin/short-name",
+    title="Short name",
+    catches="A name of one or two letters",
+    by_default=RuleChoice.SEND,
+)
+EVERY_RULE = [NESTED, PASSES_ON, SHORT_NAME]
+# What a reader who never chose is shown
+NONE_CHOSEN = {}
 
 
 def found_in(take: int) -> TakeFindings:
     """What the detectors found in a take: one finding, on a line numbered by the take, so takes differ."""
-    finding = Finding(
-        fingerprint=f"fingerprint-of-take-{take}",
-        rule="builtin/nested-function",
+    return TakeFindings(take=take, reading=FindingsReading.READ, findings=[finding_of(NESTED, take)], failed=[])
+
+
+def finding_of(rule: Rule, line: int) -> Finding:
+    return Finding(
+        fingerprint=f"fingerprint-of-{rule.id}-on-{line}",
+        rule=rule,
         path="src/outer.py",
-        line=take,
-        message="`inner` is defined inside another function",
+        line=line,
+        message="what the rule found",
     )
-    return TakeFindings(take=take, reading=FindingsReading.READ, findings=[finding], failed=[])
+
+
+def found_by_every_rule(take: int) -> TakeFindings:
+    """What the detectors found in a take: one finding of each rule, a line each."""
+    return TakeFindings(
+        take=take,
+        reading=FindingsReading.READ,
+        findings=[finding_of(rule, line) for line, rule in enumerate(EVERY_RULE, start=1)],
+        failed=[],
+    )
 
 
 class SourceOfTheTest(FindingsSource):
@@ -60,39 +101,53 @@ class SourceOfTheTest(FindingsSource):
             RETAKEN.take: loop.create_future(),
         }
 
+    @property
+    @override
+    def rules(self) -> list[Rule]:
+        return EVERY_RULE
+
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
         return await self.answers[content.take]
 
 
 class FindingsOfTheTest:
-    """The findings of a review, its pages, its lifetime and the source behind them, as one test holds them."""
+    """The findings of a review, its pages, its lifetime, the source behind them and the reader's settings, as one
+    test holds them."""
 
-    def __init__(self) -> None:
+    def __init__(self, settings: ReaderSettings | None = None) -> None:
         self.page = RecordingPage()
         self.source = SourceOfTheTest()
         self.lifetime = ReviewLifetime(self.page)
-        self.findings = ReviewFindings(self.source, self.page, self.lifetime)
+        self.settings = KeptInMemory(settings)
+        self.findings = ReviewFindings(
+            self.source, self.page, self.lifetime, settings=ReaderRecordService(self.settings, ReaderSettings)
+        )
 
 
 async def until_reading(findings: ReviewFindings, reading: FindingsReading) -> None:
     """Return once the take looked at last has got so far, the loop turned as often as that takes, failing the test
     where it never does."""
     async with asyncio.timeout(SETTLE_SECONDS):
-        while findings.held.reading is not reading:
+        while (await findings.shown()).reading is not reading:
             await asyncio.sleep(0)
+
+
+def sent_by_rule(told: FindingsChanged) -> list[tuple[str, bool]]:
+    """Each finding the pages were last told, by its rule, and whether its rule sends it by itself."""
+    return [(shown.finding.rule.id, shown.sends) for shown in told.findings.findings]
 
 
 async def test_the_pages_are_told_a_take_is_being_read_and_then_what_was_found() -> None:
     held = FindingsOfTheTest()
 
-    held.findings.look_at(OPENED)
+    await held.findings.look_at(OPENED)
     held.source.answers[OPENED.take].set_result(found_in(OPENED.take))
     await until_reading(held.findings, FindingsReading.READ)
 
     assert held.page.told == [
-        FindingsChanged(findings=TakeFindings.detecting(OPENED.take)),
-        FindingsChanged(findings=found_in(OPENED.take)),
+        FindingsChanged(findings=TakeFindings.detecting(OPENED.take).shown(NONE_CHOSEN)),
+        FindingsChanged(findings=found_in(OPENED.take).shown(NONE_CHOSEN)),
     ]
 
 
@@ -100,15 +155,15 @@ async def test_a_later_take_takes_the_place_of_one_still_being_read() -> None:
     """The earlier take's reading is called off: its findings are told to no page and held by nobody."""
     held = FindingsOfTheTest()
 
-    held.findings.look_at(OPENED)
+    await held.findings.look_at(OPENED)
     await asyncio.sleep(0)
-    held.findings.look_at(RETAKEN)
+    await held.findings.look_at(RETAKEN)
     held.source.answers[RETAKEN.take].set_result(found_in(RETAKEN.take))
     await until_reading(held.findings, FindingsReading.READ)
 
-    assert (held.findings.held, held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
-        found_in(RETAKEN.take),
-        FindingsChanged(findings=found_in(RETAKEN.take)),
+    assert (await held.findings.shown(), held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
+        found_in(RETAKEN.take).shown(NONE_CHOSEN),
+        FindingsChanged(findings=found_in(RETAKEN.take).shown(NONE_CHOSEN)),
         True,
     )
 
@@ -116,11 +171,11 @@ async def test_a_later_take_takes_the_place_of_one_still_being_read() -> None:
 async def test_a_take_whose_reading_failed_is_told_unread() -> None:
     held = FindingsOfTheTest()
 
-    held.findings.look_at(OPENED)
+    await held.findings.look_at(OPENED)
     held.source.answers[OPENED.take].set_exception(ValueError("a detector's own fault"))
     await until_reading(held.findings, FindingsReading.UNREAD)
 
-    assert held.page.told[-1] == FindingsChanged(findings=TakeFindings.unread(OPENED.take))
+    assert held.page.told[-1] == FindingsChanged(findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN))
 
 
 class SourceRetakenAsItFails(SourceOfTheTest):
@@ -135,7 +190,7 @@ class SourceRetakenAsItFails(SourceOfTheTest):
         return await READINGS[content.take](self, content)
 
     async def _fails_as_retaken(self, content: ReviewContent) -> TakeFindings:
-        self.findings.look_at(RETAKEN)
+        await self.findings.look_at(RETAKEN)
         msg = "a detector's own fault"
         raise ValueError(msg)
 
@@ -152,17 +207,22 @@ async def test_a_failed_reading_a_later_take_replaced_is_logged_and_the_later_ta
 ) -> None:
     page = RecordingPage()
     source = SourceRetakenAsItFails()
-    findings = ReviewFindings(source, page, ReviewLifetime(page))
+    findings = ReviewFindings(
+        source, page, ReviewLifetime(page), settings=ReaderRecordService(KeptInMemory(), ReaderSettings)
+    )
     source.findings = findings
 
-    findings.look_at(OPENED)
+    await findings.look_at(OPENED)
     await asyncio.sleep(0)
     source.answers[RETAKEN.take].set_result(found_in(RETAKEN.take))
     await until_reading(findings, FindingsReading.READ)
     await asyncio.sleep(0)
 
-    assert (findings.held, FindingsChanged(findings=TakeFindings.unread(OPENED.take)) in page.told) == (
-        found_in(RETAKEN.take),
+    assert (
+        await findings.shown(),
+        FindingsChanged(findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN)) in page.told,
+    ) == (
+        found_in(RETAKEN.take).shown(NONE_CHOSEN),
         False,
     )
     assert [(entry["event"], entry["log_level"], entry["take"]) for entry in logged] == [
@@ -173,7 +233,7 @@ async def test_a_failed_reading_a_later_take_replaced_is_logged_and_the_later_ta
 async def test_a_review_that_ends_calls_off_the_reading_under_way_and_tells_nothing_after() -> None:
     held = FindingsOfTheTest()
 
-    held.findings.look_at(OPENED)
+    await held.findings.look_at(OPENED)
     await asyncio.sleep(0)
     held.lifetime.end(EndReason.FINISHED)
     async with asyncio.timeout(SETTLE_SECONDS):
@@ -216,3 +276,35 @@ async def test_a_review_of_files_finds_nothing_in_them() -> None:
     found = await source.findings_of(source.content)
 
     assert (found.reading, found.findings, found.failed) == (FindingsReading.READ, [], [])
+
+
+async def test_the_pages_are_shown_each_finding_as_the_reader_chose_its_rule_does() -> None:
+    """A rule the reader never chose for does as it says itself; one they turned off shows nothing."""
+    held = FindingsOfTheTest(ReaderSettings(rule_choices={SHORT_NAME.id: RuleChoice.OFF}))
+
+    await held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
+
+    assert sent_by_rule(held.page.told[-1]) == [(NESTED.id, True), (PASSES_ON.id, False)]
+
+
+async def test_a_rule_chosen_anew_is_kept_for_the_reader_and_the_pages_are_shown_the_findings_again() -> None:
+    held = FindingsOfTheTest()
+    await held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
+
+    await held.findings.choose(PASSES_ON.id, RuleChoice.SEND)
+
+    assert (held.settings.record.rule_choices, sent_by_rule(held.page.told[-1])) == (
+        {PASSES_ON.id: RuleChoice.SEND},
+        [(NESTED.id, True), (PASSES_ON.id, True), (SHORT_NAME.id, True)],
+    )
+
+
+async def test_choosing_for_a_rule_the_review_does_not_run_is_refused() -> None:
+    held = FindingsOfTheTest()
+
+    with pytest.raises(UnknownRuleError):
+        await held.findings.choose("other/no-such-rule", RuleChoice.SEND)

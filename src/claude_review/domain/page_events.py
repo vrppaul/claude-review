@@ -9,7 +9,7 @@ afterwards.
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.checks import Check
-from claude_review.domain.findings import TakeFindings
+from claude_review.domain.findings import FindingsShown
 from claude_review.domain.models import (
     AgentStatus,
     AgentWork,
@@ -137,9 +137,9 @@ class ChecksChanged(PageEventBase):
 
 
 class FindingsChanged(PageEventBase):
-    """The findings of the take on screen, whole, as they now stand: being read, read, or unreadable."""
+    """The findings of the take on screen, whole, as the reader is shown them now: being read, read, or unreadable."""
 
-    findings: TakeFindings
+    findings: FindingsShown
 
 
 class ReviewEnded(PageEventBase):

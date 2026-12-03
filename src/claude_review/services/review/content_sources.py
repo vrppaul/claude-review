@@ -45,6 +45,7 @@ from claude_review.domain.models import (
     VersionOnOffer,
     path_before_in,
 )
+from claude_review.domain.rules import Rule
 from claude_review.services.anchor_service import LineAnchorHandler, TakeRead, TakeUnread
 from claude_review.services.code_history import CodeHistory
 from claude_review.services.code_names.found import read_names_found
@@ -458,6 +459,11 @@ class RepositorySource(ContentSource):
             self._outlines, tree=_tree_written(content), base=reading.against, files=reading.files
         )
 
+    @property
+    @override
+    def rules(self) -> list[Rule]:
+        return self._detection.rules
+
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
         """Read from the tree the take was written down as, never the disk, so its lines are the diff's: against
@@ -647,6 +653,12 @@ class FixedSource(ContentSource):
         """Raises: NoRepositoryError, always: what was read once has no tree to outline."""
         msg = "No repository whose names to make ready"
         raise NoRepositoryError(msg)
+
+    @property
+    @override
+    def rules(self) -> list[Rule]:
+        """None: nothing is looked for in what was read once."""
+        return []
 
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:

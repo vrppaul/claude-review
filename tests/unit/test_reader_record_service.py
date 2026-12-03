@@ -12,21 +12,7 @@ from claude_review.domain.interfaces import RecordStore
 from claude_review.domain.models import DiffLayout, ReaderSettings, Theme
 from claude_review.presentation.schemas.records import SettingsChange
 from claude_review.services.reader_record_service import ReaderRecordService
-
-
-class KeptInMemory(RecordStore[ReaderSettings]):
-    """A store that keeps its one record for as long as the test runs."""
-
-    def __init__(self, record: ReaderSettings | None = None) -> None:
-        self.record = record
-
-    @override
-    async def read(self) -> ReaderSettings | None:
-        return self.record
-
-    @override
-    async def write(self, record: ReaderSettings) -> None:
-        self.record = record
+from tests.helpers import KeptInMemory
 
 
 async def test_the_first_choice_starts_from_what_a_new_reader_gets() -> None:

@@ -33,6 +33,11 @@ class ReviewRecord:
         # Held while the record is written: two writes at once could land in the wrong order, the older last
         self._writing = asyncio.Lock()
 
+    @property
+    def settings(self) -> ReaderRecordService[ReaderSettings]:
+        """The reader's settings the review reads: as it opens, and whenever it shows its findings."""
+        return self._settings
+
     async def opening(self) -> KeptReview:
         """What the review goes on from as it opens: as it was kept, or as a review opened for the first time."""
         return await self._store.read() or await self._first_opening()

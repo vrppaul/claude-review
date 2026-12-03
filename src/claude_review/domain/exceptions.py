@@ -106,6 +106,10 @@ class UnknownBlobError(NotFoundError):
     """Raised when a content is asked for by an id the repository's object store keeps no file's content under."""
 
 
+class UnknownRuleError(NotFoundError):
+    """Raised when the reader chooses for a rule none of the review's detectors runs."""
+
+
 class BlobTooLargeError(TooLargeError):
     """Raised when a content is asked for whole that is longer than the page highlights in one go."""
 

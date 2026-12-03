@@ -12,8 +12,9 @@ from typing import override
 from pydantic import BaseModel, ConfigDict
 from tree_sitter import Language, Node, Query, QueryCursor
 
-from claude_review.domain.findings import SOURCE_ENDS, Detection, RuleId
+from claude_review.domain.findings import Detection
 from claude_review.domain.models import FIRST_LINE
+from claude_review.domain.rules import SOURCE_ENDS, Rule, RuleChoice, RuleId
 from claude_review.services.code_names.languages import (
     JAVASCRIPT_LANGUAGE,
     NAME_CAPTURE,
@@ -27,7 +28,12 @@ from claude_review.services.code_names.reading import ReadCode
 
 # Whose rules these are: the first part of each one's id
 BUILTIN_SOURCE = "builtin"
-NESTED_FUNCTION = f"{BUILTIN_SOURCE}{SOURCE_ENDS}nested-function"
+NESTED_FUNCTION = Rule(
+    id=f"{BUILTIN_SOURCE}{SOURCE_ENDS}nested-function",
+    title="Function inside a function",
+    catches="A helper defined in the body of another function",
+    by_default=RuleChoice.SEND,
+)
 NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
 
 # What a rule's query captures the node it is about as; the name that node defines is captured as `@name`
@@ -60,7 +66,12 @@ class RuleHit(BaseModel):
 
 
 class SyntaxRule(ABC):
-    """A built-in rule: what it finds in a file's code, as the file's grammar read it."""
+    """A built-in rule: what it is, and what it finds in a file's code, as the file's grammar read it."""
+
+    @property
+    @abstractmethod
+    def rule(self) -> Rule:
+        """The rule as it says itself."""
 
     @abstractmethod
     def hits(self, code: ReadCode) -> list[RuleHit]:
@@ -85,6 +96,11 @@ class NestedFunction(SyntaxRule):
     def __init__(self, languages: dict[Language, NamedFunctions]) -> None:
         self._languages = languages
 
+    @property
+    @override
+    def rule(self) -> Rule:
+        return NESTED_FUNCTION
+
     @override
     def hits(self, code: ReadCode) -> list[RuleHit]:
         named = self._languages.get(code.grammar.language)
@@ -97,7 +113,7 @@ class NestedFunction(SyntaxRule):
             if _inside_function(function, code.grammar.scopes, named.functions):
                 hits.append(
                     RuleHit(
-                        rule=NESTED_FUNCTION,
+                        rule=NESTED_FUNCTION.id,
                         line=name.start_point.row + FIRST_LINE,
                         message=NESTED_FUNCTION_SAYS.format(name=code.text_of(name)),
                     )

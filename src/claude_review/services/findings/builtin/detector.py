@@ -8,6 +8,7 @@ from typing import override
 
 from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect
 from claude_review.domain.interfaces import Detector
+from claude_review.domain.rules import Rule
 from claude_review.services.code_names.languages import code_files_of, extension_of
 from claude_review.services.code_names.outlines import FILES_A_CHUNK
 from claude_review.services.code_names.reading import ParseGivenUpError, read_code
@@ -27,6 +28,11 @@ class BuiltinDetector(Detector):
     @override
     def source(self) -> str:
         return BUILTIN_SOURCE
+
+    @property
+    @override
+    def rules(self) -> list[Rule]:
+        return [syntax_rule.rule for syntax_rule in BUILTIN_RULES]
 
     @override
     async def detect(self, files: list[FileToDetect]) -> list[Detection]:

@@ -11,6 +11,7 @@ from typing import override
 from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect, FindingsReading
 from claude_review.domain.interfaces import Detector
 from claude_review.domain.models import DiffFile, FilesRead
+from claude_review.domain.rules import Rule, RuleChoice
 from claude_review.services.findings.take_detection import FILES_READ_AT_ONCE, TakeDetection
 from tests.helpers import added_line, context_line, diff_file, removed_line
 from tests.without_git import TreesHeld
@@ -23,20 +24,28 @@ OTHER_RULE = "other/short-name"
 PATH = "src/outer.py"
 TRIMMED = "src/trimmed.py"
 OUTER = "def outer():\n    def inner():\n        pass\n"
+# What a detector of the test runs, unless a test says otherwise
+EVERY_RULE = [RULE, OTHER_RULE]
 
 
 class DetectorOfTheTest(Detector):
     """A detector that says what the test told it of every file it is handed, and keeps the paths handed to it."""
 
-    def __init__(self, source: str, said: list[Detection]) -> None:
+    def __init__(self, source: str, said: list[Detection], declares: list[str] = EVERY_RULE) -> None:
         self._source = source
         self._said = said
+        self._declares = declares
         self.handed: list[str] = []
 
     @property
     @override
     def source(self) -> str:
         return self._source
+
+    @property
+    @override
+    def rules(self) -> list[Rule]:
+        return [rule_of(rule) for rule in self._declares]
 
     @override
     async def detect(self, files: list[FileToDetect]) -> list[Detection]:
@@ -70,6 +79,10 @@ class DetectorFailingOnItsSecondBatch(DetectorOfTheTest):
     def _fail(self) -> list[Detection]:
         msg = "its process died on the second batch"
         raise DetectorFailedError(msg)
+
+
+def rule_of(rule: str) -> Rule:
+    return Rule(id=rule, title="A rule of the test", catches="What the test says it finds", by_default=RuleChoice.SHOW)
 
 
 def detection(line: int, *, rule: str = RULE, path: str = PATH) -> Detection:
@@ -114,7 +127,7 @@ async def test_a_detector_that_fails_leaves_the_others_findings_and_is_named_fai
 
     found = await detected_in({PATH: OUTER}, [failing, working]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
 
-    assert ([finding.rule for finding in found.findings], found.failed) == ([OTHER_RULE], ["fake"])
+    assert ([finding.rule.id for finding in found.findings], found.failed) == ([OTHER_RULE], ["fake"])
 
 
 async def test_a_finding_is_known_by_the_same_fingerprint_once_lines_were_added_above_it() -> None:
@@ -181,3 +194,12 @@ async def test_findings_of_one_rule_on_lines_alike_are_told_apart() -> None:
     found = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [twice])
 
     assert len({finding.fingerprint for finding in found.findings}) == len(found.findings) == 2
+
+
+async def test_what_a_detector_reports_of_a_rule_it_does_not_declare_is_no_finding() -> None:
+    """Every finding is of a rule the review can list, and the reader choose for."""
+    detector = DetectorOfTheTest("fake", [detection(2), detection(3, rule=OTHER_RULE)], declares=[RULE])
+
+    found = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
+
+    assert [(finding.line, finding.rule) for finding in found.findings] == [(2, rule_of(RULE))]

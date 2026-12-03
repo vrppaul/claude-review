@@ -43,6 +43,8 @@ from claude_review.domain.models import (
 from claude_review.domain.story import CodeMovedOn, Chapter, KeptStory, LeftOut, Step, StepNow, StoryAsking
 from claude_review.presentation.schemas.records import GuideChange, SettingsChange
 from claude_review.services.code_names.found import FoundSoFar
+from claude_review.domain.findings import FindingsReading, TakeFindings
+from claude_review.domain.rules import Rule, RuleChoice
 from claude_review.services.findings.builtin.rules import RuleHit
 from claude_review.presentation.schemas.refusal import FieldRefusal
 from tests.helpers import line_anchor, story_anchor
@@ -132,6 +134,7 @@ SETTINGS = ReaderSettings(
     blame_every_file=True,
     sound_on_replies=True,
     story_writing=StoryWriting.AS_THE_REVIEW_OPENS,
+    rule_choices={"builtin/pass-through": RuleChoice.OFF},
 )
 GUIDE = GuideState(seen_release="1.5.0", story_introduced=True, feedback_introduced=True)
 # A field the review refused, named under the part of the request it came in
@@ -177,6 +180,15 @@ TAKE_FOUND_IN = 4
 # What a built-in rule found in a content, the same at a path, and as a finding of the take
 HIT = RuleHit(rule="builtin/nested-function", line=2, message="`inner` is defined inside another function")
 DETECTION = HIT.at("src/outer.py")
+NESTED = Rule(
+    id="builtin/nested-function",
+    title="Function inside a function",
+    catches="A helper defined in the body of another function",
+    by_default=RuleChoice.SEND,
+)
+FOUND_IN_TAKE = TakeFindings(
+    take=2, reading=FindingsReading.READ, findings=[DETECTION.found("0a1b2c3d4e5f6a7b-0", NESTED)], failed=["fake"]
+)
 # A commit that changed some lines, as git wrote what it did to them, and the same read into hunks
 LINES_CHANGE_WRITTEN = LinesChangeWritten(
     commit=Commit(sha="0a1b2c3d", author="Test", at=ASKED_AT, summary="rework the middle"),
@@ -232,6 +244,12 @@ MADE = [
         source=SETTINGS,
         made=SettingsChange(theme=Theme.LIGHT).applied_to(SETTINGS),
         replaced={"theme"},
+    ),
+    MadeFrom(
+        what="a reader's settings with what a rule's findings do chosen",
+        source=SETTINGS,
+        made=SETTINGS.with_rule_chosen("builtin/nested-function", RuleChoice.SHOW),
+        replaced={"rule_choices"},
     ),
     MadeFrom(
         what="what a reader was shown, with a later release",
@@ -303,8 +321,14 @@ MADE = [
     MadeFrom(
         what="a detection, as a finding of the take",
         source=DETECTION,
-        made=DETECTION.found("0a1b2c3d4e5f6a7b-0"),
-        replaced={"fingerprint"},
+        made=DETECTION.found("0a1b2c3d4e5f6a7b-0", NESTED),
+        replaced={"fingerprint", "rule"},
+    ),
+    MadeFrom(
+        what="the findings of a take, as a reader is shown them",
+        source=FOUND_IN_TAKE,
+        made=FOUND_IN_TAKE.shown({}),
+        replaced={"findings"},
     ),
     MadeFrom(
         what="a change of lines, its diff read",

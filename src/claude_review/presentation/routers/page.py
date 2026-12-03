@@ -28,6 +28,7 @@ from claude_review.domain.exceptions import (
     TakeNotWrittenError,
     UnknownBlobError,
     UnknownImageError,
+    UnknownRuleError,
     UnknownVersionError,
 )
 from claude_review.domain.models import BLOB_ID, FIRST_LINE, MAX_ID_LENGTH, MAX_PATH_LENGTH, LineSide, LineSpan
@@ -59,7 +60,7 @@ from claude_review.presentation.schemas.content import (
     VersionsResponse,
     where_from_domain,
 )
-from claude_review.presentation.schemas.findings import TakeFindings
+from claude_review.presentation.schemas.findings import RuleChoiceRequest, RulesStanding, TakeFindings
 from claude_review.presentation.schemas.line_history import BlameResponse, LineHistoryResponse
 from claude_review.presentation.schemas.story import StoryHeld, StoryResponse
 from claude_review.presentation.schemas.threads import (
@@ -384,7 +385,20 @@ async def get_findings(review: ReviewDep) -> TakeFindings:
     and holds nothing, and a push says when it is read. A review of files or
     of a conversation finds nothing.
     """
-    return TakeFindings.from_domain(review.findings_held())
+    return TakeFindings.from_domain(await review.findings_shown())
+
+
+@router.get("/rules")
+async def get_rules(review: ReviewDep) -> RulesStanding:
+    """Say every rule the review's detectors run, and what each one's findings do for this reader."""
+    return RulesStanding.from_domain(await review.rules())
+
+
+@router.put("/rules", responses=refusals(UnknownRuleError, takes=Takes.JSON_BODY))
+async def choose_rule(request: RuleChoiceRequest, review: ReviewDep) -> RulesStanding:
+    """Keep what the reader chose a rule's findings do, in this review and every later one, and push the findings
+    shown as it now says."""
+    return RulesStanding.from_domain(await review.choose_rule(request.rule, request.choice))
 
 
 @router.post("/anchors/follow", responses=refusals(takes=Takes.JSON_BODY))

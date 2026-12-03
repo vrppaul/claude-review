@@ -428,6 +428,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rules
+         * @description Say every rule the review's detectors run, and what each one's findings do for this reader.
+         */
+        get: operations["get_rules_api_rules_get"];
+        /**
+         * Choose Rule
+         * @description Keep what the reader chose a rule's findings do, in this review and every later one, and push the findings
+         *     shown as it now says.
+         */
+        put: operations["choose_rule_api_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/anchors/follow": {
         parameters: {
             query?: never;
@@ -1460,19 +1485,24 @@ export interface components {
         };
         /**
          * Finding
-         * @description What one rule found on a line the change added, and what the finding is known by across takes.
+         * @description What one rule found on a line the change added, what the finding is known by across takes, and whether its rule
+         *     sends it with the reader's round by itself.
          */
         Finding: {
             /** Fingerprint */
             fingerprint: string;
             /** Rule */
             rule: string;
+            /** Title */
+            title: string;
             /** Path */
             path: string;
             /** Line */
             line: number;
             /** Message */
             message: string;
+            /** Sends */
+            sends: boolean;
         };
         /**
          * FindingsReading
@@ -2337,6 +2367,49 @@ export interface components {
             summary: string;
         };
         /**
+         * RuleChoice
+         * @description What a rule's findings do in every review.
+         *
+         *     SEND — each goes with the reader's round by itself, unless they keep it back.
+         *     SHOW — each is marked on its line, and goes only if the reader sends it.
+         *     OFF — none is marked.
+         * @enum {string}
+         */
+        RuleChoice: "send" | "show" | "off";
+        /**
+         * RuleChoiceRequest
+         * @description Request body for PUT /api/rules — what the reader chose a rule's findings do, in every review.
+         */
+        RuleChoiceRequest: {
+            /** Rule */
+            rule: string;
+            choice: components["schemas"]["RuleChoice"];
+        };
+        /**
+         * RuleStanding
+         * @description A rule the review's detectors run, and what its findings do for the reader now.
+         */
+        RuleStanding: {
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Catches */
+            catches: string;
+            choice: components["schemas"]["RuleChoice"];
+        };
+        /**
+         * RulesStanding
+         * @description Response for GET and PUT /api/rules — every rule the review's detectors run, in the order they list them, and
+         *     what each one's findings do for the reader now. A review of files or of a conversation runs none.
+         */
+        RulesStanding: {
+            /** Rules */
+            rules: components["schemas"]["RuleStanding"][];
+        };
+        /**
          * SaidAsHanded
          * @description What opened a thread, as the agent has it: who said it, its words, and its screenshots by their ids.
          */
@@ -2725,9 +2798,11 @@ export interface components {
         };
         /**
          * TakeFindings
-         * @description Response for GET /api/findings — the findings on the lines one take added, and how far their reading got.
+         * @description Response for GET /api/findings — the findings on the lines one take added, as the reader chose each rule's
+         *     findings do, and how far their reading got.
          *
-         *     The take is the one `GET /api/diff` names: a page draws them on the take they are of, and on no other.
+         *     The take is the one `GET /api/diff` names: a page draws them on the take they are of, and on no other. None of a
+         *     rule the reader turned off is among them.
          */
         TakeFindings: {
             /** Take */
@@ -3933,6 +4008,104 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    get_rules_api_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesStanding"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    choose_rule_api_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleChoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesStanding"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
