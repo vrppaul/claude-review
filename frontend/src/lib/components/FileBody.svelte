@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import type { FileToDraw } from '$lib/types';
 	import { useNamesInTheCode, useReview } from '$lib/review/context';
 	import CodeMark from '$lib/ui/CodeMark.svelte';
@@ -33,12 +32,9 @@
 		extent: () => extent
 	});
 
-	// Its sides are read whole as it is first built, near the screen: its lines draw hunk by hunk until they come
-	$effect(() => {
-		const drawn = file;
-		const highlightedAs = language;
-		untrack(() => review.diff.highlightedSides.read(drawn, highlightedAs));
-	});
+	// Its sides are read whole as it is first built, near the screen, and again where a diff put on screen dropped
+	// them while it is drawn: its lines draw hunk by hunk until they come
+	$effect(() => review.diff.highlightedSides.read(file, language));
 </script>
 
 <!-- On the window, so a drag let go anywhere — above the sticky header, say — still ends -->

@@ -17,6 +17,8 @@ empty — has a header and nothing after it, and is read from the header alone.
 """
 
 import string
+from collections.abc import Callable
+from operator import attrgetter
 
 from hypothesis import given, strategies as strategy
 from pydantic import BaseModel
@@ -124,6 +126,17 @@ blob_ids = strategy.text(alphabet="0123456789abcdef", min_size=len(NO_BLOB), max
 # The id each side of a file holds, by what happened to the file: none on a side it is not on
 OLD_BLOB_OF = {FileStatus.ADDED: strategy.none(), FileStatus.DELETED: blob_ids, FileStatus.MODIFIED: blob_ids}
 NEW_BLOB_OF = {FileStatus.ADDED: blob_ids, FileStatus.DELETED: strategy.none(), FileStatus.MODIFIED: blob_ids}
+# The id git writes for each side, by what happened to the file: all zeros on a side it is not on
+OLD_ID_WRITTEN: dict[FileStatus, Callable[[DiffFile], str | None]] = {
+    FileStatus.ADDED: lambda _file: NO_BLOB,
+    FileStatus.DELETED: attrgetter("old_blob"),
+    FileStatus.MODIFIED: attrgetter("old_blob"),
+}
+NEW_ID_WRITTEN: dict[FileStatus, Callable[[DiffFile], str | None]] = {
+    FileStatus.ADDED: attrgetter("new_blob"),
+    FileStatus.DELETED: lambda _file: NO_BLOB,
+    FileStatus.MODIFIED: attrgetter("new_blob"),
+}
 
 
 class DrawnFile(BaseModel):
@@ -177,7 +190,7 @@ def marker(side: str, path: str | None) -> str:
 
 def index_line(file: DiffFile) -> str:
     """The line naming what the file holds on each side: all zeros on a side it is not on."""
-    return INDEX_LINE.format(old=file.old_blob or NO_BLOB, new=file.new_blob or NO_BLOB)
+    return INDEX_LINE.format(old=OLD_ID_WRITTEN[file.status](file), new=NEW_ID_WRITTEN[file.status](file))
 
 
 def counted(start: int, count: int) -> str:

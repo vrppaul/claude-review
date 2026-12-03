@@ -275,7 +275,7 @@ class Review:
         return await self._source.file_window(path, start, end)
 
     async def blob_lines(self, blob: str) -> list[str]:
-        """Every line of one side of a file of a diff, by the id the diff names it by, to highlight it whole."""
+        """Every line of any file's content the repository keeps, by its full id: a side of a diff's file."""
         return await self._source.blob_lines(blob)
 
     async def name_at(self, place: CodePlace) -> NameFound:

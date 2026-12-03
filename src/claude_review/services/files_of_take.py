@@ -7,11 +7,16 @@ is ever read: no tree holds it.
 
 from pathlib import Path
 
-from claude_review.domain.exceptions import FileNotInReviewError, FileUnreadableError, LineRangeError
+from claude_review.domain.exceptions import (
+    BlobTooLargeError,
+    FileNotInReviewError,
+    FileUnreadableError,
+    LineRangeError,
+    UnknownBlobError,
+)
 from claude_review.domain.interfaces import TreesRead
 from claude_review.domain.models import (
     FIRST_LINE,
-    LARGEST_FILE_SHOWN_BYTES,
     MAX_WINDOW_LINES,
     FileOfTake,
     FileWindow,
@@ -23,9 +28,15 @@ from claude_review.domain.models import (
 from claude_review.services.file_lines import is_text, line_text, lines_of
 from claude_review.services.whole_file import whole_hunk
 
+# The largest content read whole for the page to highlight from its first line. highlight.js takes some 30 ms for
+# every 100 KB of Python, so the page pauses no longer than about 120 ms as a file's section is built; a larger side
+# it highlights hunk by hunk
+LARGEST_SIDE_HIGHLIGHTED_BYTES = 400 * 1024
+
 
 class FilesOfTake:
-    """Reads files of the takes of one repository's review: whole, the lines a hunk left out, or one side by its id."""
+    """Reads files of the takes of one repository's review, whole or the lines a hunk left out, and any file's content
+    the repository keeps by its id."""
 
     def __init__(self, repository: TreesRead, root: Path) -> None:
         self._repository = repository
@@ -68,19 +79,20 @@ class FilesOfTake:
         )
 
     async def blob_lines(self, blob: str) -> list[str]:
-        """Every line of what a file of a diff holds on one side, by the id the diff names it by.
+        """Every line of any file's content the repository's object store keeps, by its full id.
 
         Raises:
-            FileNotInReviewError: if the object store holds no file's content by that id.
-            FileUnreadableError: if the review reads no lines of it: it is not text, or too large.
+            UnknownBlobError: if the object store keeps no file's content under that id.
+            BlobTooLargeError: if it is longer than the page highlights whole.
+            FileUnreadableError: if it is not text.
         """
         size = await self._repository.blob_size(self._root, blob)
         if size is None:
             msg = f"no file's content is kept as {blob}"
-            raise FileNotInReviewError(msg)
-        if size > LARGEST_FILE_SHOWN_BYTES:
-            msg = f"the review reads no lines of {blob}: it is too large"
-            raise FileUnreadableError(msg)
+            raise UnknownBlobError(msg)
+        if size > LARGEST_SIDE_HIGHLIGHTED_BYTES:
+            msg = f"{blob} is {size} bytes, more than the {LARGEST_SIDE_HIGHLIGHTED_BYTES} the page highlights whole"
+            raise BlobTooLargeError(msg)
         [content] = await self._repository.blobs_read(self._root, [blob])
         if not is_text(content):
             msg = f"the review reads no lines of {blob}: it is not text"

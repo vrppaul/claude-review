@@ -261,6 +261,7 @@ class TreesHeld(TreesRead):
         self._objects = {
             held_object_id(content): content for held in trees.values() for content in held.contents.values()
         }
+        self._sizes = {object_id: len(content) for object_id, content in self._objects.items()}
 
     @override
     async def paths_holding(self, root: Path, tree: str, word: str) -> list[str]:
@@ -289,7 +290,7 @@ class TreesHeld(TreesRead):
 
     @override
     async def blob_size(self, root: Path, object_id: str) -> int | None:
-        return len(self._objects[object_id])
+        return self._sizes.get(object_id)
 
     @override
     async def blobs_read(self, root: Path, object_ids: list[str]) -> list[bytes]:

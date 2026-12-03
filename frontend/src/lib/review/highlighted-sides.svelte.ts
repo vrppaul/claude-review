@@ -3,8 +3,9 @@
  * inside a docstring, a block comment or a template literal is coloured as the file is.
  *
  * A side is read as the first section drawing its file comes near the screen, by the id of what the file holds
- * there, and kept for as long as the page: an id names the same lines in every diff, base and round, so nothing kept
- * goes stale, and a file drawn again — against another base, as a story's piece of it — reads nothing again.
+ * there: an id names the same lines in every diff, base and round, so a file drawn again — read whole, as a story's
+ * piece of it — reads nothing again. The sides kept are those the diff on screen names, and live as long as it does:
+ * a diff put in its place drops every side none of its files holds, and a section still drawing one reads it again.
  */
 
 import { SvelteMap } from 'svelte/reactivity';
@@ -13,17 +14,16 @@ import type { FileToDraw, LineSide } from '$lib/types';
 import { type HighlightedSide, highlightSide, type WholeSides } from '$lib/utils/highlight';
 import { placeOf } from '$lib/utils/line-places';
 
-// The longest side highlighted whole. Highlighting takes some 13 ms for every thousand lines of Python, so a section
-// coming near pauses the page no longer than 130 ms; a longer side, as one that cannot be read, is highlighted hunk
-// by hunk
-const LONGEST_SIDE_HIGHLIGHTED_WHOLE = 10_000;
-
 /** What reading a side came to: on its way, highlighted whole, or not to be, its hunks highlighted each on its own. */
 type SideRead = { kind: 'reading' } | { kind: 'whole'; side: HighlightedSide } | { kind: 'hunk-by-hunk' };
 
-// A read on its way
-const READING: SideRead = { kind: 'reading' };
-// A side not highlighted whole: too long, or one the server could not read — not text, too large, gone
+/** A side kept: the id of its content, and what reading it came to. */
+interface HeldSide {
+	blob: string;
+	read: SideRead;
+}
+
+// A side not highlighted whole: one the server would not read whole — too long to highlight at once, not text, gone
 const HUNK_BY_HUNK: SideRead = { kind: 'hunk-by-hunk' };
 
 /** What a side highlighted as a language is known by: the id of its content, and the language. */
@@ -38,19 +38,22 @@ function blobOn(file: FileToDraw, side: LineSide): string | null {
 
 /**
  * The sides a file's lines are drawn on, and its new side, where lines read in around its hunks are drawn: a side
- * none of them is on — the old side of a file only added to — is never read.
+ * none of them is on — the old side of a file only added to — is never read nor asked for.
  */
 function sidesDrawn(file: FileToDraw): Set<LineSide> {
 	return new Set<LineSide>(['new', ...file.hunks.flatMap((hunk) => hunk.lines.map((line) => placeOf(line).side))]);
+}
+
+/** The id of every side these files hold. */
+function blobsHeld(files: readonly FileToDraw[]): ReadonlySet<string | null> {
+	return new Set(files.flatMap((file) => [file.old_blob, file.new_blob]));
 }
 
 /** Read a side and highlight it whole, and say what that came to. */
 async function sideRead(blob: string, language: string): Promise<SideRead> {
 	try {
 		const { lines } = await readBlobLines(blob);
-		return lines.length > LONGEST_SIDE_HIGHLIGHTED_WHOLE
-			? HUNK_BY_HUNK
-			: { kind: 'whole', side: highlightSide(lines, language) };
+		return { kind: 'whole', side: highlightSide(lines, language) };
 	} catch {
 		// Nothing is said of it: the hunks are drawn either way, only coloured as they are on their own
 		return HUNK_BY_HUNK;
@@ -58,15 +61,19 @@ async function sideRead(blob: string, language: string): Promise<SideRead> {
 }
 
 export class HighlightedSides {
-	// What reading each side came to, by its content and the language it is highlighted as
-	readonly #sides = new SvelteMap<string, SideRead>();
+	// Each side kept, by its content and the language it is highlighted as
+	readonly #sides = new SvelteMap<string, HeldSide>();
 
-	/** Each side of a file highlighted whole as a language, where it is by now. */
+	/** Each side a file's lines are drawn on, highlighted whole as a language, where it is by now. */
 	of(file: FileToDraw, language: string | null): WholeSides {
-		return { old: this.#whole(file.old_blob, language), new: this.#whole(file.new_blob, language) };
+		const drawn = sidesDrawn(file);
+		return { old: this.#whole(file, 'old', drawn, language), new: this.#whole(file, 'new', drawn, language) };
 	}
 
-	/** Read and highlight each side a file's lines are drawn on, unless it is read or on its way. */
+	/**
+	 * Read and highlight each side a file's lines are drawn on, unless it is kept: read, or on its way. Whoever
+	 * calls it in an effect calls it again once a side it found kept is dropped.
+	 */
 	read(file: FileToDraw, language: string | null): void {
 		if (language === null) return;
 		for (const side of sidesDrawn(file)) {
@@ -75,17 +82,28 @@ export class HighlightedSides {
 		}
 	}
 
-	/** A side highlighted whole, if it is by now. */
-	#whole(blob: string | null, language: string | null): HighlightedSide | null {
-		if (blob === null || language === null) return null;
-		const read = this.#sides.get(sideKey(blob, language));
-		return read?.kind === 'whole' ? read.side : null;
+	/** Keep only the sides these files hold, those of the diff put on screen: every other is dropped. */
+	keepOnly(files: readonly FileToDraw[]): void {
+		const held = blobsHeld(files);
+		for (const [key, side] of this.#sides) {
+			if (!held.has(side.blob)) this.#sides.delete(key);
+		}
 	}
 
-	/** Read a side, holding that it is on its way until its read comes. */
+	/** One side of a file highlighted whole, if its lines are drawn on it and it is by now. */
+	#whole(file: FileToDraw, side: LineSide, drawn: Set<LineSide>, language: string | null): HighlightedSide | null {
+		const blob = blobOn(file, side);
+		if (!drawn.has(side) || blob === null || language === null) return null;
+		const held = this.#sides.get(sideKey(blob, language));
+		return held?.read.kind === 'whole' ? held.read.side : null;
+	}
+
+	/** Read a side, holding that it is on its way until its read comes: unless it was dropped meanwhile. */
 	async #read(blob: string, language: string): Promise<void> {
 		const key = sideKey(blob, language);
-		this.#sides.set(key, READING);
-		this.#sides.set(key, await sideRead(blob, language));
+		const reading: HeldSide = { blob, read: { kind: 'reading' } };
+		this.#sides.set(key, reading);
+		const read = await sideRead(blob, language);
+		if (this.#sides.get(key) === reading) this.#sides.set(key, { blob, read });
 	}
 }

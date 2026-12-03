@@ -25,8 +25,8 @@
   starting inside a docstring, a block comment or a template literal
   coloured the code after it as a string. Each side of a changed file is
   now highlighted whole, from its first line, as its section comes near
-  the screen; until then, and for a side longer than 10,000 lines, each
-  hunk is highlighted on its own as before.
+  the screen; until then, and for a side larger than 400 KB, each hunk is
+  highlighted on its own as before.
 - **A 760 px window shows the whole right rail.** Between 736 and 784 px
   the page was laid out wider than the window and cut the rail in half.
 - **The round's pane stays inside the window over many comments.** Opened

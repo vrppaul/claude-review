@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from claude_review.domain.code_names import FIRST_COLUMN, CodePlace
 from claude_review.domain.exceptions import (
     AnchorLinesNotShownError,
+    BlobTooLargeError,
     FileNotInReviewError,
     FileUnreadableError,
     HandedWordsChangedError,
@@ -24,6 +25,7 @@ from claude_review.domain.exceptions import (
     QuestionNotInThreadError,
     ReviewEndedError,
     TakeNotWrittenError,
+    UnknownBlobError,
     UnknownImageError,
     UnknownVersionError,
 )
@@ -236,13 +238,15 @@ async def get_file_window(
 
 @router.get(
     "/blob-lines",
-    responses=refusals(NoRepositoryError, FileNotInReviewError, FileUnreadableError, takes=Takes.PARAMETERS),
+    responses=refusals(
+        NoRepositoryError, UnknownBlobError, BlobTooLargeError, FileUnreadableError, takes=Takes.PARAMETERS
+    ),
 )
 async def get_blob_lines(blob: Annotated[str, Query(pattern=BLOB_ID)], review: ReviewDep) -> BlobLinesResponse:
-    """Serve one side of a file of a diff whole, by the id the diff names it by, so the page highlights its hunks
-    from the file's first line.
+    """Serve any file's content the repository keeps whole, by its full id.
 
-    Whatever base or take the diff was read against, the id names the same lines for as long as the review runs.
+    The page asks for each side of a diff's file by the id the diff names it by, and highlights its hunks from the
+    file's first line: whatever base or take the diff was read against, an id names the same lines.
     """
     return BlobLinesResponse(lines=await review.blob_lines(blob))
 

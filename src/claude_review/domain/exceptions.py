@@ -98,6 +98,14 @@ class FileUnreadableError(RefusedError):
     """Raised when a file the review holds cannot be read as text, or is too large to read."""
 
 
+class UnknownBlobError(NotFoundError):
+    """Raised when a content is asked for by an id the repository's object store keeps no file's content under."""
+
+
+class BlobTooLargeError(TooLargeError):
+    """Raised when a content is asked for whole that is longer than the page highlights in one go."""
+
+
 class NoWordHereError(NotFoundError):
     """Raised when a place in the code is asked about that holds no word: a blank, punctuation, or past a line's end."""
 

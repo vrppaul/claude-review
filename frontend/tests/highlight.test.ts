@@ -97,6 +97,21 @@ describe("a file's sides highlighted whole", () => {
 		const asked = server.requestsTo('GET /api/blob-lines').map((request) => request.query.blob);
 		expect(asked.toSorted()).toEqual([BEFORE, AFTER]);
 	});
+
+	it('keeps only the sides the diff put on screen holds, and reads a dropped one again when drawn', async () => {
+		const server = servingBothSides();
+		const sides = new HighlightedSides();
+		const file = documentedChange();
+		sides.read(file, 'python');
+		await settled();
+
+		sides.keepOnly([diffFile({ path: DOCUMENTED, old_blob: null, new_blob: AFTER })]);
+		sides.read(file, 'python');
+		await settled();
+
+		const asked = server.requestsTo('GET /api/blob-lines').map((request) => request.query.blob);
+		expect(asked.toSorted()).toEqual([BEFORE, BEFORE, AFTER]);
+	});
 });
 
 describe("the colours of a file's code", () => {

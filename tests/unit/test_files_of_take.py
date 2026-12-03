@@ -8,7 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from claude_review.domain.exceptions import FileNotInReviewError, FileUnreadableError, LineRangeError
+from claude_review.domain.exceptions import (
+    BlobTooLargeError,
+    FileNotInReviewError,
+    FileUnreadableError,
+    LineRangeError,
+    ReviewError,
+    UnknownBlobError,
+)
 from claude_review.domain.models import (
     MAX_WINDOW_LINES,
     NO_HUNK_HEADER,
@@ -21,8 +28,8 @@ from claude_review.domain.models import (
     Unshown,
     UnshownFileOfTake,
 )
-from claude_review.services.files_of_take import FilesOfTake
-from tests.without_git import TreesHeld
+from claude_review.services.files_of_take import LARGEST_SIDE_HIGHLIGHTED_BYTES, FilesOfTake
+from tests.without_git import TreesHeld, held_object_id
 
 ROOT = Path("/repository-read-from-trees")
 TAKE = "take-tree"
@@ -39,13 +46,43 @@ TAKE_FILES = FilesRead(
         "legacy.txt": "caf\N{LATIN SMALL LETTER E WITH ACUTE}\n".encode("latin-1"),
         "long.txt": b"a line\n" * LONGER_THAN_A_READ,
         "logo.png": b"\x89PNG\r\n\x1a\n\0\0\0",
+        "bundle.js": b"x" * (LARGEST_SIDE_HIGHLIGHTED_BYTES + 1),
     },
     too_large=frozenset({"dump.log"}),
 )
+# An id the object store keeps nothing under
+NO_SUCH_CONTENT = "0" * 40
 
 
 def files_of_take() -> FilesOfTake:
     return FilesOfTake(TreesHeld({TAKE: TAKE_FILES}), ROOT)
+
+
+def content_id(path: str) -> str:
+    """The id the object store keeps a file of the take's content under."""
+    return held_object_id(TAKE_FILES.contents[path])
+
+
+async def test_a_content_is_read_whole_by_its_id_every_line_as_git_numbers_it() -> None:
+    lines = await files_of_take().blob_lines(content_id("old-mac.txt"))
+
+    assert lines == ["one\rtwo", "three"]
+
+
+@pytest.mark.parametrize(
+    ("blob", "refusal"),
+    [
+        (NO_SUCH_CONTENT, UnknownBlobError),
+        (content_id("logo.png"), FileUnreadableError),
+        (content_id("bundle.js"), BlobTooLargeError),
+    ],
+    ids=["kept-under-no-such-id", "not-text", "longer-than-the-page-highlights-whole"],
+)
+async def test_a_content_read_whole_is_refused_where_there_is_none_or_no_lines_to_highlight(
+    blob: str, refusal: type[ReviewError]
+) -> None:
+    with pytest.raises(refusal):
+        await files_of_take().blob_lines(blob)
 
 
 async def test_a_file_of_the_take_is_read_whole_every_line_on_the_new_side_as_git_numbers_it() -> None:

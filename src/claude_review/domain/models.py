@@ -160,8 +160,9 @@ class DiffFile(BaseModel):
     # its type, as when a file became a link (git's mode 120000)
     old_mode: str | None = None
     new_mode: str | None = None
-    # The id of what the file holds on each side, as the object store keeps it: what a side is read whole by. None
-    # on a side the file is not on, and in a review that came from no repository
+    # The id of what the file holds on each side, as the object store keeps it: what a side is read whole by; a
+    # submodule's is the commit it stands at. None on a side the file is not on, on both of a file moved or whose
+    # mode changed with its content the same, which git names no id for, and in a review of no repository
     old_blob: str | None = None
     new_blob: str | None = None
 

@@ -234,10 +234,10 @@ export interface paths {
         };
         /**
          * Get Blob Lines
-         * @description Serve one side of a file of a diff whole, by the id the diff names it by, so the page highlights its hunks
-         *     from the file's first line.
+         * @description Serve any file's content the repository keeps whole, by its full id.
          *
-         *     Whatever base or take the diff was read against, the id names the same lines for as long as the review runs.
+         *     The page asks for each side of a diff's file by the id the diff names it by, and highlights its hunks from the
+         *     file's first line: whatever base or take the diff was read against, an id names the same lines.
          */
         get: operations["get_blob_lines_api_blob_lines_get"];
         put?: never;
@@ -3374,6 +3374,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

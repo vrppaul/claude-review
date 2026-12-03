@@ -74,8 +74,9 @@ class DiffFile(Schema):
     unshown: Unshown | None
     old_mode: str | None
     new_mode: str | None
-    # The id of what it holds on each side, which GET /api/blob-lines reads that side whole by; null on a side it
-    # is not on, and in a review that came from no repository
+    # The id of what it holds on each side, which GET /api/blob-lines reads that side whole by; a submodule's is the
+    # commit it stands at. Null on a side it is not on, on both of a file moved or whose mode changed with its
+    # content the same, and in a review of no repository
     old_blob: str | None
     new_blob: str | None
     # Whether a thread may name it: a path holding a control character is shown, but only to be read

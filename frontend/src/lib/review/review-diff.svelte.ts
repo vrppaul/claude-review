@@ -27,10 +27,7 @@ export interface DiffReading {
 export class ReviewDiff {
 	/** Files changed on disk since this diff was taken. */
 	readonly treeMoved = new TreeMoved();
-	/**
-	 * Each side of the files drawn, highlighted whole once read: kept across every diff put on screen, as the
-	 * content's id each is read by names the same lines in all of them, and in a story's pieces of them.
-	 */
+	/** Each side of the files the diff on screen names, highlighted whole once read. */
 	readonly highlightedSides = new HighlightedSides();
 
 	readonly #whitespaceIgnored: () => boolean;
@@ -233,11 +230,13 @@ export class ReviewDiff {
 
 	/**
 	 * Take in what the diff now on screen brings beside itself: nothing read
-	 * in around its hunks yet, no failure to put the whole review back left
-	 * to say, and how far the tree has moved since it was taken.
+	 * in around its hunks yet, only the sides its files hold kept highlighted,
+	 * no failure to put the whole review back left to say, and how far the
+	 * tree has moved since it was taken.
 	 */
 	#noteWhatCameWithIt(): void {
 		this.#revealed = new RevealedContext();
+		this.highlightedSides.keepOnly(this.#onScreen.files);
 		this.#wholeReviewFailed = null;
 		// Said with the diff as well as pushed: a review reloaded while the tree
 		// was moving heard the push and lost it, and one opened later never

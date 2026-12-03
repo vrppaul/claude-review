@@ -147,7 +147,7 @@ class ContentSource(TakesCompared, TreesWritten, FindingsSource):
 
     @abstractmethod
     async def blob_lines(self, blob: str) -> list[str]:
-        """Every line of what a file of a diff holds on one side, by the id the diff names it by."""
+        """Every line of any file's content the repository keeps, by its full id: a side of a diff's file."""
 
     @abstractmethod
     async def name_at(self, place: CodePlace) -> NameFound:
@@ -369,8 +369,9 @@ class RepositorySource(ContentSource):
         """Read from the review's object store, which holds every side of every diff it read, whatever its base.
 
         Raises:
-            FileNotInReviewError: if the object store holds no file's content by that id.
-            FileUnreadableError: if the review reads no lines of it: it is not text, or too large.
+            UnknownBlobError: if the object store keeps no file's content under that id.
+            BlobTooLargeError: if it is longer than the page highlights whole.
+            FileUnreadableError: if it is not text.
         """
         return await self._files_of_take.blob_lines(blob)
 
