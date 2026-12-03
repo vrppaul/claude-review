@@ -89,10 +89,15 @@ class ReviewLifetime:
         finally:
             waiting.cancel()
             ending.cancel()
-        if self.has_ended or waiting.cancelled() or not waiting.done():
+        if waiting.cancelled() or not waiting.done():
             return False
-        # Raises whatever it failed with: a failure is not the review ending
-        waiting.result()
+        # Read whether or not the review ended meanwhile, so no failure is left unread
+        failure = waiting.exception()
+        if self.has_ended:
+            return False
+        # A failure is not the review ending
+        if failure is not None:
+            raise failure
         return True
 
     async def ended_within(self, seconds: float) -> bool:

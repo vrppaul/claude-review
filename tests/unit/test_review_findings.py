@@ -342,6 +342,12 @@ async def test_choosing_for_a_rule_the_review_does_not_run_is_refused() -> None:
         await held.findings.choose("other/no-such-rule", RuleChoice.SEND)
 
 
+async def until_every_task_is_done() -> None:
+    """Return once every task but the test's own has finished: whatever the review would still tell, it has."""
+    async with asyncio.timeout(SETTLE_SECONDS):
+        await asyncio.gather(*(asyncio.all_tasks() - {asyncio.current_task()}))
+
+
 async def read_while_a_take_is_shown(held: FindingsOfTheTest) -> None:
     """Return once the opened take is read and its findings wait on the reader's settings to be shown."""
     held.findings.look_at(OPENED)
@@ -360,7 +366,7 @@ async def test_a_review_that_ends_while_findings_wait_on_the_readers_settings_te
 
     held.lifetime.end(EndReason.FINISHED)
     held.settings.let_go()
-    await asyncio.sleep(0)
+    await until_every_task_is_done()
 
     assert held.page.told[-1] == ReviewEnded(finished=True)
 
@@ -377,3 +383,16 @@ async def test_a_rule_chosen_while_findings_wait_on_the_readers_settings_is_show
     await until_reading(held.findings, FindingsReading.READ)
 
     assert sent_by_rule(held.page.told[-1]) == [(NESTED.id, True), (SHORT_NAME.id, True)]
+
+
+async def test_the_findings_asked_for_once_a_later_take_is_looked_at_are_of_that_take() -> None:
+    """Asked at once, before the look at it has told any page: never the findings of the take it replaces."""
+    held = FindingsOfTheTest(SettingsReadHeld())
+    held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_in(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
+
+    held.findings.look_at(RETAKEN)
+    shown = await held.findings.shown()
+
+    assert (shown.take, shown.reading) == (RETAKEN.take, FindingsReading.DETECTING)
