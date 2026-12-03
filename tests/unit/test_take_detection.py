@@ -8,7 +8,7 @@ review's own: each says what it found where, or fails.
 from pathlib import Path
 from typing import override
 
-from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect
+from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect, FindingsReading
 from claude_review.domain.interfaces import Detector
 from claude_review.domain.models import DiffFile, FilesRead
 from claude_review.services.findings.take_detection import TakeDetection
@@ -17,6 +17,7 @@ from tests.without_git import TreesHeld
 
 ROOT = Path("/repository-read-from-trees")
 TAKE_TREE = "take-tree"
+THE_TAKE = 2
 RULE = "fake/helper-inside"
 OTHER_RULE = "other/short-name"
 PATH = "src/outer.py"
@@ -75,10 +76,14 @@ async def test_only_what_stands_on_a_line_the_change_added_is_a_finding_of_the_t
     trimmed = diff_file(TRIMMED, [context_line(1, 1, "def kept():"), removed_line(2, "    gone()")])
 
     found = await detected_in({PATH: OUTER, TRIMMED: "def kept():\n"}, [detector]).detect(
-        TAKE_TREE, files=[outer_added_inner(), trimmed]
+        THE_TAKE, TAKE_TREE, [outer_added_inner(), trimmed]
     )
 
-    assert [(finding.path, finding.line) for finding in found.findings] == [(PATH, 2)]
+    assert (found.take, found.reading, [(finding.path, finding.line) for finding in found.findings]) == (
+        THE_TAKE,
+        FindingsReading.READ,
+        [(PATH, 2)],
+    )
     assert detector.handed == [PATH]
 
 
@@ -86,7 +91,7 @@ async def test_a_detector_that_fails_leaves_the_others_findings_and_is_named_fai
     working = DetectorOfTheTest("other", [detection(2, rule=OTHER_RULE)])
     failing = DetectorThatFails("fake", [detection(2)])
 
-    found = await detected_in({PATH: OUTER}, [failing, working]).detect(TAKE_TREE, files=[outer_added_inner()])
+    found = await detected_in({PATH: OUTER}, [failing, working]).detect(THE_TAKE, TAKE_TREE, [outer_added_inner()])
 
     assert ([finding.rule for finding in found.findings], found.failed) == ([OTHER_RULE], ["fake"])
 
@@ -105,9 +110,9 @@ async def test_a_finding_is_known_by_the_same_fingerprint_once_lines_were_added_
     )
     detector_after = DetectorOfTheTest("fake", [detection(4)])
 
-    before = await detected_in({PATH: OUTER}, [detector]).detect(TAKE_TREE, files=[outer_added_inner()])
+    before = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [outer_added_inner()])
     after = await detected_in({PATH: f"import functools\n\n{OUTER}"}, [detector_after]).detect(
-        TAKE_TREE, files=[moved_down]
+        THE_TAKE + 1, TAKE_TREE, [moved_down]
     )
 
     assert [finding.fingerprint for finding in after.findings] == [finding.fingerprint for finding in before.findings]
@@ -119,6 +124,6 @@ async def test_findings_of_one_rule_on_lines_alike_are_told_apart() -> None:
         PATH, [context_line(1, 1, "def outer():"), added_line(2, "    def inner():"), added_line(3, "    def inner():")]
     )
 
-    found = await detected_in({PATH: OUTER}, [detector]).detect(TAKE_TREE, files=[twice])
+    found = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [twice])
 
     assert len({finding.fingerprint for finding in found.findings}) == len(found.findings) == 2

@@ -1,11 +1,4 @@
-"""The review's own detector: its rules read on each file's syntax tree, in the processes names are parsed in.
-
-What the rules find in a content follows from the content and its language
-alone, so it is held by the content's id and extension for the review's
-life: a retake parses only the files it changed. Parsing holds the
-interpreter, so it runs in the review's parsing processes, a chunk at a
-time, as outlines do.
-"""
+"""The review's own detector: the rules it brings, run behind the same seam as any detector added later."""
 
 import asyncio
 from concurrent.futures import Executor
@@ -26,7 +19,8 @@ class BuiltinDetector(Detector):
 
     def __init__(self, executor: Executor) -> None:
         self._executor = executor
-        # What the rules found in each content parsed, by its key (`_key_of`)
+        # What the rules found in each content parsed, by its key (`_key_of`), for the review's life: what they find
+        # follows from the content and its language alone, so a retake parses only the contents it changed
         self._hits: dict[str, list[RuleHit]] = {}
 
     @property
@@ -36,7 +30,7 @@ class BuiltinDetector(Detector):
 
     @override
     async def detect(self, files: list[FileToDetect]) -> list[Detection]:
-        """Each content parsed once, in chunks the processes take at once.
+        """Each content parsed once, in chunks, in the processes it is handed: a parse holds the interpreter.
 
         Raises:
             DetectorFailedError: if the processes it parses in died.
@@ -68,8 +62,8 @@ def _hits_of(files: list[FileToDetect]) -> list[list[RuleHit]]:
 
 
 def _hits_in(file: FileToDetect) -> list[RuleHit]:
-    """What every rule finds in one file, in the order of its lines; nothing where its parse was given up, as it
-    would be again."""
+    """What every rule finds in one file, in the order of its lines; nothing where its parse was given up, which is
+    held as its hits, so its content is not parsed again while the review lasts."""
     try:
         code = read_code(file.path, file.content)
     except ParseGivenUpError:

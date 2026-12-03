@@ -434,11 +434,10 @@ class RepositorySource(ContentSource):
         """Read from the tree the take was written down as, never the disk, so its lines are the diff's: against
         the pinned base, so whatever base a page reads, a finding stands on a line the review's own diff added."""
         try:
-            found = await self._detection.detect(_tree_written(content), content.files)
+            return await self._detection.detect(content.take, _tree_written(content), content.files)
         except (TakeNotWrittenError, GitError) as unread:
             log.warning("findings_unread", take=content.take, reason=str(unread))
             return TakeFindings.unread(content.take)
-        return found.read_in(content.take)
 
     @override
     async def file_of_take(self, path: str) -> OpenedFileOfTake:

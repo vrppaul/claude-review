@@ -57,7 +57,7 @@ def host_review(
     broadcast = BrowserBroadcast(backlog=PAGE_BACKLOG, identity=opening.identity_digest)
     records = _reader_records(reader_files)
     review = Review(
-        content_source(opening, code=code, detectors=review_detectors(code.parsing), clock=clock),
+        content_source(opening, code=code, detectors=_review_detectors(code.parsing), clock=clock),
         page=broadcast,
         clock=clock,
         images=ImageService(DirectoryImageStore(workspace.images), REVIEW_IMAGE_QUOTA),
@@ -66,7 +66,7 @@ def host_review(
     return HostedReview(review=review, app=create_app(review, broadcast, records))
 
 
-def review_detectors(parsing: NamesParsing) -> list[Detector]:
+def _review_detectors(parsing: NamesParsing) -> list[Detector]:
     """What reads each take of a review's change for findings: a detector added is one more here."""
     return [BuiltinDetector(parsing.executor)]
 

@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.checks import CheckFailure, CheckReport, CheckStatus
 from claude_review.domain.code_names import DefinitionKind, NameDefined
-from claude_review.domain.findings import FindingsFound
 from claude_review.domain.models import (
     ChapterBlock,
     ChapterText,
@@ -167,8 +166,6 @@ TAKE_FOUND_IN = 4
 # What a built-in rule found in a content, the same at a path, and as a finding of the take
 HIT = RuleHit(rule="builtin/nested-function", line=2, message="`inner` is defined inside another function")
 DETECTION = HIT.at("src/outer.py")
-FOUND_IN_TAKE = FindingsFound(findings=[DETECTION.found("0a1b2c3d4e5f6a7b-0")], failed=["other"])
-
 MADE = [
     MadeFrom(what="a piece of a file", source=FILE, made=FILE.showing(OTHER_ROWS), replaced={"hunks"}),
     MadeFrom(
@@ -281,12 +278,6 @@ MADE = [
         source=DETECTION,
         made=DETECTION.found("0a1b2c3d4e5f6a7b-0"),
         replaced={"fingerprint"},
-    ),
-    MadeFrom(
-        what="what the detectors found, as a take's findings read",
-        source=FOUND_IN_TAKE,
-        made=FOUND_IN_TAKE.read_in(TAKE_FOUND_IN),
-        replaced={"take", "reading"},
     ),
 ]
 EACH_MADE = pytest.mark.parametrize("model", MADE, ids=[model.what for model in MADE])

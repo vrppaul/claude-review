@@ -295,6 +295,10 @@ names.
       retake of 10 files in a change of 410 takes 150–220 ms, most of it
       reading. A detector that asks for content only where it has none
       held would read 10.
+- [ ] `feat(findings)`: nothing holds a detector to rule ids that start
+      with its own source; the built-in one writes them so. The wrapper of
+      a detector from an entry point drops any other, with a WARNING, as
+      the design's later sources say.
 
 ## Finding your way in a review
 

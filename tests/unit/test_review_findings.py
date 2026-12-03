@@ -10,7 +10,7 @@ answers each take when the test lets it.
 import asyncio
 from typing import override
 
-from claude_review.domain.findings import Finding, FindingsFound, FindingsReading, TakeFindings
+from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
 from claude_review.domain.models import TreeState
 from claude_review.domain.page_events import FindingsChanged
 from claude_review.services.review.content_sources import FixedSource
@@ -23,7 +23,7 @@ OPENED = ReviewContent.opening_on([]).taken_again([], NO_TREE, written_as="tree-
 RETAKEN = OPENED.taken_again([], NO_TREE, written_as="tree-retaken")
 
 
-def found_in(take: int) -> FindingsFound:
+def found_in(take: int) -> TakeFindings:
     """What the detectors found in a take: one finding, on a line numbered by the take, so takes differ."""
     finding = Finding(
         fingerprint=f"fingerprint-of-take-{take}",
@@ -32,7 +32,7 @@ def found_in(take: int) -> FindingsFound:
         line=take,
         message="`inner` is defined inside another function",
     )
-    return FindingsFound(findings=[finding], failed=[])
+    return TakeFindings(take=take, reading=FindingsReading.READ, findings=[finding], failed=[])
 
 
 class SourceOfTheTest(FindingsSource):
@@ -44,7 +44,7 @@ class SourceOfTheTest(FindingsSource):
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
         await self.let_through[content.take].wait()
-        return found_in(content.take).read_in(content.take)
+        return found_in(content.take)
 
 
 async def until_read(findings: ReviewFindings) -> None:
@@ -66,7 +66,7 @@ async def test_the_pages_are_told_a_take_is_being_read_and_then_what_was_found()
 
     assert page.told == [
         FindingsChanged(findings=TakeFindings.detecting(OPENED.take)),
-        FindingsChanged(findings=found_in(OPENED.take).read_in(OPENED.take)),
+        FindingsChanged(findings=found_in(OPENED.take)),
     ]
 
 
@@ -83,11 +83,8 @@ async def test_a_later_take_takes_the_place_of_one_still_being_read() -> None:
     source.let_through[RETAKEN.take].set()
     await until_read(findings)
 
-    assert (findings.held, page.told[-1]) == (
-        found_in(RETAKEN.take).read_in(RETAKEN.take),
-        FindingsChanged(findings=found_in(RETAKEN.take).read_in(RETAKEN.take)),
-    )
-    assert FindingsChanged(findings=found_in(OPENED.take).read_in(OPENED.take)) not in page.told
+    assert (findings.held, page.told[-1]) == (found_in(RETAKEN.take), FindingsChanged(findings=found_in(RETAKEN.take)))
+    assert FindingsChanged(findings=found_in(OPENED.take)) not in page.told
 
 
 async def test_a_review_of_files_finds_nothing_in_them() -> None:

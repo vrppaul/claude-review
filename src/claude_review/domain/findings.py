@@ -2,9 +2,8 @@
 
 A finding is derived from a take, never written by anyone: a detector reads
 the take's files and says what its rules found where, and the review keeps
-what stands on a line the change added. Whose rule found it is the first
-part of the rule's id, so a detector added later never shares a rule with
-another.
+what stands on a line the change added. A rule's id starts with the source
+of the detector that runs it.
 """
 
 import re
@@ -63,20 +62,6 @@ class Detection(BaseModel):
 
 class DetectorFailedError(Exception):
     """A detector could say nothing of the files it was handed: none of its findings is shown for the take."""
-
-
-class FindingsFound(BaseModel):
-    """What the detectors found on the lines a take added, in the order of its diff."""
-
-    model_config = ConfigDict(frozen=True)
-
-    findings: list[Finding]
-    # The source of each detector that could say nothing of the take: none of its findings is among them
-    failed: list[str]
-
-    def read_in(self, take: int) -> TakeFindings:
-        """What was found, as the findings of this take, read."""
-        return TakeFindings(take=take, reading=FindingsReading.READ, findings=self.findings, failed=self.failed)
 
 
 class FindingsReading(StrEnum):

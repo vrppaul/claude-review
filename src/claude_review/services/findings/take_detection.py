@@ -1,12 +1,9 @@
 """The findings of a take: what every detector found in its files, kept where the change added a line.
 
-A detector reads whole files and says what it found on any line; what it
-found is the reader's only where the change wrote, which the agent can still
-change. Only the files the change added lines to are read, a batch at a
-time, from the tree the take was written down as. Each finding is known by
-a fingerprint of its rule, its file as the base names it and the text of
-its line, as GitHub knows an alert, so it is known again once lines above
-it moved. A detector that fails takes none of the others with it.
+A detector says what it found on any line of a file; only a line the change
+added is the agent's to change now. One place turns what each detector said
+into the take's findings, so every detector is read alike and a fingerprint
+is made one way.
 """
 
 import asyncio
@@ -24,7 +21,8 @@ from claude_review.domain.findings import (
     DetectorFailedError,
     FileToDetect,
     Finding,
-    FindingsFound,
+    FindingsReading,
+    TakeFindings,
 )
 from claude_review.domain.interfaces import Detector, TreesRead
 from claude_review.domain.models import DiffFile, LineType
@@ -32,9 +30,11 @@ from claude_review.services.code_names.timing import milliseconds_between
 
 log = structlog.get_logger()
 
-# How many files are read and handed to the detectors at once: four processes a chunk of 32 each, and no more of a
-# large change held at a time
+# How many files' contents are held at once, read and handed to the detectors as one batch: enough that a detector
+# has work for all its processes, few enough that a large change is never held whole
 FILES_READ_AT_ONCE = 128
+# A fingerprint is its rule, its file as the base names it and its line's words, as GitHub knows an alert, so a
+# finding is known again once lines above it moved or its own was re-indented
 FINGERPRINT_DIGEST_BYTES = 8
 # What stands between the parts a fingerprint is made of, which none of them holds, and before its ordinal
 FINGERPRINT_PARTS_APART = "\0"
@@ -68,8 +68,8 @@ class TakeDetection:
         self._root = root
         self._detectors = detectors
 
-    async def detect(self, tree: str, files: list[DiffFile]) -> FindingsFound:
-        """The findings on the lines these files of a take added, in the order of the files and their lines.
+    async def detect(self, take: int, tree: str, files: list[DiffFile]) -> TakeFindings:
+        """The findings on the lines these files of a take added, in the order of the files and their lines, read.
 
         `tree` is what the take was written down as. A file whose name no
         thread may carry is passed over: no finding on it could be sent.
@@ -89,12 +89,13 @@ class TakeDetection:
         ]
         log.info(
             "findings_detected",
+            take=take,
             files=len(with_added),
             findings=len(findings),
             failed=detected.failed,
             detected_ms=milliseconds_between(started, time.perf_counter()),
         )
-        return FindingsFound(findings=findings, failed=detected.failed)
+        return TakeFindings(take=take, reading=FindingsReading.READ, findings=findings, failed=detected.failed)
 
     async def _detected(self, tree: str, paths: list[str]) -> Detected:
         """What the detectors found in these files of the tree: one that failed on a batch is handed no other, and
