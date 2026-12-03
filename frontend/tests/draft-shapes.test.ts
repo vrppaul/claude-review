@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import fastCheck from 'fast-check';
-import { DRAFT_SHAPE, emptyDraft, isCurrentDraft, isReleasedDraft, type Draft } from '$lib/drafts/draft-shapes';
+import { DRAFT_SHAPE, emptyDraft, isCurrentDraft, type Draft } from '$lib/drafts/draft-shapes';
 import { forgetDraft, keepDraft, readDraft } from '$lib/drafts/draft-storage';
+import { isReleasedDraft } from '$lib/drafts/released-draft';
 import { lineAnchor } from '$lib/anchors/line';
 import { storyAnchor } from '$lib/anchors/story';
 import type { AwaitedQuestion, Thread } from '$lib/types';

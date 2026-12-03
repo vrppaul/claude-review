@@ -15,12 +15,11 @@ import {
 	isDraftBeforeNamedFiles,
 	isDraftBeforeNewAnswers,
 	isDraftBeforeStanding,
-	isReleasedDraft,
-	upToDate,
 	withNamedFiles,
 	withNewAnswers,
 	withStanding
 } from '$lib/drafts/draft-shapes';
+import { isReleasedDraft, upToDate } from '$lib/drafts/released-draft';
 import { storageKey } from '$lib/utils/preferences';
 
 // Where releases up to 1.5 kept the one draft of every review on a port,
