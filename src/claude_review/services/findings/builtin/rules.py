@@ -58,11 +58,16 @@ class RuleHit(BaseModel):
 
     rule: RuleId
     line: int
+    # The characters on the line before the words that break the rule
+    column: int
+    words: str
     message: str
 
     def at(self, path: str) -> Detection:
         """The hit as found in the file at this path."""
-        return Detection(rule=self.rule, path=path, line=self.line, message=self.message)
+        return Detection(
+            rule=self.rule, path=path, line=self.line, column=self.column, words=self.words, message=self.message
+        )
 
 
 class SyntaxRule(ABC):
@@ -115,6 +120,8 @@ class NestedFunction(SyntaxRule):
                     RuleHit(
                         rule=NESTED_FUNCTION.id,
                         line=name.start_point.row + FIRST_LINE,
+                        column=code.column_of(name),
+                        words=code.text_of(name),
                         message=NESTED_FUNCTION_SAYS.format(name=code.text_of(name)),
                     )
                 )

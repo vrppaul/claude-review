@@ -57,6 +57,8 @@ class Declared(BaseModel):
             rule=self.rule,
             path=self.detection.path,
             line=self.detection.line,
+            column=self.detection.column,
+            words=self.detection.words,
             message=self.detection.message,
         )
 

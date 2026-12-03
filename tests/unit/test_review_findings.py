@@ -77,6 +77,8 @@ def finding_of(rule: Rule, line: int) -> Finding:
         rule=rule,
         path="src/outer.py",
         line=line,
+        column=4,
+        words="what",
         message="what the rule found",
     )
 

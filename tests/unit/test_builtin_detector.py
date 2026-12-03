@@ -167,8 +167,26 @@ async def test_a_function_defined_inside_another_is_said_by_its_rule_and_its_nam
     detected = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(example)])
 
     assert detected == [
-        Detection(rule=NESTED_FUNCTION, path=example.path, line=2, message="`tidy` is defined inside another function")
+        Detection(
+            rule=NESTED_FUNCTION,
+            path=example.path,
+            line=2,
+            column=8,
+            words="tidy",
+            message="`tidy` is defined inside another function",
+        )
     ]
+
+
+async def test_the_words_a_rule_finds_are_placed_in_characters_as_the_page_counts_them() -> None:
+    """A character of two bytes before them is one column."""
+    script = Example(
+        path="src/outer.js", content='function outer() { const s = "éé"; function inner() {} }\n'.encode(), lines=[1]
+    )
+
+    [detected] = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(script)])
+
+    assert (detected.column, detected.words) == (44, "inner")
 
 
 async def test_a_file_whose_parse_runs_too_long_yields_nothing_and_the_others_are_still_read(

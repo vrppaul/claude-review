@@ -243,6 +243,10 @@ export interface components {
             path: string;
             /** Line */
             line: number;
+            /** Column */
+            column: number;
+            /** Words */
+            words: string;
             /** Message */
             message: string;
             /** Sends */

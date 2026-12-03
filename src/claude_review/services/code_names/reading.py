@@ -114,6 +114,11 @@ class ReadCode(BaseModel):
         """What a node of the tree reads, from the file's bytes: a tree parsed from a callback holds none itself."""
         return self.content[node.start_byte : node.end_byte].decode(TEXT_ENCODING, errors=NOT_TEXT)
 
+    def column_of(self, node: Node) -> int:
+        """Where a node starts on its line, in characters: the tree counts its columns in bytes."""
+        line_start = node.start_byte - node.start_point.column
+        return len(self.content[line_start : node.start_byte].decode(TEXT_ENCODING, errors=NOT_TEXT))
+
     def holds(self, offset: int) -> bool:
         """Whether the byte is one of the file's code."""
         return self.stretches is None or any(

@@ -10,6 +10,7 @@ from enum import StrEnum, auto
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from claude_review.domain.code_names import FIRST_COLUMN
 from claude_review.domain.models import FIRST_LINE, FilePath
 from claude_review.domain.rules import Rule, RuleChoice, RuleId, choice_of
 
@@ -34,6 +35,9 @@ class Finding(BaseModel):
     path: FilePath
     # Numbered on the take's new side
     line: int = Field(ge=FIRST_LINE)
+    # The characters on the line before the words that break the rule
+    column: int = Field(ge=FIRST_COLUMN)
+    words: str
     message: str
 
 
@@ -54,6 +58,9 @@ class Detection(BaseModel):
     rule: RuleId
     path: FilePath
     line: int = Field(ge=FIRST_LINE)
+    # The characters on the line before the words that break the rule
+    column: int = Field(ge=FIRST_COLUMN)
+    words: str
     message: str
 
 

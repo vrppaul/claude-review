@@ -179,7 +179,13 @@ FOUND = FoundSoFar(
 )
 TAKE_FOUND_IN = 4
 # What a built-in rule found in a content, the same at a path, and as a finding of the take
-HIT = RuleHit(rule="builtin/nested-function", line=2, message="`inner` is defined inside another function")
+HIT = RuleHit(
+    rule="builtin/nested-function",
+    line=2,
+    column=8,
+    words="inner",
+    message="`inner` is defined inside another function",
+)
 DETECTION = HIT.at("src/outer.py")
 NESTED = Rule(
     id="builtin/nested-function",

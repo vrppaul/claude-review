@@ -86,7 +86,7 @@ def rule_of(rule: str) -> Rule:
 
 
 def detection(line: int, *, rule: str = RULE, path: str = PATH) -> Detection:
-    return Detection(rule=rule, path=path, line=line, message="a helper inside a function")
+    return Detection(rule=rule, path=path, line=line, column=8, words="inner", message="a helper inside a function")
 
 
 def detected_in(files: dict[str, str], detectors: list[Detector]) -> TakeDetection:

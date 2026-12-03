@@ -22,6 +22,9 @@ class Finding(Schema):
     path: str
     # Numbered on the take's new side
     line: int
+    # The characters on the line before the words that break the rule, and those words
+    column: int
+    words: str
     message: str
     sends: bool
 
@@ -34,6 +37,8 @@ class Finding(Schema):
             title=finding.rule.title,
             path=finding.path,
             line=finding.line,
+            column=finding.column,
+            words=finding.words,
             message=finding.message,
             sends=shown.sends,
         )
