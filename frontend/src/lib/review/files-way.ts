@@ -5,15 +5,15 @@
  * Where a thread on lines is read in it is decided here once, from what its
  * anchor says of how it stands and from the review's own diff, so the
  * views, the tree and the walk of n and p cannot place one thread apart.
- * So is the file a file the agent named takes the reader to. No file is read
- * to decide either.
+ * So is what a file read alone is against the change, and the file a file
+ * the agent named takes the reader to. No file is read to decide any of them.
  */
 
 import { inDiffOrder, isDrawn, threadsOffTheDiff, type ThreadsOffTheDiff } from '$lib/anchors/placement';
 import type { ThreadLines } from '$lib/anchors/views';
 import type { ReviewDiff } from '$lib/review/review-diff.svelte';
 import type { Threads } from '$lib/review/threads.svelte';
-import type { NamedFile, Thread } from '$lib/types';
+import type { DiffFile, NamedFile, Thread } from '$lib/types';
 
 /**
  * Where a thread on lines is read among the files:
@@ -35,6 +35,35 @@ const HEAD_OF_THE_FILE = 0;
 export function whereRead(lines: ThreadLines, diff: ReviewDiff): ReadAmongTheFiles {
 	if (!diff.holds(lines.file)) return lines.standing === 'file_gone' ? 'above-the-files' : 'in-its-file-alone';
 	return diff.narrowed || diff.shows(lines.file) ? 'in-the-change' : 'above-the-files';
+}
+
+/**
+ * What a file read alone is against the change, which says how it is drawn and where the tree lists it:
+ * - outside-the-change: a file the change did not touch, drawn as it stands
+ * - changed: a file of the change the diff on screen changes, drawn with that change in it
+ * - left-out-by-the-base: a file of the change a narrower base has no change in, drawn as it stands
+ * - changed-in-whitespace-alone: a file of the change whose change the diff on screen, with whitespace left out,
+ *   leaves out, drawn as it stands
+ */
+export type FileAgainstTheChange =
+	| { kind: 'outside-the-change' }
+	| { kind: 'changed'; change: DiffFile }
+	| { kind: 'left-out-by-the-base' }
+	| { kind: 'changed-in-whitespace-alone' };
+
+const OUTSIDE_THE_CHANGE: FileAgainstTheChange = { kind: 'outside-the-change' };
+const LEFT_OUT_BY_THE_BASE: FileAgainstTheChange = { kind: 'left-out-by-the-base' };
+const CHANGED_IN_WHITESPACE_ALONE: FileAgainstTheChange = { kind: 'changed-in-whitespace-alone' };
+
+/**
+ * What a file read alone is against the change: one of the review's own
+ * change or not, and what the diff on screen, under whichever base, says of it.
+ */
+export function againstTheChange(path: string, diff: ReviewDiff): FileAgainstTheChange {
+	if (!diff.holds(path)) return OUTSIDE_THE_CHANGE;
+	const change = diff.files.find((file) => file.path === path);
+	if (change !== undefined) return { kind: 'changed', change };
+	return diff.narrowed ? LEFT_OUT_BY_THE_BASE : CHANGED_IN_WHITESPACE_ALONE;
 }
 
 /**

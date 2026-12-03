@@ -51,6 +51,11 @@ export function lineNumbersIn(within: HTMLElement): HTMLElement[] {
 	return Array.from(within.querySelectorAll<HTMLElement>(`[data-role="${LINE_NUMBER_ROLE}"]`));
 }
 
+/** Put the keyboard on the number of the first line drawn within an element, the screen left still, where any is. */
+export function keyboardToFirstLineIn(within: HTMLElement): void {
+	lineNumbersIn(within).at(0)?.focus({ preventScroll: true });
+}
+
 /** Whether an element comes after another in the document. */
 function follows(element: Element, other: Element): boolean {
 	return (other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;

@@ -98,6 +98,8 @@ A_TURN_OF_THE_WHEEL = 200
 READ_FROM = CHANGED_LINES[2]
 # A story whose one step tells that line of the far file: screens down the files, near the head of the story
 A_STORY_OF_THE_FAR_FILE = story_of(step(FAR_FILE, READ_FROM, READ_FROM))
+# The last file of the review changed in place, read whole: its row stands under the tree, at the foot of all it lists
+LAST_CHANGED_IN_PLACE = PATHS[-1]
 
 
 def _lines(path: str, changed: tuple[int, ...]) -> str:
@@ -395,3 +397,16 @@ async def test_back_from_a_steps_file_brings_the_story_back_at_the_step(
 
     line = page.get_by_test_id("step-frame").get_by_role("button", name=f"Comment on line {READ_FROM}", exact=True)
     await expect(line).to_be_in_viewport()
+
+
+async def test_a_file_read_whole_keeps_its_row_in_the_trees_sight_as_the_way_back_comes_under_it(
+    review: RunningReview, page: Page
+) -> None:
+    await page.goto(review.url)
+    await page.wait_for_selector('[data-testid="file-item"]')
+
+    await _section(page, LAST_CHANGED_IN_PLACE).get_by_test_id("read-whole-file").click()
+    await page.get_by_test_id("go-back").wait_for()
+    await page.evaluate(FRAMES_DRAWN, WATCHED_FOR_FRAMES)
+
+    await expect(page.get_by_test_id("read-whole").get_by_test_id("file-item")).to_be_in_viewport(ratio=1)

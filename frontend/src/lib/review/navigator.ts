@@ -181,20 +181,17 @@ export class Navigator {
 	}
 
 	/**
-	 * Take the reader into a file to read it alone from its head, from where
-	 * they pick it: a file the change did not touch from the tree's row of
-	 * it, one of the change, whole, from its bar. Where they were is noted
-	 * for Back.
+	 * Take the reader into a file to read it alone from its head, the
+	 * keyboard on its first line, from where they pick it: a file the change
+	 * did not touch from the tree's row of it, one of the change, whole, from
+	 * its bar. Where they were is noted for Back.
 	 */
 	async readAlone(path: string): Promise<void> {
 		const left = placeLeftIn(this.#views.onScreen);
-		const reading = this.#views.readAlone(path);
-		// Noted as the file comes on screen, before it is read: the tree's column draws its way back with the file's
-		// row, at once, and the row it brings into sight stays there
-		this.#noteComingInto(left, this.#views.onScreen, path);
-		const alone = await reading;
+		const alone = await this.#views.readAlone(path);
+		this.#noteComingInto(left, alone, path);
 		const section = alone.sectionOfFile(path);
-		if (section !== null) this.#sections.scrollTo(section);
+		if (section !== null) this.#sections.enter(section);
 	}
 
 	/**

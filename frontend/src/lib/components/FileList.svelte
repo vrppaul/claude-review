@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ReviewMode, TouchedName } from '$lib/types';
+	import type { DiffFile, ReviewMode, TouchedName } from '$lib/types';
 	import { fileStats } from '$lib/utils/file-stats';
 	import { filesFound, fileTree, type ListedFile, type TreeNode } from '$lib/utils/file-tree';
 	import { isComposingText } from '$lib/dom/keyboard';
@@ -71,7 +71,7 @@
 	// What every row the filter leaves or finds carries — a file of the change, a name outside it — so the filter can
 	// hand the keyboard to the first of them
 	const FOUND_ROW_ROLE = 'found-row';
-	// Where the reader reads, as a list beside what is read marks it, where they read in nothing it lists
+	// Where a list marks the reader while they read none of its files: no row is current
 	const NOWHERE: ReadingAt = { file: null, name: null };
 
 	const review = useReview();
@@ -113,8 +113,7 @@
 		const read = review.sections.linesRead;
 		if (read === null || layout.areNamesFolded(read.path)) return null;
 		const standing = review.names.standingOn(read.path, read.lines);
-		const listedThere = found.find((listed) => listed.file.path === read.path)?.names ?? NO_NAMES;
-		return standing !== null && listedThere.includes(standing) ? standing : null;
+		return standing !== null && namesFoundUnder(read.path).includes(standing) ? standing : null;
 	});
 	// Where the reader reads, as the tree marks it: in the change's files, while they are on screen
 	const readInTheTree = $derived<ReadingAt>(
@@ -122,17 +121,18 @@
 	);
 
 	// The file of the change read whole, apart from the change's files, listed under the tree as the tree lists it
-	const readWhole = $derived.by(() => {
-		const path = review.views.fileReadWhole;
-		const file = review.diff.files.find((held) => held.path === path);
-		return file === undefined ? null : { file, names: namesListed ? review.names.of(file.path) : NO_NAMES };
-	});
+	const readWhole = $derived(review.views.fileReadWhole);
 
 	// What the filter leaves and finds, drawn: where it looks for the first row to go to
 	let filtered: HTMLElement | undefined = $state();
 
 	// Where a name the tree lists is defined and used, asked from the icon on its row; its pane lies over the column
 	const lookup = new LookupFromTheTree(review.diff);
+
+	/** The names the tree lists under a file, as its filter leaves them: none under a file it leaves out. */
+	function namesFoundUnder(path: string): readonly TouchedName[] {
+		return found.find((listed) => listed.file.path === path)?.names ?? NO_NAMES;
+	}
 
 	/** Go to a file of the change, among the change's files: a file read alone gives way to them. */
 	function goToFile(path: string) {
@@ -327,16 +327,18 @@
 		{/if}
 
 		{#if readWhole}
-			{@const path = readWhole.file.path}
-			<!-- Its row where the reader reads, a press on it taking them to its head -->
-			<ReadWhole {path}>
-				{@render fileRow(
-					readWhole,
-					fileName(path),
-					0,
-					{ file: path, name: nameInView },
-					() => void review.navigator.readAlone(path)
-				)}
+			<ReadWhole file={readWhole}>
+				<!-- Its row where the diff on screen changes it, as the tree draws it where the reader reads, a press on it
+					taking them to its head -->
+				{#snippet changedRow(change: DiffFile)}
+					{@render fileRow(
+						{ file: change, names: namesFoundUnder(change.path) },
+						fileName(change.path),
+						0,
+						{ file: change.path, name: nameInView },
+						() => void review.navigator.readAlone(change.path)
+					)}
+				{/snippet}
 			</ReadWhole>
 		{/if}
 

@@ -4,8 +4,18 @@ import { render, screen, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import ReviewScreen from '$lib/components/ReviewScreen.svelte';
 import type { Review } from '$lib/review/review.svelte';
-import type { Anchor, DiffFile, FileOfTakeResponse } from '$lib/types';
-import { A_LATER_TAKE, addedLine, contextLine, diffFile, diffResponse, hunk, removedLine } from '../diff';
+import type { Anchor, DiffFile, FileOfTakeResponse, TouchedName } from '$lib/types';
+import {
+	A_LATER_TAKE,
+	addedLine,
+	contextLine,
+	diffFile,
+	diffResponse,
+	FIRST_TAKE,
+	hunk,
+	removedLine,
+	sinceRound
+} from '../diff';
 import { type FakeServer, fakeServer } from '../fake-server';
 import { frames } from '../frames';
 import { newComment, onAFileGone } from '../new-comment';
@@ -433,9 +443,26 @@ const SESSION_OF_THE_TAKE: FileOfTakeResponse = {
 	commentable: true
 };
 
+/** A function the change touched in the file, defined on a line of its new side and standing on that line alone. */
+function touchedName(name: string, line: number): TouchedName {
+	return {
+		name,
+		defined_as: 'function',
+		change: 'modified',
+		side: 'new',
+		line,
+		column: 5,
+		stands_on: [{ side: 'new', first: line, last: line }]
+	};
+}
+
 describe('a file of the change, read whole', () => {
 	beforeEach(() => {
 		server.answer('GET /api/file-of-take', SESSION_OF_THE_TAKE);
+		server.answer('GET /api/names-touched', {
+			take: FIRST_TAKE,
+			files: [{ path: SESSION, names: [touchedName('run', 4), touchedName('stop', 7)] }]
+		});
 		openedOn([A_PY, SESSION_CHANGED]);
 	});
 
@@ -469,7 +496,7 @@ describe('a file of the change, read whole', () => {
 		expect(server.requestsTo('GET /api/file-of-take')).toHaveLength(1);
 	});
 
-	it('opens at o on the file the reader is at', async () => {
+	it('opens at o on the file the reader is at, the keyboard on its first line', async () => {
 		const user = userEvent.setup();
 		review.threads.add(newComment({ file: SESSION, startLine: 3, body: 'why two' }));
 		flushSync();
@@ -479,7 +506,47 @@ describe('a file of the change, read whole', () => {
 		await user.keyboard('o');
 		await cameToRest();
 
-		expect(within(screen.getByTestId('file-alone-view')).getByTestId('file-lines').textContent).toContain('END = 1');
+		const alone = within(screen.getByTestId('file-alone-view'));
+		expect(alone.getByTestId('file-lines').textContent).toContain('END = 1');
+		expect(document.activeElement).toBe(alone.getByRole('button', { name: 'Comment on line 1' }));
+	});
+
+	it('opens at Enter on the icon on its bar, the keyboard on its first line', async () => {
+		const user = userEvent.setup();
+		within(sessionInTheChange()).getByTestId('read-whole-file').focus();
+
+		await user.keyboard('{Enter}');
+		await cameToRest();
+
+		const alone = within(screen.getByTestId('file-alone-view'));
+		expect(document.activeElement).toBe(alone.getByRole('button', { name: 'Comment on line 1' }));
+	});
+
+	it('is drawn as it stands under a narrower base that leaves its change out, and stands under Read whole', async () => {
+		await openedWhole();
+		server.answer(
+			'GET /api/diff',
+			diffResponse({ files: [A_PY], own_paths: [A_PY.path, SESSION], base: sinceRound(1) })
+		);
+
+		await review.diff.setBase('round:1');
+		await cameToRest();
+
+		const alone = within(screen.getByTestId('file-alone-view'));
+		expect(alone.getByTestId('file-alone-header').textContent).toContain('no changes since round 1');
+		expect(alone.getByTestId('file-lines').textContent).not.toContain('x = 1');
+		expect(within(screen.getByTestId('read-whole')).getByTestId('file-item').getAttribute('aria-current')).toBe('true');
+		expect(screen.queryByTestId('not-in-this-change')).toBeNull();
+	});
+
+	it('lists under Read whole the names of it the tree’s filter finds', async () => {
+		await openedWhole();
+
+		review.layout.fileTree.setFilter('stop');
+		await cameToRest();
+
+		const names = within(screen.getByTestId('read-whole')).getAllByTestId('name-item');
+		expect(names.map((row) => row.textContent?.includes('stop'))).toEqual([true]);
 	});
 
 	it('hangs a thread on a line its diff hid under that line', async () => {

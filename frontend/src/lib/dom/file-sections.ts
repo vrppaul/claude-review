@@ -23,7 +23,7 @@ import { Announced, type Announcement } from '$lib/dom/announced';
 import { ArrivedLine, type LineArrivedAt } from '$lib/dom/arrived-line.svelte';
 import { firstInDocument } from '$lib/dom/document-order';
 import type { Jumps } from '$lib/dom/jump';
-import { focusWhatRemains, moveByLine, seenWhole } from '$lib/dom/keyboard';
+import { focusWhatRemains, keyboardToFirstLineIn, moveByLine, seenWhole } from '$lib/dom/keyboard';
 import { LineReadFrom } from '$lib/dom/line-read-from.svelte';
 import {
 	bringBack,
@@ -261,6 +261,18 @@ export class FileSections {
 		this.#onceDrawn(
 			() => this.#sections.get(key),
 			(section) => this.#scrollToDrawn(section)
+		);
+	}
+
+	/**
+	 * Take the reader into a section: its head to the top, as `scrollTo`
+	 * takes it, and the keyboard on its first line's number once its rows are
+	 * built and it has come to rest, for the next key to act from there.
+	 */
+	enter(key: string): void {
+		this.#onceDrawn(
+			() => this.#sections.get(key),
+			({ element }) => this.#jumps.land(this.#sections.band, element, () => keyboardToFirstLineIn(element))
 		);
 	}
 
