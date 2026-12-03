@@ -575,8 +575,8 @@
 @theme static {
 	/* The least side column, the least panel and the least diff: 10 + 17.5 + 36 */
 	--breakpoint-cr-panel-beside: 63.5rem;
-	/* The least side column and the least diff, the panel lying over it: 10 + 36 */
-	--breakpoint-cr-side-column-beside: 46rem;
+	/* The least side column, the least diff and the panel's rail, the panel lying over it: 10 + 36 + 3 */
+	--breakpoint-cr-side-column-beside: 49rem;
 	/*
 	 * Where the header narrows, step by step, as the design board draws it at
 	 * 1200, 960 and 760 px, each width drawn already narrowed, so each takes

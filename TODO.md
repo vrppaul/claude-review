@@ -127,10 +127,6 @@ tests. Remove items when done — don't check them off.
 - [ ] `refactor(api)`: what the agent has of each thread, as the API says
       it, is made twice — `{thread_id: ThreadAsHanded.from_domain(has)}` in
       `presentation/event_pushes.py` and in `routers/page.py` (`held_threads`).
-- [ ] `fix(ui)`: at a 760 px window the page is laid out 784 px wide and
-      the window cuts the right column's rail in half:
-      `--breakpoint-cr-side-column-beside` (46rem, `tokens.css`) leaves out
-      the rail's 48 px. Measured in a look.
 - [ ] `fix(agent)`: an agent catching up is told no round in the panel
       (`Review._as_an_agent_reads`), so a round another agent took and
       never answered stays "worked through" with nobody to answer it.

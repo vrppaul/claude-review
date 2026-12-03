@@ -11,6 +11,8 @@
   too. Every tab, and a page opened later, shows the same.
 
 ### Fixed
+- **A 760 px window shows the whole right rail.** Between 736 and 784 px
+  the page was laid out wider than the window and cut the rail in half.
 - **The round's pane stays inside the window over many comments.** Opened
   over more comments than the window holds, it scrolled the whole page up
   under the header and grew past the window's foot.
