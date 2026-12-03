@@ -9,16 +9,27 @@ that answers each take as the test says, when the test says.
 """
 
 import asyncio
+from pathlib import Path
 from typing import override
 
 from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
-from claude_review.domain.models import TreeState
+from claude_review.domain.interfaces import GitError
+from claude_review.domain.models import BlobsAt, TreeState
 from claude_review.domain.page_events import FindingsChanged, ReviewEnded
-from claude_review.services.review.content_sources import FixedSource
+from claude_review.services.review.content_sources import CodeRead, FixedSource, content_source
 from claude_review.services.review.review_content import ReviewContent
 from claude_review.services.review.review_findings import FindingsSource, ReviewFindings
 from claude_review.services.review.review_lifetime import EndReason, ReviewLifetime
-from tests.helpers import SETTLE_SECONDS, RecordingPage, files_opening_of, one_line_file
+from tests.helpers import (
+    SETTLE_SECONDS,
+    FixedClock,
+    RecordingPage,
+    added_line,
+    diff_file,
+    files_opening_of,
+    one_line_file,
+)
+from tests.without_git import RepositoryHeldStill, change_held_still, parsing_in_tests
 
 NO_TREE: TreeState = frozenset()
 OPENED = ReviewContent.opening_on([]).taken_again([], NO_TREE, written_as="tree-opened")
@@ -122,6 +133,31 @@ async def test_a_review_that_ends_calls_off_the_reading_under_way_and_tells_noth
     await asyncio.sleep(0)
 
     assert (held.source.answers[OPENED.take].cancelled(), held.page.told[-1]) == (True, ReviewEnded(finished=True))
+
+
+class RepositoryGitCannotRead(RepositoryHeldStill):
+    """A repository held still whose trees git can no longer read: their objects pruned, the store gone."""
+
+    @override
+    async def blobs_at(self, root: Path, tree: str, paths: list[str]) -> BlobsAt:
+        msg = "fatal: not a tree object"
+        raise GitError(msg)
+
+
+async def test_a_take_git_cannot_read_is_said_unread() -> None:
+    files = [diff_file("src/outer.py", [added_line(1, "def outer():")])]
+    source = content_source(
+        change_held_still(files, title=""),
+        code=CodeRead(repository=RepositoryGitCannotRead(files), parsing=parsing_in_tests()),
+        detectors=[],
+        clock=FixedClock(0),
+    )
+
+    taken = OPENED.taken_again(files, NO_TREE, written_as="tree-pruned")
+
+    found = await source.findings_of(taken)
+
+    assert found == TakeFindings.unread(taken.take)
 
 
 async def test_a_review_of_files_finds_nothing_in_them() -> None:

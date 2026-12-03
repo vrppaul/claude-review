@@ -2,7 +2,8 @@
 
 The rules read a file's syntax tree, so a word in a comment, a string or a
 component's markup is never code they find anything in. A file of no
-language the review reads is passed over.
+language the review reads is passed over, and so is one whose parse runs
+too long, while the others are still read.
 """
 
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -12,10 +13,17 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect
+from claude_review.services.code_names import reading
 from claude_review.services.findings.builtin.detector import BuiltinDetector
 from tests.without_git import PARSED_IN_TESTS, held_object_id
 
 NESTED_FUNCTION = "builtin/nested-function"
+
+# A function holding a run of comment lines Python's grammar reads in time that grows with its square, and how long
+# the test lets one file's parse take, short so the test stays cheap
+PADDING_LINES = 3000
+SLOW_TO_PARSE = b"def big():\n    def hidden():\n        pass\n" + b"    # pad\n" * PADDING_LINES
+SHORT_PARSE_SECONDS = 0.01
 
 
 class Example(BaseModel):
@@ -30,7 +38,7 @@ class Example(BaseModel):
 
 NESTED_FUNCTIONS = {
     "python: a function in a function": Example(
-        path="src/outer.py", content=b"def outer():\n    def inner():\n        pass\n    return inner\n", lines=[2]
+        path="src/render.py", content=b"def render():\n    def tidy():\n        pass\n    return tidy\n", lines=[2]
     ),
     "python: an async function in a method": Example(
         path="src/runner.py",
@@ -38,11 +46,11 @@ NESTED_FUNCTIONS = {
         lines=[3],
     ),
     "python: a decorated function in a function, at its name": Example(
-        path="src/cached.py", content=b"def outer():\n    @cache\n    def inner():\n        pass\n", lines=[3]
+        path="src/cached.py", content=b"def load():\n    @cache\n    def fetch():\n        pass\n", lines=[3]
     ),
     "python: a function in a branch of a function": Example(
         path="src/branch.py",
-        content=b"def outer(flag):\n    if flag:\n        def inner():\n            pass\n",
+        content=b"def choose(flag):\n    if flag:\n        def pick():\n            pass\n",
         lines=[3],
     ),
     "python: a method passes": Example(
@@ -62,14 +70,14 @@ NESTED_FUNCTIONS = {
         path="src/module.py", content=b"def first():\n    pass\n\n\ndef second():\n    pass\n", lines=[]
     ),
     "python: a function in a string passes": Example(
-        path="src/string.py", content=b'def outer():\n    """def inner(): pass"""\n', lines=[]
+        path="src/string.py", content=b'def quote():\n    """def quoted(): pass"""\n', lines=[]
     ),
     "typescript: a function declared in a function": Example(
-        path="src/outer.ts", content=b"function outer() {\n  function inner() {}\n}\n", lines=[2]
+        path="src/draw.ts", content=b"function draw() {\n  function measure() {}\n}\n", lines=[2]
     ),
     "typescript: an arrow function of statements named in an arrow function": Example(
         path="src/arrow.ts",
-        content=b"const outer = () => {\n  const inner = () => {\n    return 1;\n  };\n};\n",
+        content=b"const count = () => {\n  const add = () => {\n    return 1;\n  };\n};\n",
         lines=[2],
     ),
     "typescript: an arrow function of one expression, named to be handed on, passes": Example(
@@ -91,7 +99,7 @@ NESTED_FUNCTIONS = {
         path="src/callback.ts", content=b"items.forEach((item) => {\n  function show() {}\n});\n", lines=[2]
     ),
     "typescript: a generator declared in a function": Example(
-        path="src/walk.ts", content=b"function outer() {\n  function* walk() {}\n}\n", lines=[2]
+        path="src/walk.ts", content=b"function tree() {\n  function* walk() {}\n}\n", lines=[2]
     ),
     "typescript: an arrow function handed to a call passes": Example(
         path="src/names.ts",
@@ -105,16 +113,16 @@ NESTED_FUNCTIONS = {
         path="src/made.ts", content=b"export function make() {\n  return { run() {} };\n}\n", lines=[]
     ),
     "javascript: a function expression named in a function": Example(
-        path="src/outer.js", content=b"function outer() {\n  const inner = function () {};\n}\n", lines=[2]
+        path="src/parse.js", content=b"function parse() {\n  const token = function () {};\n}\n", lines=[2]
     ),
     "tsx: an arrow function named in a function": Example(
-        path="src/outer.tsx",
-        content=b"function outer() {\n  const inner = () => {\n    return <b />;\n  };\n}\n",
+        path="src/list.tsx",
+        content=b"function list() {\n  const row = () => {\n    return <b />;\n  };\n}\n",
         lines=[2],
     ),
     "svelte: a function in a function of the script": Example(
         path="src/Shown.svelte",
-        content=b'<script lang="ts">\n  function shown() {\n    function inner() {}\n  }\n</script>\n\n<p>{shown()}</p>\n',
+        content=b'<script lang="ts">\n  function shown() {\n    function label() {}\n  }\n</script>\n\n<p>{shown()}</p>\n',
         lines=[3],
     ),
     "svelte: functions at the top of the script and in the markup pass": Example(
@@ -145,12 +153,11 @@ class PoolThatDied(ThreadPoolExecutor):
 async def test_a_function_defined_inside_another_is_found_at_its_name_in_each_language() -> None:
     detector = BuiltinDetector(PARSED_IN_TESTS)
 
-    detected = await detector.detect([file_of(example) for example in NESTED_FUNCTIONS.values()])
-
     found = {
-        name: [detection.line for detection in detected if detection.path == example.path]
+        name: [detection.line for detection in await detector.detect([file_of(example)])]
         for name, example in NESTED_FUNCTIONS.items()
     }
+
     assert found == {name: example.lines for name, example in NESTED_FUNCTIONS.items()}
 
 
@@ -160,8 +167,20 @@ async def test_a_function_defined_inside_another_is_said_by_its_rule_and_its_nam
     detected = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(example)])
 
     assert detected == [
-        Detection(rule=NESTED_FUNCTION, path=example.path, line=2, message="`inner` is defined inside another function")
+        Detection(rule=NESTED_FUNCTION, path=example.path, line=2, message="`tidy` is defined inside another function")
     ]
+
+
+async def test_a_file_whose_parse_runs_too_long_yields_nothing_and_the_others_are_still_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(reading, "LONGEST_PARSE_SECONDS", SHORT_PARSE_SECONDS)
+    example = NESTED_FUNCTIONS["python: a function in a function"]
+    slow = FileToDetect(path="src/big.py", object_id=held_object_id(SLOW_TO_PARSE), content=SLOW_TO_PARSE)
+
+    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([slow, file_of(example)])
+
+    assert [(detection.path, detection.line) for detection in detected] == [(example.path, 2)]
 
 
 async def test_the_detector_fails_when_the_processes_it_parses_in_died() -> None:

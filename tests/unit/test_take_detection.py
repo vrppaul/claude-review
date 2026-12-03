@@ -11,7 +11,7 @@ from typing import override
 from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect, FindingsReading
 from claude_review.domain.interfaces import Detector
 from claude_review.domain.models import DiffFile, FilesRead
-from claude_review.services.findings.take_detection import TakeDetection
+from claude_review.services.findings.take_detection import FILES_READ_AT_ONCE, TakeDetection
 from tests.helpers import added_line, context_line, diff_file, removed_line
 from tests.without_git import TreesHeld
 
@@ -51,6 +51,27 @@ class DetectorThatFails(DetectorOfTheTest):
         raise DetectorFailedError(msg)
 
 
+class DetectorFailingOnItsSecondBatch(DetectorOfTheTest):
+    """A detector that says what the test told it of its first batch of files, and fails on the next."""
+
+    def __init__(self, source: str, said: list[Detection]) -> None:
+        super().__init__(source, said)
+        self._answers = [self._say, self._fail]
+        self._batches = 0
+
+    @override
+    async def detect(self, files: list[FileToDetect]) -> list[Detection]:
+        self._batches += 1
+        return self._answers[self._batches - 1]()
+
+    def _say(self) -> list[Detection]:
+        return self._said
+
+    def _fail(self) -> list[Detection]:
+        msg = "its process died on the second batch"
+        raise DetectorFailedError(msg)
+
+
 def detection(line: int, *, rule: str = RULE, path: str = PATH) -> Detection:
     return Detection(rule=rule, path=path, line=line, message="a helper inside a function")
 
@@ -62,10 +83,10 @@ def detected_in(files: dict[str, str], detectors: list[Detector]) -> TakeDetecti
     return TakeDetection(trees, ROOT, detectors)
 
 
-def outer_added_inner() -> DiffFile:
-    """`outer` as the base held it, with `inner` added into it."""
+def inner_added_to(path: str) -> DiffFile:
+    """`outer` as the base held it at a path, with `inner` added into it."""
     return diff_file(
-        PATH,
+        path,
         [context_line(1, 1, "def outer():"), added_line(2, "    def inner():"), added_line(3, "        pass")],
     )
 
@@ -76,7 +97,7 @@ async def test_only_what_stands_on_a_line_the_change_added_is_a_finding_of_the_t
     trimmed = diff_file(TRIMMED, [context_line(1, 1, "def kept():"), removed_line(2, "    gone()")])
 
     found = await detected_in({PATH: OUTER, TRIMMED: "def kept():\n"}, [detector]).detect(
-        THE_TAKE, TAKE_TREE, [outer_added_inner(), trimmed]
+        THE_TAKE, TAKE_TREE, [inner_added_to(PATH), trimmed]
     )
 
     assert (found.take, found.reading, [(finding.path, finding.line) for finding in found.findings]) == (
@@ -91,7 +112,7 @@ async def test_a_detector_that_fails_leaves_the_others_findings_and_is_named_fai
     working = DetectorOfTheTest("other", [detection(2, rule=OTHER_RULE)])
     failing = DetectorThatFails("fake", [detection(2)])
 
-    found = await detected_in({PATH: OUTER}, [failing, working]).detect(THE_TAKE, TAKE_TREE, [outer_added_inner()])
+    found = await detected_in({PATH: OUTER}, [failing, working]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
 
     assert ([finding.rule for finding in found.findings], found.failed) == ([OTHER_RULE], ["fake"])
 
@@ -110,12 +131,45 @@ async def test_a_finding_is_known_by_the_same_fingerprint_once_lines_were_added_
     )
     detector_after = DetectorOfTheTest("fake", [detection(4)])
 
-    before = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [outer_added_inner()])
+    before = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
     after = await detected_in({PATH: f"import functools\n\n{OUTER}"}, [detector_after]).detect(
         THE_TAKE + 1, TAKE_TREE, [moved_down]
     )
 
     assert [finding.fingerprint for finding in after.findings] == [finding.fingerprint for finding in before.findings]
+
+
+async def test_a_finding_is_known_by_the_same_fingerprint_once_its_line_was_re_indented() -> None:
+    detector = DetectorOfTheTest("fake", [detection(2)])
+    under_a_branch = diff_file(
+        PATH,
+        [
+            context_line(1, 1, "def outer():"),
+            added_line(2, "    if ready:"),
+            added_line(3, "        def inner():"),
+            added_line(4, "            pass"),
+        ],
+    )
+    detector_after = DetectorOfTheTest("fake", [detection(3)])
+
+    before = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
+    after = await detected_in(
+        {PATH: "def outer():\n    if ready:\n        def inner():\n            pass\n"}, [detector_after]
+    ).detect(THE_TAKE + 1, TAKE_TREE, [under_a_branch])
+
+    assert [finding.fingerprint for finding in after.findings] == [finding.fingerprint for finding in before.findings]
+
+
+async def test_a_detector_that_fails_on_a_later_batch_keeps_none_of_what_it_found_before() -> None:
+    """Its first batch's findings are dropped with the rest: what it said of a take is whole, or nothing."""
+    detector = DetectorFailingOnItsSecondBatch("fake", [detection(2)])
+    paths = [PATH, *(f"src/more_{number}.py" for number in range(FILES_READ_AT_ONCE))]
+
+    found = await detected_in(dict.fromkeys(paths, OUTER), [detector]).detect(
+        THE_TAKE, TAKE_TREE, [inner_added_to(path) for path in paths]
+    )
+
+    assert (found.findings, found.failed) == ([], ["fake"])
 
 
 async def test_findings_of_one_rule_on_lines_alike_are_told_apart() -> None:
