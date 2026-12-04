@@ -77,5 +77,15 @@ export const RELEASE_NEWS: ReleaseNews[] = [
 			'The review answers every request some 40 ms sooner.'
 		],
 		illustration: { kind: 'drawing', name: 'name-lookup-sketch' }
+	},
+	{
+		release: '1.9.0',
+		title: 'Who changed each line, and why',
+		body: "The commit icon on a file's bar shows who changed each line last. Press a run of lines to step through its history, commit by commit, with what each change did to them.",
+		also: [
+			'The review marks what its rules find on the lines a change added, such as a function inside a function or a name too short, and sends what you choose with your round.',
+			'Read a changed file whole, from the file icon on its bar or with o.',
+			'A round you sent says whether it waits for the agent or is being worked through, until the agent answers it.'
+		]
 	}
 ];

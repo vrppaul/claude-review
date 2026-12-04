@@ -11,6 +11,11 @@ Everything a review does, by what you are doing at the time. How to start one is
 - Read the same change, as the diff was last taken, against something else from the header: the base the review
   opened with, an earlier round of it, or any branch or tag, each with the number of files it would show. A thread
   stays where it was written; one a narrower base cannot draw is counted and listed.
+- Read a changed file whole: the file icon on its bar, or `o`, opens it from its first line to its last, its change
+  drawn in it, threads on their lines. Put away or `b` goes back to the diff.
+- See who changed each line last: the commit icon on a file's bar draws, before its line numbers, each run of lines
+  one commit wrote, with the commit's age and summary. Press a run for the history of those lines, commit by commit.
+  Settings shows it on every file at once.
 - A file the agent rewrote in a round loses the tick that said you had read it.
 - A moved file says where it was: "old → new" in the tree and over its code.
 - Fold a file away, mark it viewed, filter the tree by path; drag the tree narrower or put it away.
@@ -41,6 +46,8 @@ Everything a review does, by what you are doing at the time. How to start one is
 - Send a round rather than end the review: the threads stay on screen, the agent answers and makes the changes, and
   the diff is taken again beneath them. A thread whose lines moved follows them; one whose lines are gone is marked
   outdated and keeps a copy of what it was written against.
+- A round sent says where it is with the agent: Send breathes until the agent answers it, and its pane and the panel
+  say whether it waits in the agent's queue or is being worked through.
 - End the review instead, and everything goes to the agent as the final review.
 - Comments survive a reload. A review reopened on the same repository comes back on the same port, with your unsent
   draft. A review still open is never opened twice.
@@ -75,6 +82,15 @@ Everything a review does, by what you are doing at the time. How to start one is
 - A check is out of date once a file changes after it, measured by git's trees: a commit made after it leaves it
   current. It and its failures turn grey, and the agent is told which to run again.
 - In a review of a diff only: files and a conversation have no tree to stamp a check with.
+
+## Rules on added lines
+
+- The review's own rules read every line the change added and mark what breaks one, as an editor does: the words
+  underlined, and a tag at the code's edge naming the rule. Press either for a card saying why.
+- The first rules find a function defined inside another, and a name of one or two characters.
+- Settings lists every rule under "Rules on added lines": for each, its findings only show (the default), go with your
+  round by themselves, or are off, in every review.
+- A round carries the findings that go with it, each rule once with every place it was broken; none goes twice.
 
 ## Story
 
@@ -129,11 +145,13 @@ its time. Consecutive messages of one speaker are one turn, and tool calls and t
 - `n` / `p` between comments, `a` to the next unread reply.
 - `Ctrl+Enter` adds the comment being written, `Alt+Enter` asks the agent about it now.
 - `c` talks to the agent, `f` shows or hides the file tree, `v` marks a file viewed, `u` folds it.
+- `o` reads a changed file whole, `b` goes back to the diff.
 - `Ctrl+Shift+Enter` finishes the review, `?` lists every key.
 
 ## Settings
 
-Layout, whitespace, theme, the sound on a new reply and when stories are written live behind the gear in the header,
+Layout, whitespace, theme, the sound on a new reply, when stories are written, blame on every file and what each rule's
+findings do live behind the gear in the header,
 and every review on the machine starts from them. They are kept in `$XDG_CONFIG_HOME/claude-review/settings.json`
 (by default under `~/.config/`), and which release's news you have seen in
 `$XDG_STATE_HOME/claude-review/guide.json` (by default under `~/.local/state/`).
