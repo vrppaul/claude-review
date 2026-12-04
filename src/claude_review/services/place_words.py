@@ -33,6 +33,8 @@ from claude_review.domain.models import (
 )
 from claude_review.services.markdown_code import code_span
 
+# Lines of a file, the file named first: "a.py:42-47"
+FILE_LINES = "{file}:{lines}"
 # Said after the numbers of lines that exist only in the file as it was, or
 # they would be read against the file as it is
 REMOVED = " (removed)"
@@ -92,6 +94,11 @@ def place_in_markdown(anchor: Anchor) -> str:
             assert_never(anchor)
 
 
+def line_in_markdown(path: str, line: int) -> str:
+    """One line of a file as Markdown, the path set as code: "`src/a.py`:42"."""
+    return FILE_LINES.format(file=code_span(path), lines=line_span(line, line))
+
+
 def line_span(start: int, end: int) -> str:
     """A run of lines the way a person says it: "12", or "12-19"."""
     return str(start) if start == end else f"{start}{RANGE_SEPARATOR}{end}"
@@ -112,7 +119,7 @@ def lines_named(written: str) -> LineSpan:
 def _lines_place(anchor: LineAnchor, file_named: str) -> str:
     """Lines of a file, the file named as given: "a.py:42-47", or "a.py:42 (removed)"."""
     removed = REMOVED if anchor.side == LineSide.OLD else ""
-    return f"{file_named}:{line_span(anchor.start_line, anchor.end_line)}{removed}"
+    return FILE_LINES.format(file=file_named, lines=line_span(anchor.start_line, anchor.end_line)) + removed
 
 
 def _block_place(block: StoryBlock, named: Callable[[str], str]) -> str:

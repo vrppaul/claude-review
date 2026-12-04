@@ -385,7 +385,7 @@ async def get_findings(review: ReviewDep) -> TakeFindings:
     and holds nothing, and a push says when it is read. A review of files or
     of a conversation finds nothing.
     """
-    return TakeFindings.from_domain(review.findings_shown())
+    return TakeFindings.from_domain(await review.findings_shown())
 
 
 @router.get("/rules")

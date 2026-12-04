@@ -24,7 +24,7 @@ from claude_review.domain.models import (
 from claude_review.domain.rules import Rule
 from claude_review.services.anchor_service import AnchorService
 from claude_review.services.markdown_code import code_block, code_span
-from claude_review.services.place_words import place_in_markdown
+from claude_review.services.place_words import line_in_markdown, place_in_markdown
 from claude_review.services.thread_markdown import blockquote, format_conversation, thread_tags
 
 # What a round is headed as, by what the agent has in front of it
@@ -34,7 +34,7 @@ CONVERSATION_ROUND_TITLE = "Transcript Review"
 ROUND_HEADING = "##"
 THREAD_HEADING = "###"
 RULE_HEADING = "####"
-# What the findings a round sends are headed as: the name Settings gives their rules
+# What the findings a round sends are headed as, their rules named as Settings names them: on added lines
 FINDINGS_TITLE = "Found by the rules on added lines"
 # What sets an aside — a round's number, a thread's tags — apart from what it is said of
 ASIDE = " — "
@@ -183,7 +183,9 @@ def _findings(findings: list[Finding]) -> str:
 
 def _rule_broken(rule: Rule, findings: list[Finding]) -> str:
     """One rule, what it catches, and each place its findings say it was broken."""
-    places = [f"{LIST_ITEM}{code_span(finding.path)}:{finding.line}{ASIDE}{finding.message}" for finding in findings]
+    places = [
+        f"{LIST_ITEM}{line_in_markdown(finding.path, finding.line)}{ASIDE}{finding.message}" for finding in findings
+    ]
     heading = f"{RULE_HEADING} {rule.title}{ASIDE}{code_span(rule.id)}"
     return LINE_END.join([heading + LINE_END, rule.catches + LINE_END, *places]) + LINE_END
 

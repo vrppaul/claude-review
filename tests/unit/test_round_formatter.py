@@ -6,6 +6,8 @@ place, and carries the lines it was written against only once they have moved.
 
 from pathlib import Path
 
+from claude_review.domain.findings import Finding
+from claude_review.domain.rules import Rule, RuleChoice
 from claude_review.domain.models import (
     FIRST_ROUND,
     CommentSeverity,
@@ -26,6 +28,27 @@ from tests.helpers import line_anchor, story_anchor, thread
 NO_CONTENT = AnchorService(lines=LineAnchorHandler([], TakeUnread()), story=StoryAnchorHandler(None))
 # Words of the story's overview a thread was written on
 DOUBT_SAID = "Whether a cancelled upload gives its room back."
+NESTED = Rule(
+    id="builtin/nested-function",
+    title="Function inside a function",
+    catches="A helper defined in the body of another function",
+    by_default=RuleChoice.SEND,
+)
+SHORT_NAME = Rule(
+    id="builtin/short-name", title="Short name", catches="A name of one or two letters", by_default=RuleChoice.SEND
+)
+
+
+def finding_of(rule: Rule, path: str, line: int) -> Finding:
+    return Finding(
+        fingerprint=f"{rule.id}-{path}-{line}",
+        rule=rule,
+        path=path,
+        line=line,
+        column=4,
+        words="what",
+        message="what the rule found",
+    )
 
 
 def _formatted(
@@ -81,6 +104,27 @@ def test_a_review_with_nothing_in_it_says_nothing() -> None:
 
     assert result.comment_count == 0
     assert result.markdown == ""
+
+
+def test_findings_alone_are_a_round_each_rule_said_once_with_every_place_it_was_broken() -> None:
+    nested_twice = [finding_of(NESTED, "src/a.py", 4), finding_of(NESTED, "src/b.py", 9)]
+    findings = [nested_twice[0], finding_of(SHORT_NAME, "src/a.py", 6), nested_twice[1]]
+
+    result = RoundFormatter.for_mode(ReviewMode.DIFF).format(
+        [], None, findings=findings, round_number=FIRST_ROUND, anchors=NO_CONTENT
+    )
+
+    assert result.markdown == (
+        "## Code Review Comments\n\n"
+        "### Found by the rules on added lines\n\n"
+        "#### Function inside a function — `builtin/nested-function`\n\n"
+        "A helper defined in the body of another function\n\n"
+        "- `src/a.py`:4 — what the rule found\n"
+        "- `src/b.py`:9 — what the rule found\n\n"
+        "#### Short name — `builtin/short-name`\n\n"
+        "A name of one or two letters\n\n"
+        "- `src/a.py`:6 — what the rule found\n"
+    )
 
 
 def test_a_summary_alone_is_a_review() -> None:

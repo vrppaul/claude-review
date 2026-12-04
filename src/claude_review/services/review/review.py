@@ -309,10 +309,10 @@ class Review:
         """How some lines of a file of the change came to be, as the review's base holds them, newest change first."""
         return await self._source.line_history(path, lines)
 
-    def findings_shown(self) -> FindingsShown:
-        """The findings on the lines the latest take added, as far as their reading has got, as the pages were last
-        shown them."""
-        return self._findings.shown()
+    async def findings_shown(self) -> FindingsShown:
+        """The findings on the lines the latest take added, as far as their reading has got, as the reader chose
+        each rule's findings do."""
+        return await self._findings.shown()
 
     async def rules(self) -> list[SourceStanding]:
         """Each of the review's detectors, and every rule it runs with what its findings do for the reader now."""
@@ -516,14 +516,17 @@ class Review:
     async def submit(self, *, threads: list[ThreadDraft], body: str | None, ends: bool) -> RoundSubmission:
         """Send what has been written as a round, and either end the review or carry on to the next round.
 
-        Sent before anything is awaited, so a second round sent at once finds
-        the review ended or the next round begun.
+        The reader's choices for the findings that go with it are read first;
+        from the check that the review is still open on, nothing is awaited
+        until the round is sent, so a second round sent at once finds the
+        review ended or the next round begun.
 
         Raises:
             ReviewEndedError: if the review has already ended.
             AnchorLinesNotShownError: if a thread names lines it does not quote.
             HandedWordsChangedError: if a thread changes what the agent has of it.
         """
+        chosen = await self._findings.chosen()
         if self._lifetime.has_ended:
             msg = "Review already submitted"
             raise ReviewEndedError(msg)
@@ -533,7 +536,7 @@ class Review:
         result = self._formatter.format(
             self._hand_over(threads),
             body,
-            findings=self._findings.send(number),
+            findings=self._findings.send(number, chosen),
             round_number=number,
             anchors=self._anchors_of_the_diff,
         )

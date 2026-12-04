@@ -163,7 +163,7 @@ async def until_reading(findings: ReviewFindings, reading: FindingsReading) -> N
     """Return once the take looked at last has got so far, the loop turned as often as that takes, failing the test
     where it never does."""
     async with asyncio.timeout(SETTLE_SECONDS):
-        while findings.shown().reading is not reading:
+        while (await findings.shown()).reading is not reading:
             await asyncio.sleep(0)
 
 
@@ -203,7 +203,7 @@ async def test_a_later_take_takes_the_place_of_one_still_being_read() -> None:
     held.source.answers[RETAKEN.take].set_result(found_in(RETAKEN.take))
     await until_reading(held.findings, FindingsReading.READ)
 
-    assert (held.findings.shown(), held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
+    assert (await held.findings.shown(), held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
         found_in(RETAKEN.take).shown(NONE_CHOSEN, NONE_SENT),
         FindingsChanged(findings=found_in(RETAKEN.take).shown(NONE_CHOSEN, NONE_SENT)),
         True,
@@ -263,7 +263,7 @@ async def test_a_failed_reading_a_later_take_replaced_is_logged_and_the_later_ta
     await asyncio.sleep(0)
 
     assert (
-        findings.shown(),
+        await findings.shown(),
         FindingsChanged(findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN, NONE_SENT)) in page.told,
     ) == (
         found_in(RETAKEN.take).shown(NONE_CHOSEN, NONE_SENT),
@@ -349,13 +349,15 @@ async def test_a_rule_chosen_anew_is_kept_for_the_reader_and_the_pages_are_shown
     )
 
 
-async def test_a_round_sends_the_findings_the_pages_were_shown_go_with_it_and_shows_the_pages_they_went() -> None:
+async def test_a_round_sends_the_findings_the_readers_choices_send_by_themselves_and_shows_the_pages_they_went() -> (
+    None
+):
     held = FindingsOfTheTest(SettingsReadHeld())
     held.findings.look_at(OPENED)
     held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
     await until_reading(held.findings, FindingsReading.READ)
 
-    sent = held.findings.send(FIRST_ROUND_SENT)
+    sent = held.findings.send(FIRST_ROUND_SENT, NONE_CHOSEN)
 
     assert ([finding.rule.id for finding in sent], sent_in(held.page.told[-1])) == (
         [NESTED.id, SHORT_NAME.id],
@@ -372,9 +374,9 @@ async def test_a_finding_a_round_sent_goes_with_the_next_round_no_more() -> None
     held.findings.look_at(OPENED)
     held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
     await until_reading(held.findings, FindingsReading.READ)
-    held.findings.send(FIRST_ROUND_SENT)
+    held.findings.send(FIRST_ROUND_SENT, NONE_CHOSEN)
 
-    sent = held.findings.send(SECOND_ROUND_SENT)
+    sent = held.findings.send(SECOND_ROUND_SENT, NONE_CHOSEN)
 
     assert sent == []
 
@@ -437,6 +439,6 @@ async def test_the_findings_asked_for_once_a_later_take_is_looked_at_are_of_that
     await until_reading(held.findings, FindingsReading.READ)
 
     held.findings.look_at(RETAKEN)
-    shown = held.findings.shown()
+    shown = await held.findings.shown()
 
     assert (shown.take, shown.reading) == (RETAKEN.take, FindingsReading.DETECTING)

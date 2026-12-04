@@ -6,8 +6,8 @@ of one still being read: findings are of one take, and only the latest is on
 screen. A reading lasts no longer than the review. Every page is told the
 findings whole, each time they change, as the reader chose each rule's
 findings do: their choices are read from their settings, the one place they
-are kept, whenever the findings are shown. A round sends the findings the
-pages were shown go with it, and no finding goes by itself twice.
+are kept, whenever the findings are shown, and as a round is sent with the
+findings that go. No finding goes by itself twice.
 """
 
 import asyncio
@@ -73,8 +73,6 @@ class ReviewFindings:
         self._settings = settings
         # Until the review opens, and looks at the take it opens on
         self._held = TakeFindings.detecting(FIRST_TAKE)
-        # The reader's choices as the pages were last shown the findings by: a round sends what they were shown goes
-        self._told_by: dict[RuleId, RuleChoice] = {}
         # By fingerprint, the round that sent each finding: none goes again by itself
         self._sent: dict[str, int] = {}
         # The look at the latest take, while it lasts
@@ -92,21 +90,22 @@ class ReviewFindings:
         """Take the findings rounds sent as the review was kept, before it looks at the take it opens on."""
         self._sent = sent
 
-    def shown(self) -> FindingsShown:
-        """The findings of the take on screen, as the pages were last shown them."""
-        return self._held.shown(self._told_by, self._sent)
+    async def shown(self) -> FindingsShown:
+        """The findings of the take on screen, as the reader chose each rule's findings do."""
+        return self._held.shown(await self.chosen(), self._sent)
 
-    def send(self, round_number: int) -> list[Finding]:
-        """Send with a round the findings the pages were shown go with it, and show the pages they went."""
-        going = self.shown().going
+    def send(self, round_number: int, chosen: dict[RuleId, RuleChoice]) -> list[Finding]:
+        """Send with a round the findings that go with it, by the reader's choices read for it, and show the pages
+        they went."""
+        going = self._held.shown(chosen, self._sent).going
         self._sent = self._sent | {finding.fingerprint: round_number for finding in going}
         if going:
-            self._page.tell(FindingsChanged(findings=self.shown()))
+            self._page.tell(FindingsChanged(findings=self._held.shown(chosen, self._sent)))
         return going
 
     async def rules(self) -> list[SourceStanding]:
         """Each of the review's detectors, and every rule it runs with what its findings do for the reader now."""
-        chosen = await self._chosen()
+        chosen = await self.chosen()
         return [source.standing(chosen) for source in self._source.sources]
 
     async def choose(self, rule: RuleId, choice: RuleChoice) -> list[SourceStanding]:
@@ -120,8 +119,7 @@ class ReviewFindings:
             raise UnknownRuleError(msg)
         async with self._showing:
             chosen = (await self._settings.change(RuleChosen(rule=rule, choice=choice))).rule_choices
-            self._told_by = chosen
-            self._page.tell(FindingsChanged(findings=self.shown()))
+            self._page.tell(FindingsChanged(findings=self._held.shown(chosen, self._sent)))
         return [source.standing(chosen) for source in self._source.sources]
 
     def look_at(self, content: ReviewContent) -> None:
@@ -155,15 +153,14 @@ class ReviewFindings:
         """Hold the findings of the take on screen and show them to the pages as the reader's choices now say, unless
         the review ends first."""
         async with self._showing:
-            chosen = asyncio.ensure_future(self._chosen())
+            chosen = asyncio.ensure_future(self.chosen())
             if not await self._lifetime.before_the_end(chosen):
                 return
             self._held = findings
-            self._told_by = chosen.result()
-            self._page.tell(FindingsChanged(findings=self.shown()))
+            self._page.tell(FindingsChanged(findings=findings.shown(chosen.result(), self._sent)))
 
-    async def _chosen(self) -> dict[RuleId, RuleChoice]:
-        """What the reader chose each rule's findings do, as their settings now say."""
+    async def chosen(self) -> dict[RuleId, RuleChoice]:
+        """What the reader chose each rule's findings do, as their settings now say: in every review they have open."""
         return (await self._settings.current()).rule_choices
 
 

@@ -62,6 +62,18 @@ describe('the card of what the rules found on a line', () => {
 		expect(read(screen.getByTestId('finding-card'))).toContain('Sent with round 2');
 	});
 
+	it('says how many of what was found rounds sent, and the latest round that did', async () => {
+		drawnFinding([
+			finding({ ...NESTED, goes: false, sent_in_round: 2 }),
+			finding({ ...NESTED, fingerprint: 'c3d4e5f6a7b8c9d0-0', goes: false, sent_in_round: 1 }),
+			finding({ ...NESTED, fingerprint: 'd4e5f6a7b8c9d0e1-0' })
+		]);
+
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		expect(read(screen.getByTestId('finding-card'))).toContain('2 of 3 sent with round 2');
+	});
+
 	it('opens from the words the rule found, underlined in the line', async () => {
 		drawnFinding([NESTED]);
 

@@ -13,6 +13,7 @@ from tests.helpers import (
     ReviewFactory,
     git,
     next_push,
+    one_line_file,
     open_session,
     page_client,
     repository_opening,
@@ -123,6 +124,23 @@ async def test_a_round_sends_the_findings_its_rules_send_by_themselves_after_wha
         sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
 
     assert sent["markdown"] == f"## Code Review Comments\n\nHave a look.\n\n{SENT_NESTED}"
+
+
+async def test_a_round_sends_none_of_the_findings_of_a_rule_the_reader_turned_off_in_another_review(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    """The reader's choices are theirs in every review they have open: a round reads them as it is sent."""
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with (
+        page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page,
+        page_client(reviews.app_of_change([one_line_file()])) as other_review,
+    ):
+        until_the_findings_are_read(review_page)
+        other_review.put(RULES_ROUTE, json={"rule": NESTED_FUNCTION, "choice": "off"})
+        sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
+
+    assert sent["markdown"] == "## Code Review Comments\n\nHave a look.\n"
 
 
 async def test_a_review_opened_again_before_it_is_finished_sends_none_of_the_findings_its_rounds_sent(
