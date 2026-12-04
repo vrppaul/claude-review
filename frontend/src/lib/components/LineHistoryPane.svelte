@@ -63,7 +63,7 @@
 	is asked about, and opens the way it has more room, as what it holds comes after it opens -->
 <Popover
 	control={asked.label}
-	saidBy={asked.words}
+	pressedAt={asked.pressedAt}
 	bind:open={() => true, (opened) => !opened && blame.closeHistory()}
 	label={heading}
 	{heading}

@@ -12,6 +12,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { focusWhatRemains } from '$lib/dom/keyboard';
 import type { BlameDrawn, LinesBlame } from '$lib/review/lines-blame.svelte';
+import type { Spot } from '$lib/ui/pane';
 import type { ReadOf } from '$lib/utils/read-of';
 import type { BlameStretch } from '$lib/utils/blame-stretches';
 import { LineHistoryShown } from './line-history.svelte';
@@ -20,13 +21,13 @@ import { LineHistoryShown } from './line-history.svelte';
 const NOTHING_READ_YET: BlameDrawn = { runs: new Map(), readAt: 0 };
 
 /**
- * The run whose history the pane shows: its stretch, the label pressed, the words on its first row the pane stands
+ * The run whose history the pane shows: its stretch, the label pressed, the spot of it pressed, which the pane stands
  * by, and the history.
  */
 export interface HistoryAsked {
 	stretch: BlameStretch;
 	label: HTMLElement;
-	words: HTMLElement;
+	pressedAt: Spot;
 	shown: LineHistoryShown;
 }
 
@@ -95,14 +96,14 @@ export class FileBlame {
 	}
 
 	/** Open the history of a stretch by its label, read unless it is read; a press while it is open closes it. */
-	toggleHistory(stretch: BlameStretch, label: HTMLElement, words: HTMLElement): void {
+	toggleHistory(stretch: BlameStretch, label: HTMLElement, pressedAt: Spot): void {
 		if (this.isOpen(stretch)) {
 			this.closeHistory();
 			return;
 		}
 		this.#lines.readHistoryOf(this.#path(), stretch);
 		const shown = new LineHistoryShown(() => this.#lines.historyOf(this.#path(), stretch));
-		this.#asked = { stretch, label, words, shown };
+		this.#asked = { stretch, label, pressedAt, shown };
 	}
 
 	/** Read again the history whose read failed. */

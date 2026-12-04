@@ -16,7 +16,7 @@ import type {
 import { failedCheck, failure } from '../checks';
 import { addedLine, contextLine, diffFile, hunk, removedLine, sinceRound } from '../diff';
 import { fakeServer, keepingSettings, SERVER_ERROR, type FakeServer } from '../fake-server';
-import { inReview, openReview } from '../review';
+import { inReview, leavePage, openReview } from '../review';
 import { scriptTheScroll, scrollTo } from '../scripted-scroll';
 
 const PATH = 'src/core/session.py';
@@ -226,6 +226,9 @@ describe('who changed each line of a file last', () => {
 		keepingSettings(blamingServer());
 		const labelled: Record<string, (string | null)[]> = {};
 		for (const [name, hung] of Object.entries(HUNG_UNDER_LINE_ONE)) {
+			// Each case on a page that keeps nothing of the case before: a thread its draft kept would hang there too
+			leavePage();
+			localStorage.clear();
 			const review = openReview({ files: [file], held: hung.held, facts: { checks: hung.checks } });
 			await review.settings.change({ diff_layout: hung.layout, blame_every_file: true });
 			const drawn = render(FileSection, inReview(review, { file }));

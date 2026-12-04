@@ -427,6 +427,8 @@ body {
 	position: absolute;
 	/* Short of the column's hairline, which its light would cover */
 	inset: 0 var(--cr-line) 0 0;
+	display: flex;
+	align-items: flex-start;
 	/* Its words centred on the run's first line, however many lines it spans, the column's room either side */
 	padding-block-start: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
 	padding-inline: var(--cr-blame-room);
@@ -437,6 +439,7 @@ body {
 }
 .cr-blame-words {
 	display: flex;
+	min-width: 0;
 	gap: --spacing(1);
 	align-items: center;
 }

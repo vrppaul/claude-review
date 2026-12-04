@@ -60,11 +60,11 @@
 	 * in a list that would cut the pane, followed as a spot is but fitted again as what is under it scrolls, as a
 	 * trigger's pane is: it stands over the page, not in what scrolls. A spot is no control: what stands there is
 	 * pressed and picked out as if no pane stood by it. A control drawn apart says itself whether its pane is open,
-	 * and answers a press on it, which is no press outside the pane; where it is taller than what it says, as a run's
-	 * label down many rows is, the pane stands by the part that says it.
+	 * and answers a press on it, which is no press outside the pane; where it is taller than the window, as a run's
+	 * label down many rows may be, the pane stands by the spot of it that was pressed.
 	 */
 	type StandsBy =
-		{ trigger: Snippet<[TriggerProps]> } | { at: Spot } | { control: HTMLElement; saidBy?: HTMLElement | undefined };
+		{ trigger: Snippet<[TriggerProps]> } | { at: Spot } | { control: HTMLElement; pressedAt?: Spot | undefined };
 
 	type Props = StandsBy & {
 		/** Whether the pane is open: the reader's to change, by the control or by leaving the pane. */
@@ -135,8 +135,8 @@
 	const at = $derived.by((): Spot | null => {
 		if ('at' in standsBy) return standsBy.at;
 		if (!('control' in standsBy)) return null;
-		const apart = standsBy.saidBy ?? standsBy.control;
-		return () => boxOfControl(apart);
+		const apart = standsBy.control;
+		return standsBy.pressedAt ?? (() => boxOfControl(apart));
 	});
 	let spot = $state.raw<AreaBox | null>(null);
 	// How far in from the edge the pane lines up with the arrow points: the middle of what it stands by
