@@ -2,6 +2,7 @@
 	import type { Component } from 'svelte';
 	import type { DrawingName, Illustration } from '$lib/guide/news';
 	import Picture from '$lib/ui/Picture.svelte';
+	import BlameSketch from './BlameSketch.svelte';
 	import NameLookupSketch from './NameLookupSketch.svelte';
 	import PastedScreenshot from './PastedScreenshot.svelte';
 	import StorySketch from './StorySketch.svelte';
@@ -16,7 +17,8 @@
 	const DRAWINGS: Record<DrawingName, Component> = {
 		'pasted-screenshot': PastedScreenshot,
 		'story-sketch': StorySketch,
-		'name-lookup-sketch': NameLookupSketch
+		'name-lookup-sketch': NameLookupSketch,
+		'blame-sketch': BlameSketch
 	};
 </script>
 

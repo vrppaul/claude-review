@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Key from '$lib/ui/Key.svelte';
 	import { LOOKUP_CHORD, pointerChordName } from './keymap';
+	import SketchPane from './SketchPane.svelte';
 
 	/** A line of code a name stands in: the code before the name, and after it. */
 	interface AroundTheName {
@@ -41,20 +42,14 @@
 		</span>
 		<Key keys={pointerChordName(LOOKUP_CHORD)} stands="listed" testId="name-lookup-sketch-keys" />
 	</div>
-	<div
-		class="cr-name-sketch-pane"
-		style:--cr-name-sketch-name-from={NAME_FROM}
-		style:--cr-name-sketch-name-length={NAME_LENGTH}
-	>
-		<svg class="cr-name-sketch-arrow" width="12" height="7" viewBox="-6 -0.5 12 7">
-			<path class="cr-name-sketch-arrow-ground" d="M -5.5 6 L 0 0.5 L 5.5 6 Z" />
-			<path class="cr-name-sketch-arrow-edge" d="M -5.5 6 L 0 0.5 L 5.5 6" />
-		</svg>
-		{#each PLACES as place (place.file)}
-			<div class="cr-name-sketch-place">
-				<span>{place.before}<span class="cr-name-sketch-name">{NAME}</span>{place.after}</span>
-				<span class="cr-name-sketch-file">{place.file}</span>
-			</div>
-		{/each}
+	<div style:--cr-name-sketch-name-from={NAME_FROM} style:--cr-name-sketch-name-length={NAME_LENGTH}>
+		<SketchPane>
+			{#each PLACES as place (place.file)}
+				<div class="cr-sketch-pane-row">
+					<span>{place.before}<span class="cr-name-sketch-name">{NAME}</span>{place.after}</span>
+					<span class="cr-name-sketch-file">{place.file}</span>
+				</div>
+			{/each}
+		</SketchPane>
 	</div>
 </div>

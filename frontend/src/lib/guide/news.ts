@@ -9,7 +9,7 @@
 import { REPOSITORY_URL } from '$lib/guide/repository';
 
 /** The drawings an entry can ask for, by name; `NewsIllustration` draws them. */
-export type DrawingName = 'pasted-screenshot' | 'story-sketch' | 'name-lookup-sketch';
+export type DrawingName = 'pasted-screenshot' | 'story-sketch' | 'name-lookup-sketch' | 'blame-sketch';
 
 /**
  * A picture above the words. Either a file — a screenshot, or a GIF to show
@@ -86,6 +86,7 @@ export const RELEASE_NEWS: ReleaseNews[] = [
 			'The review marks what its rules find on the lines a change added, such as a function inside a function or a name too short, and sends what you choose with your round.',
 			'Read a changed file whole, from the file icon on its bar or with o.',
 			'A round you sent says whether it waits for the agent or is being worked through, until the agent answers it.'
-		]
+		],
+		illustration: { kind: 'drawing', name: 'blame-sketch' }
 	}
 ];
