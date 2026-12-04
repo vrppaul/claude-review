@@ -12,7 +12,7 @@
 	import type { Voice } from '$lib/ui/voice';
 	import { READER, THE_REVIEW } from '$lib/utils/speakers';
 	import { timeAgo } from '$lib/utils/time';
-	import { COMMENTS, counted } from '$lib/utils/words';
+	import { commentsAndFindings } from '$lib/utils/words';
 	import AgentAtWork from './AgentAtWork.svelte';
 	import { ASKED_TO_DROP_IT, inTheQueue, workingThrough } from './agent-waits';
 	import AttachByHand from './AttachByHand.svelte';
@@ -150,7 +150,8 @@
 						{/if}
 					</TurnAside>
 				{:else if turn.kind === 'round'}
-					<!-- A round the reader sent: its summary, how many comments went with it, and a chip to each -->
+					<!-- A round the reader sent: its summary, how many comments and findings went with it, and a chip to each
+						comment -->
 					<Turn speaker="reader" testId="panel-round">
 						{#snippet head()}
 							<span>sent round {turn.round}</span>
@@ -159,8 +160,8 @@
 						{#if turn.body}
 							<MarkdownRenderer text={turn.body} dense keepsBreaks />
 						{/if}
-						{#if turn.threads.length > 0}
-							<p class="cr-muted mt-1 text-xs">{counted(turn.threads.length, COMMENTS)} with it</p>
+						{#if turn.threads.length + turn.findings > 0}
+							<p class="cr-muted mt-1 text-xs">{commentsAndFindings(turn.threads.length, turn.findings)} with it</p>
 							{@render threadChips(turn.threads, 'panel-thread-ref', 'reader')}
 						{/if}
 					</Turn>

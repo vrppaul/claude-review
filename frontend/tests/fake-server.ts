@@ -51,6 +51,8 @@ const ROUTES = [
 	'GET /api/findings',
 	'GET /api/rules',
 	'PUT /api/rules',
+	'PUT /api/findings/{fingerprint}/goes',
+	'PUT /api/findings/{fingerprint}/not-useful',
 	'GET /api/story',
 	'POST /api/story/request',
 	'POST /api/story/cancel',

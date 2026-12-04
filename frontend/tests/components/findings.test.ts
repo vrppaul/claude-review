@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
 import ReviewHeader from '$lib/components/ReviewHeader.svelte';
+import type { Review } from '$lib/review/review.svelte';
 import { addedLine, contextLine, diffFile, hunk, removedLine } from '../diff';
+import { fakeServer } from '../fake-server';
 import { finding, takeFindings } from '../findings';
 import { inReview, openReview } from '../review';
 import { settled } from '../settled';
@@ -30,13 +32,19 @@ const PASSES_ON = finding({
 	column: 0,
 	words: 'there',
 	message: 'only calls another',
-	goes: false
+	goes: false,
+	rule_sends: false
 });
+const GOES_ROUTE = 'PUT /api/findings/{fingerprint}/goes';
+const NOT_USEFUL_ROUTE = 'PUT /api/findings/{fingerprint}/not-useful';
+// What the review says when a finding a round sent is chosen for
+const SENT_ALREADY = 409;
 
 /** Draw the file's section in a review whose rules found these on the take it opens on. */
-function drawnFinding(found: (typeof NESTED)[]): void {
+function drawnFinding(found: (typeof NESTED)[]): Review {
 	const review = openReview({ files: [file], findings: takeFindings({ findings: found }) });
 	render(FileSection, inReview(review, { file }));
+	return review;
 }
 
 /** Words as the reader reads them, however the markup breaks them. */
@@ -50,7 +58,7 @@ describe('the card of what the rules found on a line', () => {
 
 		await userEvent.click(await screen.findByTestId('finding-tag'));
 
-		expect(read(screen.getByTestId('finding-card'))).toContain('1 of 2 go with your round by their rules');
+		expect(read(screen.getByTestId('finding-card'))).toContain('1 of 2 go with your round');
 		expect(screen.getAllByTestId('finding-why').map(read)).toEqual(['a helper inside', 'only calls another']);
 	});
 
@@ -72,6 +80,65 @@ describe('the card of what the rules found on a line', () => {
 		await userEvent.click(await screen.findByTestId('finding-tag'));
 
 		expect(read(screen.getByTestId('finding-card'))).toContain('2 of 3 sent with round 2');
+	});
+
+	it('sends that a finding its rule only shows goes with the round, and keeps back one its rule sends', async () => {
+		const server = fakeServer();
+		server.answer(GOES_ROUTE, null);
+		drawnFinding([NESTED, PASSES_ON]);
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		for (const send of screen.getAllByTestId('finding-send')) await userEvent.click(send);
+		await settled();
+
+		expect(server.requestsTo(GOES_ROUTE).map((request) => [request.path, request.body])).toEqual([
+			[`/api/findings/${NESTED.fingerprint}/goes`, { goes: false }],
+			[`/api/findings/${PASSES_ON.fingerprint}/goes`, { goes: true }]
+		]);
+	});
+
+	it('says why a choice could not be kept, under the finding, and keeps the choice to press again', async () => {
+		fakeServer().refuse(GOES_ROUTE, SENT_ALREADY, 'The finding went with round 1 already');
+		drawnFinding([NESTED]);
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		await userEvent.click(screen.getByTestId('finding-send'));
+		await settled();
+
+		expect(read(screen.getByTestId('finding-act-failed'))).toBe('The finding went with round 1 already');
+		expect(screen.getByTestId('finding-send')).toBeTruthy();
+	});
+
+	it('keeps a finding called not useful in the open card, and takes it off the line as the card closes, the keyboard left on the line', async () => {
+		const server = fakeServer();
+		server.answer(NOT_USEFUL_ROUTE, null);
+		const review = drawnFinding([NESTED]);
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		await userEvent.click(screen.getByTestId('finding-not-useful'));
+		await settled();
+		review.findings.take(takeFindings({ findings: [{ ...NESTED, goes: false, not_useful: true }] }));
+		await settled();
+
+		expect(server.requestsTo(NOT_USEFUL_ROUTE).map((request) => request.body)).toEqual([{ not_useful: true }]);
+		expect(read(screen.getByTestId('finding-card'))).toContain('Hidden from this review once the card closes');
+
+		await userEvent.keyboard('{Escape}');
+		await settled();
+
+		expect(screen.queryByTestId('finding-tag')).toBeNull();
+		expect(document.activeElement?.getAttribute('data-place')).toBe('new:30');
+	});
+
+	it('offers no choice of whether a finding goes once a round sent it', async () => {
+		drawnFinding([finding({ ...NESTED, goes: false, sent_in_round: 1 })]);
+
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		expect([screen.queryByTestId('finding-send'), screen.queryAllByTestId('finding-not-useful')]).toEqual([
+			null,
+			[expect.anything()]
+		]);
 	});
 
 	it('opens from the words the rule found, underlined in the line', async () => {

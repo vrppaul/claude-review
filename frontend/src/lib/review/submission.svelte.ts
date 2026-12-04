@@ -10,6 +10,7 @@
 
 import { endReview, submitReview } from '$lib/api/review-api';
 import type { Answerer } from '$lib/review/answerer.svelte';
+import type { Findings } from '$lib/review/findings.svelte';
 import type { Rounds } from '$lib/review/rounds.svelte';
 import type { ServerLink } from '$lib/review/server-link.svelte';
 import type { Threads } from '$lib/review/threads.svelte';
@@ -19,6 +20,7 @@ import { messageOf } from '$lib/utils/errors';
 
 export class Submission {
 	readonly #threads: Threads;
+	readonly #findings: Findings;
 	readonly #rounds: Rounds;
 	readonly #answerer: Answerer;
 	readonly #link: ServerLink;
@@ -36,12 +38,21 @@ export class Submission {
 	readonly #over: PromiseWithResolvers<void> = Promise.withResolvers();
 
 	/**
+	 * @param findings what the rules found, of which what goes is sent with the round as the review holds it
 	 * @param answerer whoever answers the review, whose presence decides between a round and the end
 	 * @param link the page's tie to the review, which this ends once the review is sent for good
 	 * @param body the summary of an unsent review of the same thing, picked up where it stopped
 	 */
-	constructor(threads: Threads, rounds: Rounds, answerer: Answerer, link: ServerLink, body: string) {
+	constructor(
+		threads: Threads,
+		findings: Findings,
+		rounds: Rounds,
+		answerer: Answerer,
+		link: ServerLink,
+		body: string
+	) {
 		this.#threads = threads;
+		this.#findings = findings;
 		this.#rounds = rounds;
 		this.#answerer = answerer;
 		this.#link = link;
@@ -62,14 +73,25 @@ export class Submission {
 		return this.#answerer.attached;
 	}
 
-	/** Whether there is anything to send at all: a thread, the summary, or a comment still open in its field. */
+	/**
+	 * Whether there is anything to send at all: a thread, the summary, a comment still open in its field, or what the
+	 * rules found that goes.
+	 */
 	get hasContent(): boolean {
-		return this.#threads.count > 0 || this.#body.trim().length > 0 || this.#threads.open.length > 0;
+		return this.#threads.count > 0 || this.hasUnsent;
 	}
 
-	/** Whether there is anything the answering side has not been told yet, comments still open included. */
+	/**
+	 * Whether there is anything the answering side has not been told yet, comments still open included, and what the
+	 * rules found that goes.
+	 */
 	get hasUnsent(): boolean {
-		return this.#threads.unsent.length > 0 || this.#body.trim().length > 0 || this.#threads.open.length > 0;
+		return (
+			this.#threads.unsent.length > 0 ||
+			this.#body.trim().length > 0 ||
+			this.#threads.open.length > 0 ||
+			this.#findings.going.length > 0
+		);
 	}
 
 	/**

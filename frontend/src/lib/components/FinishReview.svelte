@@ -16,8 +16,9 @@
 	import Tag from '$lib/ui/Tag.svelte';
 	import { raisedByAgent } from '$lib/utils/speakers';
 	import { splitSuggestions } from '$lib/utils/suggestion';
-	import { COMMENTS, counted, type CountedWords } from '$lib/utils/words';
+	import { commentsAndFindings, counted, type CountedWords } from '$lib/utils/words';
 	import { finishingTitle } from './finishing';
+	import FoundWithRounds from './FoundWithRounds.svelte';
 	import { chordName, FINISH_CHORD } from './keymap';
 	import RoundWithAgent from './RoundWithAgent.svelte';
 	import { severityTone } from './severity-tone';
@@ -29,8 +30,6 @@
 
 	// What the comments still open in their fields are said to do, counted
 	const OPEN_COMMENTS_GOING: CountedWords = { one: 'comment still open goes', many: 'comments still open go' };
-	// What the comments that go with a send are said to do, counted on the button that sends them
-	const GOING_WITH_IT: CountedWords = { one: 'comment goes with it', many: 'comments go with it' };
 
 	const review = useReview();
 
@@ -41,9 +40,16 @@
 	const unsent = $derived(review.threads.unsent.length);
 	// The threads the next round carries, which wait for it in the list
 	const waiting = $derived(new Set(review.threads.unsent));
-	// What goes with what the button sends: what is unsent, with a round; everything, with the end
-	const going = $derived(inRounds ? unsent : review.threads.count);
-	const goingSaid = $derived(counted(going, GOING_WITH_IT));
+	// What goes with what the button sends: the comments unsent, with a round, every one with the end; and what the
+	// rules found that goes
+	const commentsGoing = $derived(inRounds ? unsent : review.threads.count);
+	const findingsGoing = $derived(review.findings.going.length);
+	const going = $derived(commentsGoing + findingsGoing);
+	const goingSaid = $derived(
+		`${commentsAndFindings(commentsGoing, findingsGoing)} ${going === 1 ? 'goes' : 'go'} with it`
+	);
+	// What the rules found that went with a round or goes with the next, which the pane lists after the comments
+	const foundAtAll = $derived(review.findings.sent.length + findingsGoing);
 	// Comments still open in their fields, which go with whatever is sent
 	const open = $derived(review.threads.open);
 	// The button the pane opens from, which a send that did not go is said under
@@ -89,9 +95,9 @@
 {#snippet howMany()}
 	<span data-testid="finish-count" class="cr-faint text-xs">
 		{#if inRounds}
-			{unsent} unsent of {review.threads.count}
+			{unsent + findingsGoing} unsent of {review.threads.count + foundAtAll}
 		{:else}
-			{counted(review.threads.count, COMMENTS)}
+			{commentsAndFindings(review.threads.count, findingsGoing)}
 		{/if}
 	</span>
 {/snippet}
@@ -238,7 +244,7 @@
 				</div>
 			{/if}
 			{#if review.threads.count === 0}
-				{#if open.length === 0}
+				{#if open.length === 0 && foundAtAll === 0}
 					<p class="cr-faint text-sm">Nothing written yet. A summary on its own is a review too.</p>
 				{/if}
 			{:else}
@@ -275,6 +281,9 @@
 						</li>
 					{/each}
 				</ul>
+			{/if}
+			{#if foundAtAll > 0}
+				<FoundWithRounds followsComments={review.threads.count + open.length > 0} />
 			{/if}
 		</div>
 	</Popover>

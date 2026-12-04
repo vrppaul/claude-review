@@ -21,3 +21,10 @@
 	color: var(--cr-muted);
 	font-style: italic;
 }
+
+/* What the rules found that the reader called not useful, while its card still shows it: struck, as what was taken back */
+.cr-finding-not-useful {
+	color: var(--cr-muted);
+	text-decoration: line-through;
+	text-decoration-thickness: var(--cr-line);
+}

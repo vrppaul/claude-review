@@ -14,6 +14,8 @@ export function finding(given: Partial<Finding> = {}): Finding {
 		words: 'inner',
 		message: '`inner` is defined inside another function',
 		goes: true,
+		rule_sends: true,
+		not_useful: false,
 		sent_in_round: null,
 		...given
 	};

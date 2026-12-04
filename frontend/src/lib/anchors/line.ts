@@ -1,6 +1,6 @@
 import type { LineAnchor, LineSide } from '$lib/types';
 import type { AnchorView } from '$lib/anchors/views';
-import { lineRangeLabel } from '$lib/anchors/line-label';
+import { lineRangeLabel, placeInFile } from '$lib/anchors/line-label';
 import { mentionStarts } from '$lib/anchors/token-mentions';
 import { fileName } from '$lib/utils/paths';
 
@@ -32,7 +32,7 @@ function sameSpot(one: LineAnchor, other: LineAnchor): boolean {
  */
 export const lineAnchorView: AnchorView<LineAnchor> = {
 	label,
-	place: (anchor) => `${anchor.file} · ${label(anchor)}`,
+	place: (anchor) => placeInFile(anchor.file, label(anchor)),
 	shortPlace: (anchor) => `${fileName(anchor.file)} ${label(anchor)}`,
 	token,
 	mentionsIn: (text, anchor) => mentionStarts(text, token(anchor), CARRIES_ON),

@@ -90,7 +90,10 @@ Everything a review does, by what you are doing at the time. How to start one is
 - The first rules find a function defined inside another, and a name of one or two characters.
 - Settings lists every rule under "Rules on added lines": for each, its findings only show (the default), go with your
   round by themselves, or are off, in every review.
-- A round carries the findings that go with it, each rule once with every place it was broken; none goes twice.
+- In the card, each finding can be sent with your round or kept back, whatever its rule says, or called not useful,
+  which takes it off the line for the rest of the review.
+- A round carries the findings that go with it, each rule once with every place it was broken; none goes twice. Send
+  counts them, and the pane it opens folds them into one card a round.
 
 ## Story
 

@@ -94,6 +94,7 @@ export function roundSent(round: number, summary: string, threads: string[], tak
 		summary,
 		at: Date.now(),
 		threads,
+		findings: 0,
 		taken_at: takenAt,
 		ended: null
 	};

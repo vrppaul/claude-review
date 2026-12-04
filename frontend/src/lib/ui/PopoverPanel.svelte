@@ -101,11 +101,13 @@
 	});
 
 	// And as any box it is seen in changes size, the window as it was: a side column opened or put away beside the
-	// reading area the pane stands in
+	// reading area the pane stands in; and as what it stands by does, a tag that says less once a finding in its card
+	// was chosen
 	$effect(() => {
 		if (!pane) return;
 		const seenInChanging = new ResizeObserver(() => void measure());
 		for (const box of clippingRound(pane)) seenInChanging.observe(box);
+		if (pane.offsetParent) seenInChanging.observe(pane.offsetParent);
 		return () => seenInChanging.disconnect();
 	});
 

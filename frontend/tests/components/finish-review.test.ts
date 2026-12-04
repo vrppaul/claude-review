@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import FinishReview from '$lib/components/FinishReview.svelte';
 import { said } from '../elements';
 import { fakeServer } from '../fake-server';
+import { finding, takeFindings } from '../findings';
 import { newComment } from '../new-comment';
 import { SEND_LIMITS } from '../pasted-images';
 import { handedPush, handOverNext } from '../pushes';
@@ -175,6 +176,67 @@ describe('finishing a review', () => {
 
 		expect(server.requestsTo('POST /api/submit')).toHaveLength(1);
 		expect(review.link.ending).toBe('finished');
+	});
+});
+
+describe('what the rules found, as the review is finished', () => {
+	/** Two functions inside others and a short name go with the round; a short name a round sent went with round 1. */
+	const FOUND = takeFindings({
+		findings: [
+			finding({ fingerprint: 'nested-in-app', path: 'src/app.py', line: 21 }),
+			finding({ fingerprint: 'nested-in-shop', path: 'src/shop.py', line: 13 }),
+			finding({
+				fingerprint: 'short-in-app',
+				rule: 'builtin/short-name',
+				title: 'Short name',
+				path: 'src/app.py',
+				line: 3
+			}),
+			finding({
+				fingerprint: 'short-sent',
+				rule: 'builtin/short-name',
+				title: 'Short name',
+				path: 'src/app.py',
+				line: 9,
+				goes: false,
+				sent_in_round: 1
+			})
+		]
+	});
+
+	it('counts what goes with the round on Send, and sends a round of it alone', () => {
+		const review = openToFinish({ findings: FOUND });
+		review.answerer.setAttached(true);
+
+		const { getByTestId } = render(FinishReview, inReview(review));
+
+		expect(said(getByTestId('unsent-count'))).toBe('3');
+		expect(said(getByTestId('finish-count'))).toBe('3 unsent of 4');
+		expect((getByTestId('modal-submit') as HTMLButtonElement).disabled).toBe(false);
+	});
+
+	it('folds what goes to how many, and opens it by rule, each place a way to its line', async () => {
+		const review = openToFinish({ findings: FOUND });
+		review.answerer.setAttached(true);
+		const { getAllByTestId } = render(FinishReview, inReview(review));
+		const [sentWithRoundOne, going] = getAllByTestId('finish-findings-toggle');
+		expect([said(sentWithRoundOne), said(going)]).toEqual([
+			'1 finding by the rules round 1',
+			'3 findings by the rules'
+		]);
+
+		await userEvent.click(going);
+
+		expect(getAllByTestId('finish-findings-rule').map(said)).toEqual(['Function inside a function 2', 'Short name 1']);
+		expect(getAllByTestId('finish-finding-place').map(said)).toEqual([
+			'src/app.py · Line 21',
+			'src/shop.py · Line 13',
+			'src/app.py · Line 3'
+		]);
+
+		await userEvent.click(getAllByTestId('finish-finding-place')[0]);
+
+		expect(review.submission.finishing).toBe(false);
 	});
 });
 

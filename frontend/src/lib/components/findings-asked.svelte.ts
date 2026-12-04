@@ -1,13 +1,18 @@
 /**
  * The line of a section whose findings the reader asked to see, while their
  * card is open: held by the section, which draws the card apart from its
- * lines, whose room left undrawn off screen would cut it.
+ * lines, whose room left undrawn off screen would cut it. The line holds on
+ * to what its card opened with, so a finding the reader calls not useful
+ * stays in the card, and on the line, until the card closes.
  */
 
-/** A line asked about: its number as the file stands, and its tag, which the card stands by. */
+import { HOLDING_NONE } from '$lib/review/findings.svelte';
+
+/** A line asked about: its number as the file stands, its tag, which the card stands by, and what it holds on to. */
 export interface LineAsked {
 	line: number;
 	tag: HTMLElement;
+	holding: readonly string[];
 }
 
 export class FindingsAsked {
@@ -18,9 +23,14 @@ export class FindingsAsked {
 		return this.#asked;
 	}
 
-	/** Open the card of what the rules found on a line, by its tag. */
-	ask(line: number, tag: HTMLElement): void {
-		this.#asked = { line, tag };
+	/** What the line asked about holds on to by fingerprint: what its card opened with; nothing while none is open. */
+	get holding(): readonly string[] {
+		return this.#asked?.holding ?? HOLDING_NONE;
+	}
+
+	/** Open the card of what the rules found on a line, by its tag, with the findings it shows now. */
+	ask(line: number, tag: HTMLElement, holding: readonly string[]): void {
+		this.#asked = { line, tag, holding };
 	}
 
 	close(): void {

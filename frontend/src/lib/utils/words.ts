@@ -23,6 +23,9 @@ export const STEPS: CountedWords = { one: 'step', many: 'steps' };
 /** What the reader's comments are called where they are counted. */
 export const COMMENTS: CountedWords = { one: 'comment', many: 'comments' };
 
+/** What the review's rules found on the lines a change added is called where it is counted. */
+export const FINDINGS: CountedWords = { one: 'finding', many: 'findings' };
+
 /** What everything said under the comment that opened a thread is called, counted: the agent's and the reader's alike. */
 export const REPLIES: CountedWords = { one: 'reply', many: 'replies' };
 
@@ -37,4 +40,14 @@ const COUNT_WRITTEN = new Intl.NumberFormat('en');
 /** A count and the words that go with it: "1 file", "0 files", "3,608 names". */
 export function counted(count: number, words: CountedWords): string {
 	return `${COUNT_WRITTEN.format(count)} ${wordsFor(count, words)}`;
+}
+
+/**
+ * What a round carries, counted: its comments, and the rules' findings where any go with it. "2 comments",
+ * "2 comments and 5 findings"; findings alone where no comment goes, "5 findings".
+ */
+export function commentsAndFindings(comments: number, findings: number): string {
+	if (findings === 0) return counted(comments, COMMENTS);
+	if (comments === 0) return counted(findings, FINDINGS);
+	return `${counted(comments, COMMENTS)} and ${counted(findings, FINDINGS)}`;
 }

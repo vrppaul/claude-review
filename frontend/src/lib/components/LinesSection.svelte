@@ -2,13 +2,15 @@
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import { BuiltWhenNear } from '$lib/dom/built-when-near.svelte';
+	import { focusWhatRemains } from '$lib/dom/keyboard';
 	import { useScrollArea } from '$lib/dom/scroll-area';
 	import { useReview } from '$lib/review/context';
 	import type { FileToDraw } from '$lib/types';
+	import { placeKey } from '$lib/utils/line-places';
 	import type { FileBlame } from './file-blame.svelte';
 	import FileBody from './FileBody.svelte';
 	import FindingsCard from './FindingsCard.svelte';
-	import { FindingsAsked } from './findings-asked.svelte';
+	import { FindingsAsked, type LineAsked } from './findings-asked.svelte';
 	import { type Extent, type FileView, roomOf } from './file-drawing.svelte';
 
 	interface Props {
@@ -73,6 +75,17 @@
 	// The line whose findings the reader asked to see, its card drawn apart from the lines as any pane by them is
 	const findingsAsked = new FindingsAsked();
 
+	/**
+	 * Close the card of what the rules found on a line. It gives the keyboard back to the line's tag, unless what it
+	 * held was all called not useful and the tag went with it: then the line's number takes it, found by the place it
+	 * stands for.
+	 */
+	function closeFindings({ line, tag }: LineAsked): void {
+		findingsAsked.close();
+		const place = placeKey({ side: 'new', number: line });
+		focusWhatRemains(() => (tag.isConnected ? null : element?.querySelector<HTMLElement>(`[data-place="${place}"]`)));
+	}
+
 	$effect(() => (element ? review.sections.register(sectionKey, file.path, element) : undefined));
 	$effect(() => (element ? nearness.watch(element, scrollArea()) : undefined));
 </script>
@@ -109,10 +122,10 @@
 	{@render apart?.()}
 	{#if findingsAsked.asked !== null}
 		{@const asked = findingsAsked.asked}
-		{@const [first, ...more] = review.findings.onLine(file.path, asked.line)}
+		{@const [first, ...more] = review.findings.onLine(file.path, asked.line, asked.holding)}
 		<!-- None where the rules no longer find anything on it: the take on screen moved on under the card -->
 		{#if first !== undefined}
-			<FindingsCard found={[first, ...more]} tag={asked.tag} close={() => findingsAsked.close()} />
+			<FindingsCard found={[first, ...more]} tag={asked.tag} close={() => closeFindings(asked)} />
 		{/if}
 	{/if}
 </section>

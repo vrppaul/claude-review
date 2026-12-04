@@ -310,10 +310,21 @@ export class FileDrawing implements DrawnFile {
 
 	/**
 	 * What the rules found on a line: found on the lines the change added, on its new side, whose numbers are the
-	 * review's own in every drawing.
+	 * review's own in every drawing; none the reader called not useful, but while the card that held it is open.
 	 */
 	findingsOn(place: LinePlace): readonly Finding[] {
-		return place.side === 'new' ? this.#review.findings.onLine(this.#source.file().path, place.number) : NO_FINDINGS;
+		if (place.side !== 'new') return NO_FINDINGS;
+		return this.#review.findings.onLine(this.#source.file().path, place.number, this.#source.findingsAsked().holding);
+	}
+
+	/** Open the card of what the rules found on a line by its tag, holding on to what it shows now. */
+	#askAbout(line: number, tag: HTMLElement): void {
+		const shown = this.findingsOn({ side: 'new', number: line });
+		this.#source.findingsAsked().ask(
+			line,
+			tag,
+			shown.map((found) => found.fingerprint)
+		);
 	}
 
 	/** A line's markup with the words a rule found breaking it underlined. */
@@ -342,7 +353,7 @@ export class FileDrawing implements DrawnFile {
 	pressTag(line: number, tag: HTMLElement): void {
 		const asked = this.#source.findingsAsked();
 		if (asked.asked?.line === line) asked.close();
-		else asked.ask(line, tag);
+		else this.#askAbout(line, tag);
 	}
 
 	/**
@@ -353,7 +364,7 @@ export class FileDrawing implements DrawnFile {
 		if (event.defaultPrevented || !(event.target instanceof Element)) return;
 		const pressedWords = event.target.closest(`[data-role="${BROKEN_WORDS_ROLE}"]`) !== null;
 		const tag = this.#tags.get(drawn.place.number);
-		if (pressedWords && tag !== undefined) this.#source.findingsAsked().ask(drawn.place.number, tag);
+		if (pressedWords && tag !== undefined) this.#askAbout(drawn.place.number, tag);
 	}
 
 	/** Whether the card of what the rules found on a line is open. */

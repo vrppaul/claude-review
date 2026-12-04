@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+- **A choice for each finding.** The card of what the rules found on a line
+  lets you send one finding with your round, keep back one its rule would
+  send, or call it not useful, which takes it off the line in this review
+  once the card closes. Send counts the findings that go, and sends a round
+  of findings alone; its pane folds them into one card a round, which opens
+  to each rule and the places it was broken. A round in the panel says how
+  many findings went with it.
+
 ## [1.9.0] - 2026-12-04
 
 ### Added

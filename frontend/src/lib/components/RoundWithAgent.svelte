@@ -3,7 +3,7 @@
 	import type { RoundTurn } from '$lib/types';
 	import BreathingDots from '$lib/ui/BreathingDots.svelte';
 	import Standing from '$lib/ui/Standing.svelte';
-	import { COMMENTS, counted } from '$lib/utils/words';
+	import { commentsAndFindings } from '$lib/utils/words';
 	import { IN_THE_QUEUE, workingThrough } from './agent-waits';
 
 	interface Props {
@@ -18,11 +18,11 @@
 	// through it
 	const work = $derived(review.answerer.work);
 	const doing = $derived(work?.message_id === round.id && work.text ? work.text : workingThrough(round.round));
-	const went = $derived(counted(round.threads.length, COMMENTS));
+	const went = $derived(commentsAndFindings(round.threads.length, round.findings));
 </script>
 
 <!-- Where a round stands with the agent, on one line: the round, at work; in the agent's queue, or what the agent
-	does with it, cut short to the room left; and how many comments went with it -->
+	does with it, cut short to the room left; and how many comments and findings went with it -->
 <Standing tone="agent" stands="on-a-bar" testId="round-with-agent">
 	<BreathingDots tone="quiet" testId="round-with-agent-standing-dots" />
 	<span class="font-medium">Round {round.round}</span>

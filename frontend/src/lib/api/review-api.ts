@@ -66,6 +66,24 @@ export function chooseRule(rule: string, choice: RuleChoice): Promise<RulesStand
 	return read('put', '/api/rules', { body: { rule, choice }, doing: 'Could not keep the choice of the rule' });
 }
 
+/** Keep whether the reader chose a finding go with their next round, whatever its rule says. */
+export function chooseFindingGoes(fingerprint: string, goes: boolean): Promise<void> {
+	return send('put', '/api/findings/{fingerprint}/goes', {
+		pathParameters: { fingerprint },
+		body: { goes },
+		doing: 'Could not keep your choice'
+	});
+}
+
+/** Keep that the reader called a finding not useful in this review, or took that back. */
+export function callFindingNotUseful(fingerprint: string, notUseful: boolean): Promise<void> {
+	return send('put', '/api/findings/{fingerprint}/not-useful', {
+		pathParameters: { fingerprint },
+		body: { not_useful: notUseful },
+		doing: 'Could not keep your choice'
+	});
+}
+
 /** The threads the review holds: what a page that opens with no draft of the review takes in. */
 export function readHeldThreads(): Promise<ThreadsResponse> {
 	return read('get', '/api/threads', { doing: 'Could not read the threads of the review' });

@@ -32,6 +32,32 @@
 .cr-ui-item-card-sent {
 	color: var(--cr-faint);
 }
+/*
+ * One that folds: its head is the press, the card's whole width and its
+ * room, its chevron at the far end; what it holds, opened, stands under the
+ * head on the card's own edges, whole
+ */
+.cr-ui-item-card-folding {
+	padding: 0;
+}
+.cr-ui-item-card-head {
+	display: flex;
+	align-items: center;
+	gap: var(--cr-list-row-gap);
+	width: 100%;
+	padding: --spacing(2) --spacing(3);
+	border-radius: var(--radius-box);
+	text-align: left;
+}
+.cr-ui-item-card-head > .cr-ui-item-card-line {
+	flex: 1;
+	min-width: 0;
+}
+.cr-ui-item-card-opened {
+	padding: 0 --spacing(3) --spacing(2);
+	font-size: var(--cr-comment-size);
+	line-height: var(--cr-comment-leading);
+}
 .cr-ui-item-card-line,
 .cr-ui-item-card-end {
 	display: flex;

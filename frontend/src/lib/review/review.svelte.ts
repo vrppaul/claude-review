@@ -172,7 +172,14 @@ export class Review {
 		if (draft === null) this.threads.adopt(held.threads);
 		// What the agent has of each is the review's word, whatever the draft held
 		this.threads.agentHas(held.handed);
-		this.submission = new Submission(this.threads, this.rounds, this.answerer, this.link, kept.reviewBody);
+		this.submission = new Submission(
+			this.threads,
+			this.findings,
+			this.rounds,
+			this.answerer,
+			this.link,
+			kept.reviewBody
+		);
 		this.conversation = new Conversation(kept.panel, said, kept.composer, () => this.threads.all);
 		this.story = new ReviewStory({
 			canBeTold: facts.takes_a_story,
