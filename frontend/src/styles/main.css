@@ -394,34 +394,41 @@ body {
 /*
  * Who changed each line last (BlameLabel), a column before the numbers: on
  * the reading ground, a hairline at its right edge and above each run's
- * first row but a hunk's first; the label on that row the commit's age and
- * summary, in small words of the page's face, on the code's first line. In
- * a narrow window it keeps the age alone; the summary stays on the pointer
- * and in the pane.
+ * first row but a hunk's first. A run's label is one cell down all its rows,
+ * so the pointer, the keyboard and its open history light the whole run; it
+ * says the commit's age and summary, in small words of the page's face, on
+ * the run's first line. In a narrow window it keeps the age alone; the
+ * summary stays on the pointer and in the pane.
  */
 .cr-blame-column {
 	width: var(--cr-blame-width);
 }
 .cr-blame-cell {
-	padding: 0 var(--cr-blame-room);
+	position: relative;
 	border-right: var(--cr-line) solid var(--color-base-300);
 	font-family: var(--font-sans);
-	vertical-align: top;
 }
 .cr-blame-cell-ruled-off {
 	border-top: var(--cr-line) solid var(--color-base-300);
 }
 .cr-blame-label {
+	position: absolute;
+	inset-block: 0;
+	inset-inline: var(--cr-blame-room);
 	display: flex;
 	gap: --spacing(1);
-	align-items: center;
-	width: 100%;
-	height: var(--cr-row-height);
+	align-items: flex-start;
+	/* Its words centred on the run's first line, however many lines it spans */
+	padding-block-start: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
 	border-radius: var(--radius-field);
 	font-size: var(--text-2xs);
 	line-height: var(--text-2xs--line-height);
 	text-align: start;
 	white-space: nowrap;
+}
+/* Its history open: the run the reader is at, a pill as a row they are at is */
+.cr-blame-label[aria-expanded='true'] {
+	background-color: var(--cr-selected);
 }
 .cr-blame-label:focus-visible {
 	outline-offset: calc(-1 * var(--cr-focus-ring-width));

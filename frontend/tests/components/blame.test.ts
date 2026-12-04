@@ -3,7 +3,8 @@ import { render, waitFor, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
 import { Settings } from '$lib/reader/settings.svelte';
-import type { BlameResponse, Commit, LineHistoryResponse, LinesChange } from '$lib/types';
+import { lineAnchor } from '$lib/anchors/line';
+import type { BlameResponse, Commit, HeldThread, LineHistoryResponse, LinesChange } from '$lib/types';
 import { addedLine, contextLine, diffFile, hunk, removedLine, sinceRound } from '../diff';
 import { fakeServer, keepingSettings, SERVER_ERROR, type FakeServer } from '../fake-server';
 import { inReview, openReview } from '../review';
@@ -185,6 +186,33 @@ describe('who changed each line of a file last', () => {
 
 		const labels = await findAllByTestId('blame-label');
 		expect(labels.map((label) => label.textContent)).toEqual([
+			expect.stringContaining(WROTE_IT.summary),
+			expect.stringContaining(WROTE_IT.summary),
+			expect.stringContaining(RENAMED_IT.summary)
+		]);
+	});
+
+	it('labels a run again past a thread hung under one of its lines', async () => {
+		const user = userEvent.setup();
+		blamingServer();
+		const held: HeldThread = {
+			thread_id: 'comment-1',
+			anchor: lineAnchor(PATH, 'new', 1, 1, ['import os']),
+			severity: 'note',
+			body: 'Why both?',
+			images: [],
+			turns: [],
+			raised_by: 'reader',
+			resolved: false
+		};
+		const review = openReview({ files: [file], held: [held] });
+		const { getByTestId, findAllByTestId } = render(FileSection, inReview(review, { file }));
+
+		await user.click(getByTestId('toggle-blame'));
+
+		const labels = await findAllByTestId('blame-label');
+		expect(labels.map((label) => label.textContent)).toEqual([
+			expect.stringContaining(WROTE_IT.summary),
 			expect.stringContaining(WROTE_IT.summary),
 			expect.stringContaining(WROTE_IT.summary),
 			expect.stringContaining(RENAMED_IT.summary)

@@ -4,9 +4,9 @@
 	import { LINE_ROW_ROLE } from '$lib/dom/line-read-from.svelte';
 	import type { DiffLine, LineSide } from '$lib/types';
 	import LineFailure from '$lib/ui/LineFailure.svelte';
-	import { blameStretches } from '$lib/utils/blame-stretches';
+	import { blameCells } from '$lib/utils/blame-stretches';
 	import type { DrawnLine } from '$lib/utils/drawn-file';
-	import BlameLabel from './BlameLabel.svelte';
+	import BlameCell from './BlameCell.svelte';
 	import type { FileDrawing } from './file-drawing.svelte';
 	import HunkGap from './HunkGap.svelte';
 	import LineGutter from './LineGutter.svelte';
@@ -50,6 +50,11 @@
 		return [showsChange && TINTS[kind], marked && 'cr-row-marked'];
 	}
 
+	/** Whether anything hangs under a line's row: a check failing on it, or its threads. */
+	function hangsUnder(drawn: DrawnLine): boolean {
+		return drawing.failuresUnder(drawn.place).length > 0 || commenting.hasNotes(drawn.place);
+	}
+
 	/** Whether a line wears the reader's mark: it is being written about, or it is the one the page took them to. */
 	function marked(drawn: DrawnLine): boolean {
 		return commenting.isMarked(drawn.place) || drawing.arrivedAt(drawn);
@@ -67,7 +72,13 @@
 
 <div data-testid="raw-view">
 	{#each drawing.hunks() as hunk (hunk.key)}
-		{@const stretches = blameDrawn === null ? null : blameStretches(hunk.lines, blameDrawn.runs)}
+		{@const cells =
+			blameDrawn === null
+				? null
+				: blameCells(
+						hunk.lines.map((drawn) => ({ drawn, hangs: hangsUnder(drawn) })),
+						blameDrawn.runs
+					)}
 		<div class="cr-hunk">
 			<HunkGap gap={hunk.gap} header={hunk.header} {drawing} />
 
@@ -97,12 +108,7 @@
 							onmouseenter={() => commenting.enter(drawn)}
 						>
 							{#if blame !== null && blameDrawn !== null}
-								{@const stretch = stretches?.get(drawn.key)}
-								<td class={['cr-blame-cell', stretch?.ruledOff && 'cr-blame-cell-ruled-off']}>
-									{#if stretch}
-										<BlameLabel {blame} {stretch} readAt={blameDrawn.readAt} />
-									{/if}
-								</td>
+								<BlameCell {blame} cell={cells?.get(drawn.key)} readAt={blameDrawn.readAt} />
 							{/if}
 							{#if showsChange}
 								<td class="cr-gutter w-(--cr-line-number-width) p-0 text-right select-none">

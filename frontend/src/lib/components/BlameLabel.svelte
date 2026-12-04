@@ -7,7 +7,7 @@
 	interface Props {
 		/** Who changed the file's lines last, whose section draws the pane of a run's history. */
 		blame: FileBlame;
-		/** The stretch of drawn rows the label stands on the first of. */
+		/** The stretch of drawn rows the label spans. */
 		stretch: BlameStretch;
 		/** When the blame was read, which the commit's age is said against. */
 		readAt: number;
@@ -26,7 +26,8 @@
 	}
 </script>
 
-<!-- The age and summary of the commit that changed a stretch of lines last, on its first row: a button, which opens
+<!-- The age and summary of the commit that changed a stretch of lines last, on its first row: a button down all its
+	rows, which opens
 	the history of those lines in the pane its section draws by it, apart from the lines, which would cut it -->
 <button
 	type="button"

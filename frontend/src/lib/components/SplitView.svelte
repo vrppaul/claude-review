@@ -4,10 +4,10 @@
 	import { LINE_ROW_ROLE } from '$lib/dom/line-read-from.svelte';
 	import type { LinePlace, LineSide } from '$lib/types';
 	import LineFailure from '$lib/ui/LineFailure.svelte';
-	import { blameStretches } from '$lib/utils/blame-stretches';
+	import { blameCells } from '$lib/utils/blame-stretches';
 	import type { DrawnLine } from '$lib/utils/drawn-file';
 	import { splitRows, type SplitRow } from '$lib/utils/split-rows';
-	import BlameLabel from './BlameLabel.svelte';
+	import BlameCell from './BlameCell.svelte';
 	import type { FileDrawing } from './file-drawing.svelte';
 	import HunkGap from './HunkGap.svelte';
 	import LineGutter from './LineGutter.svelte';
@@ -84,6 +84,12 @@
 		return cell.place;
 	}
 
+	/** Whether anything hangs under a row: a check failing on its line of the right, or a thread on either side. */
+	function hangsUnder(row: SplitRow): boolean {
+		const failing = row.right !== null && drawing.failuresUnder(row.right.place).length > 0;
+		return failing || notedIn(row.left, 'old') !== null || notedIn(row.right, 'new') !== null;
+	}
+
 	/**
 	 * How the keyboard reaches a row's left number. The right one is the row's
 	 * stop, unless the row has nothing on the right; a removed line facing
@@ -99,11 +105,11 @@
 <div data-testid="split-view">
 	{#each drawing.hunks() as hunk (hunk.key)}
 		{@const rows = splitRows(hunk.lines)}
-		{@const stretches =
+		{@const cells =
 			blameDrawn === null
 				? null
-				: blameStretches(
-						rows.map((row) => row.left),
+				: blameCells(
+						rows.map((row) => ({ drawn: row.left, hangs: hangsUnder(row) })),
 						blameDrawn.runs
 					)}
 		<div class="cr-hunk">
@@ -127,14 +133,13 @@
 					{#each rows as row (row.key)}
 						{@const leftNotes = notedIn(row.left, 'old')}
 						{@const rightNotes = notedIn(row.right, 'new')}
-						{@const stretch = row.left === null ? undefined : stretches?.get(row.left.key)}
 						<tr data-testid="split-row" data-role={LINE_ROW_ROLE} class="cr-side-del">
 							{#if blame !== null && blameDrawn !== null}
-								<td class={['cr-blame-cell', stretch?.ruledOff && 'cr-blame-cell-ruled-off']}>
-									{#if stretch}
-										<BlameLabel {blame} {stretch} readAt={blameDrawn.readAt} />
-									{/if}
-								</td>
+								<BlameCell
+									{blame}
+									cell={row.left === null ? undefined : cells?.get(row.left.key)}
+									readAt={blameDrawn.readAt}
+								/>
 							{/if}
 							<td
 								class={[
