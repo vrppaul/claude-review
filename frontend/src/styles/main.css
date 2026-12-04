@@ -413,14 +413,13 @@ body {
 }
 .cr-blame-label {
 	position: absolute;
-	inset-block: 0;
-	inset-inline: var(--cr-blame-room);
+	inset: 0;
 	display: flex;
 	gap: --spacing(1);
 	align-items: flex-start;
-	/* Its words centred on the run's first line, however many lines it spans */
+	/* Its words centred on the run's first line, however many lines it spans, the column's room either side */
 	padding-block-start: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
-	border-radius: var(--radius-field);
+	padding-inline: var(--cr-blame-room);
 	font-size: var(--text-2xs);
 	line-height: var(--text-2xs--line-height);
 	text-align: start;
