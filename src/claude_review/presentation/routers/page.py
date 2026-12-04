@@ -415,9 +415,9 @@ async def choose_rule(request: RuleChoiceRequest, review: ReviewDep) -> RulesSta
     responses=refusals(UnknownFindingError, FindingSentError, takes=Takes.JSON_BODY),
 )
 async def choose_finding(fingerprint: SafeId, request: FindingGoesRequest, review: ReviewDep) -> None:
-    """Keep whether the reader chose a finding of the take on screen go with their next round, whatever its rule
+    """Keep whether the reader chose to send a finding of the take on screen with their next round, whatever its rule
     says, and push the findings as they now stand. A finding a round sent is chosen for no more."""
-    await review.choose_finding(fingerprint, goes=request.goes)
+    await review.choose_finding(fingerprint, request.to_domain())
 
 
 @router.put(

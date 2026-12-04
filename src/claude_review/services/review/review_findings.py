@@ -20,7 +20,14 @@ import structlog
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.exceptions import FindingSentError, UnknownFindingError, UnknownRuleError
-from claude_review.domain.findings import NOTHING_KEPT, Finding, FindingKept, FindingsShown, TakeFindings
+from claude_review.domain.findings import (
+    NOTHING_KEPT,
+    Finding,
+    FindingChoice,
+    FindingKept,
+    FindingsShown,
+    TakeFindings,
+)
 from claude_review.domain.interfaces import PageChannel, RecordChange
 from claude_review.domain.models import FIRST_TAKE, ReaderSettings
 from claude_review.domain.page_events import FindingsChanged
@@ -102,14 +109,16 @@ class ReviewFindings:
         they went."""
         going = self._held.shown(chosen, self._kept).going
         self._kept = self._kept | {
-            finding.fingerprint: self._kept_of(finding.fingerprint).sent_with(round_number) for finding in going
+            finding.fingerprint: self._kept.get(finding.fingerprint, NOTHING_KEPT).sent_with(round_number)
+            for finding in going
         }
         if going:
             self._page.tell(FindingsChanged(findings=self._held.shown(chosen, self._kept)))
         return going
 
-    async def choose_goes(self, fingerprint: str, *, goes: bool) -> None:
-        """Keep whether the reader chose a finding go with their next round, and show the pages the findings again.
+    async def choose_finding(self, fingerprint: str, choice: FindingChoice) -> None:
+        """Keep whether the reader chose to send a finding with their next round, and show the pages the findings
+        again.
 
         Raises:
             UnknownFindingError: if the take on screen holds no such finding.
@@ -120,7 +129,9 @@ class ReviewFindings:
             if kept.sent_in_round is not None:
                 msg = f"The finding went with round {kept.sent_in_round} already"
                 raise FindingSentError(msg)
-            await self._show_kept(fingerprint, kept.chosen(goes=goes))
+            # A round is sent without the lock: what is kept is read and written with nothing awaited between
+            self._kept = self._kept | {fingerprint: kept.chosen(choice)}
+            await self._show_kept()
 
     async def call_not_useful(self, fingerprint: str, *, not_useful: bool) -> None:
         """Keep that the reader called a finding not useful, or took that back, and show the pages the findings again.
@@ -129,11 +140,13 @@ class ReviewFindings:
             UnknownFindingError: if the take on screen holds no such finding.
         """
         async with self._showing:
-            await self._show_kept(fingerprint, self._kept_on_screen(fingerprint).called(not_useful=not_useful))
+            # A round is sent without the lock: what is kept is read and written with nothing awaited between
+            self._kept = self._kept | {fingerprint: self._kept_on_screen(fingerprint).called(not_useful=not_useful)}
+            await self._show_kept()
 
     def _kept_on_screen(self, fingerprint: str) -> FindingKept:
-        """What the review keeps of a finding of the take on screen; read where the pages are shown the findings, so
-        no round sent meanwhile is lost to what is kept after.
+        """What the review keeps of a finding of the take on screen: nothing chosen and nothing sent, where it keeps
+        nothing yet.
 
         Raises:
             UnknownFindingError: if the take on screen holds no such finding.
@@ -141,15 +154,10 @@ class ReviewFindings:
         if not self._held.holds(fingerprint):
             msg = f"No finding {fingerprint} is on screen"
             raise UnknownFindingError(msg)
-        return self._kept_of(fingerprint)
-
-    def _kept_of(self, fingerprint: str) -> FindingKept:
-        """What the review keeps of a finding: nothing chosen and nothing sent, where it keeps nothing yet."""
         return self._kept.get(fingerprint, NOTHING_KEPT)
 
-    async def _show_kept(self, fingerprint: str, kept: FindingKept) -> None:
-        """Keep a finding as the reader now chose it, and show the pages the findings as they now stand."""
-        self._kept = self._kept | {fingerprint: kept}
+    async def _show_kept(self) -> None:
+        """Show the pages the findings as the reader's choices now stand."""
         self._page.tell(FindingsChanged(findings=self._held.shown(await self.chosen(), self._kept)))
 
     async def rules(self) -> list[SourceStanding]:

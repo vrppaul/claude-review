@@ -1,9 +1,11 @@
 /*
  * What the reader asked for and took back: its words muted and struck
  * through in their turn (Turn), its head left as it was; the line under the
- * turn that says so is TakenBack's
+ * turn that says so is TakenBack's. Words taken back outside a turn are
+ * drawn alike (TakenBackWords)
  */
-.cr-ui-turn-taken-back .cr-ui-turn-body > :not(.cr-ui-turn-head) {
+.cr-ui-turn-taken-back .cr-ui-turn-body > :not(.cr-ui-turn-head),
+.cr-ui-taken-back-words {
 	color: var(--cr-muted);
 	text-decoration: line-through;
 	text-decoration-thickness: var(--cr-line);

@@ -71,7 +71,7 @@ function turnOfRound(sent: RoundInPanel): RoundTurn {
 		body: sent.summary,
 		at: sent.at,
 		threads: sent.threads,
-		findings: sent.findings,
+		findingCount: sent.finding_count,
 		round: sent.number,
 		...(sent.taken_at === null ? {} : { takenAt: sent.taken_at }),
 		...(sent.ended === null ? {} : { ended: sent.ended })

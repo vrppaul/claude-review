@@ -960,7 +960,7 @@ class RoundInPanel(BaseModel):
     # The threads that went with it, by their ids
     threads: list[str]
     # How many of the rules' findings went with it
-    findings: int = Field(ge=0)
+    finding_count: int = Field(ge=0)
     # When an agent took it from its inbox; None while it waits there
     taken_at: EpochMillis | None
     # How its time with the agent ended; None while the agent has it
@@ -975,7 +975,7 @@ class RoundInPanel(BaseModel):
             summary=self.summary,
             at=self.at,
             threads=self.threads,
-            findings=self.findings,
+            finding_count=self.finding_count,
             taken_at=at,
             ended=self.ended,
         )
@@ -989,7 +989,7 @@ class RoundInPanel(BaseModel):
             summary=self.summary,
             at=self.at,
             threads=self.threads,
-            findings=self.findings,
+            finding_count=self.finding_count,
             taken_at=self.taken_at,
             ended=end,
         )

@@ -87,7 +87,7 @@ class Conversation:
         self._held.append(said)
         return [said, *self._end(lambda sent: sent.said_id == message_id, RoundEnd.ANSWERED)]
 
-    def round_sent(self, *, number: int, summary: str, threads: list[str], findings: int) -> RoundInPanel:
+    def round_sent(self, *, number: int, summary: str, threads: list[str], finding_count: int) -> RoundInPanel:
         """Keep a round the reader sent as their turn, between what was said before and after it."""
         sent = RoundInPanel(
             said_id=f"{ROUND_SENT_PREFIX}{uuid.uuid4().hex}",
@@ -95,7 +95,7 @@ class Conversation:
             summary=summary,
             at=self._clock.now(),
             threads=threads,
-            findings=findings,
+            finding_count=finding_count,
             taken_at=None,
             ended=None,
         )

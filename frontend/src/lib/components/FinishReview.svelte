@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { Anchor, Thread } from '$lib/types';
 	import { anchorPlace, anchorReplaces } from '$lib/anchors/views';
 	import { tourStop } from '$lib/guide/tour';
@@ -18,7 +19,8 @@
 	import { splitSuggestions } from '$lib/utils/suggestion';
 	import { commentsAndFindings, counted, type CountedWords } from '$lib/utils/words';
 	import { finishingTitle } from './finishing';
-	import FoundWithRounds from './FoundWithRounds.svelte';
+	import FoundForRound from './FoundForRound.svelte';
+	import { foundByRound } from './round-findings';
 	import { chordName, FINISH_CHORD } from './keymap';
 	import RoundWithAgent from './RoundWithAgent.svelte';
 	import { severityTone } from './severity-tone';
@@ -50,6 +52,10 @@
 	);
 	// What the rules found that went with a round or goes with the next, which the pane lists after the comments
 	const foundAtAll = $derived(review.findings.sent.length + findingsGoing);
+	const foundForRounds = $derived(foundByRound([...review.findings.sent, ...review.findings.going]));
+	// The rounds whose findings the reader opened, the next one as null: kept while the pane is put away and opened
+	// again
+	const foundOpened = new SvelteSet<number | null>();
 	// Comments still open in their fields, which go with whatever is sent
 	const open = $derived(review.threads.open);
 	// The button the pane opens from, which a send that did not go is said under
@@ -65,6 +71,12 @@
 	function jump(thread: Thread) {
 		submission.setFinishing(false);
 		review.navigator.reveal(thread);
+	}
+
+	/** Fold what the rules found with a round away, or open it. */
+	function toggleFound(round: number | null) {
+		if (foundOpened.has(round)) foundOpened.delete(round);
+		else foundOpened.add(round);
 	}
 
 	/** The pane opens on the summary: the one thing in it that is written here. */
@@ -243,14 +255,14 @@
 					</ul>
 				</div>
 			{/if}
-			{#if review.threads.count === 0}
-				{#if open.length === 0 && foundAtAll === 0}
+			{#if review.threads.count + foundAtAll === 0}
+				{#if open.length === 0}
 					<p class="cr-faint text-sm">Nothing written yet. A summary on its own is a review too.</p>
 				{/if}
 			{:else}
 				<!-- Each comment a card, one press to its thread, read whole there: where it hangs and what is said of it
 				on one line, its words under that; one holding what the agent does not have waits for this round, one
-				the agent has whole steps back, saying the round it went in -->
+				the agent has whole steps back, saying the round it went in. Then what the rules found, a card a round -->
 				<ul class="flex flex-col gap-1.5">
 					{#each review.threads.all as thread (thread.id)}
 						{@const waits = waiting.has(thread)}
@@ -280,10 +292,12 @@
 							</ItemCard>
 						</li>
 					{/each}
+					{#each foundForRounds as found (found.round)}
+						<li>
+							<FoundForRound {found} folded={!foundOpened.has(found.round)} onToggle={() => toggleFound(found.round)} />
+						</li>
+					{/each}
 				</ul>
-			{/if}
-			{#if foundAtAll > 0}
-				<FoundWithRounds followsComments={review.threads.count + open.length > 0} />
 			{/if}
 		</div>
 	</Popover>

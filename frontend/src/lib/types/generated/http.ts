@@ -463,7 +463,7 @@ export interface paths {
         get?: never;
         /**
          * Choose Finding
-         * @description Keep whether the reader chose a finding of the take on screen go with their next round, whatever its rule
+         * @description Keep whether the reader chose to send a finding of the take on screen with their next round, whatever its rule
          *     says, and push the findings as they now stand. A finding a round sent is chosen for no more.
          */
         put: operations["choose_finding_api_findings__fingerprint__goes_put"];
@@ -1558,8 +1558,8 @@ export interface components {
         };
         /**
          * FindingGoesRequest
-         * @description Request body for PUT /api/findings/{fingerprint}/goes — whether the reader chose a finding go with their next
-         *     round, whatever its rule says.
+         * @description Request body for PUT /api/findings/{fingerprint}/goes — whether the reader chose to send a finding with their
+         *     next round, whatever its rule says.
          */
         FindingGoesRequest: {
             /** Goes */
@@ -2406,8 +2406,8 @@ export interface components {
             at: number;
             /** Threads */
             threads: string[];
-            /** Findings */
-            findings: number;
+            /** Finding Count */
+            finding_count: number;
             /** Taken At */
             taken_at: number | null;
             ended: components["schemas"]["RoundEnd"] | null;

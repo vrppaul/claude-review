@@ -5,7 +5,7 @@ from typing import Self
 from pydantic import ConfigDict, StrictBool
 
 from claude_review.domain import findings, rules
-from claude_review.domain.findings import FindingsReading
+from claude_review.domain.findings import FindingChoice, FindingsReading
 from claude_review.domain.rules import RuleChoice, RuleId
 from claude_review.presentation.schemas.base import Schema
 
@@ -138,12 +138,16 @@ class RuleChoiceRequest(Schema):
 
 
 class FindingGoesRequest(Schema):
-    """Request body for PUT /api/findings/{fingerprint}/goes — whether the reader chose a finding go with their next
-    round, whatever its rule says."""
+    """Request body for PUT /api/findings/{fingerprint}/goes — whether the reader chose to send a finding with their
+    next round, whatever its rule says."""
 
     model_config = ConfigDict(extra="forbid")
 
     goes: StrictBool
+
+    def to_domain(self) -> FindingChoice:
+        """The reader's choice, as the review keeps it."""
+        return FindingChoice.SEND if self.goes else FindingChoice.KEEP_BACK
 
 
 class FindingNotUsefulRequest(Schema):

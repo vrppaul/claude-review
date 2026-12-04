@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import FoldChevron from './FoldChevron.svelte';
+	import Unfolding from './Unfolding.svelte';
 
 	/**
 	 * What pressing it does: takes the reader to what it lists, which waits for the next round on a dashed edge, on the
@@ -33,6 +34,15 @@
 	};
 
 	let { testId, place, trailing, below, ...standing }: Props = $props();
+
+	// Whether the reader opened what it folds with a press just now, so it comes down rather than stands at once
+	let openedByReader = $state(false);
+
+	/** The press on a folding card's head: what it holds comes down where the press opens it. */
+	function toggle(onToggle: () => void, folded: boolean): void {
+		openedByReader = folded;
+		onToggle();
+	}
 
 	// What the agent does not have whole waits for the next round; what it has steps back
 	const WAITING = 'cr-ui-item-card-waiting';
@@ -74,13 +84,15 @@
 			data-testid="{testId}-toggle"
 			class="cr-ui-item-card-head cr-pressable"
 			aria-expanded={!standing.folded}
-			onclick={standing.onToggle}
+			onclick={() => toggle(standing.onToggle, standing.folded)}
 		>
 			{@render line()}
 			<FoldChevron folded={standing.folded} />
 		</button>
 		{#if !standing.folded}
-			<div data-testid="{testId}-below" class="cr-ui-item-card-opened">{@render below()}</div>
+			<Unfolding byReader={openedByReader} testId="{testId}-unfolding">
+				<div data-testid="{testId}-below" class="cr-ui-item-card-opened">{@render below()}</div>
+			</Unfolding>
 		{/if}
 	</div>
 {:else}

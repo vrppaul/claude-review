@@ -515,8 +515,8 @@ export interface components {
             at: number;
             /** Threads */
             threads: string[];
-            /** Findings */
-            findings: number;
+            /** Finding Count */
+            finding_count: number;
             /** Taken At */
             taken_at: number | null;
             ended: components["schemas"]["RoundEnd"] | null;

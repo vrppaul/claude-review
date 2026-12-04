@@ -1158,11 +1158,16 @@ describe('the names the change touched, under their files', () => {
 });
 
 describe('what the rules found, in the tree', () => {
-	it('says on a file’s row how many things the rules found in it, and nothing on a file they found none in', () => {
+	it('says on a file’s row how many things the rules found in it, but what the reader called not useful', () => {
 		const review = openReview({
 			files: [diffFile({ path: 'src/a.py' }), diffFile({ path: 'src/b.py' })],
 			findings: takeFindings({
-				findings: [finding({ path: 'src/a.py', line: 3 }), finding({ path: 'src/a.py', line: 9 })]
+				findings: [
+					finding({ fingerprint: 'on-3', path: 'src/a.py', line: 3 }),
+					finding({ fingerprint: 'on-9', path: 'src/a.py', line: 9 }),
+					finding({ fingerprint: 'on-5', path: 'src/a.py', line: 5, goes: false, not_useful: true }),
+					finding({ fingerprint: 'in-b', path: 'src/b.py', line: 2, goes: false, not_useful: true })
+				]
 			})
 		});
 

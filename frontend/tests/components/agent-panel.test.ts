@@ -960,6 +960,16 @@ describe('a round sent', () => {
 		expect(turn).toContain('routes.py Line 2');
 	});
 
+	it('says how many of what the rules found went with it, where nothing written did', () => {
+		const review = answeredReview();
+		const { getByTestId } = render(AgentPanel, inReview(review));
+
+		handOverNext(review, heldPush({ ...roundSent(1, '', [], null), finding_count: 5 }));
+		flushSync();
+
+		expect(getByTestId('panel-round').textContent).toContain('5 findings with it');
+	});
+
 	it("says it waits in the agent's queue until the agent takes it", () => {
 		const { getByTestId } = render(AgentPanel, inReview(openedOnARound(ROUND_WAITING)));
 

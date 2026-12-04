@@ -10,6 +10,7 @@
 	import type { UnderHead } from '$lib/ui/pane';
 	import Popover from '$lib/ui/Popover.svelte';
 	import Tag from '$lib/ui/Tag.svelte';
+	import TakenBackWords from '$lib/ui/TakenBackWords.svelte';
 	import { messageOf } from '$lib/utils/errors';
 	import { rulesBroken } from './findings-said';
 	import MarkdownRenderer from './MarkdownRenderer.svelte';
@@ -88,7 +89,7 @@
 <!-- What the reader may do with one finding, under why it was found: send it with their round or keep it back, unless
 	a round sent it; call it not useful, which hides it from the line once the card closes, or take that back -->
 {#snippet acts(finding: Finding)}
-	<div class="flex items-center gap-2">
+	<div class="mt-1 flex items-center gap-2">
 		{#if finding.not_useful}
 			<span class="cr-faint min-w-0 flex-1 text-xs">Hidden from this review once the card closes</span>
 		{:else if finding.sent_in_round !== null}
@@ -148,9 +149,9 @@
 						{/if}
 					</div>
 				{/if}
-				<div data-testid="finding-why" class={[finding.not_useful && 'cr-finding-not-useful']}>
+				<TakenBackWords takenBack={finding.not_useful} testId="finding-why">
 					<MarkdownRenderer text={finding.message} dense />
-				</div>
+				</TakenBackWords>
 				{@render acts(finding)}
 			</li>
 		{/each}

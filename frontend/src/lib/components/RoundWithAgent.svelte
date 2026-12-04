@@ -18,7 +18,7 @@
 	// through it
 	const work = $derived(review.answerer.work);
 	const doing = $derived(work?.message_id === round.id && work.text ? work.text : workingThrough(round.round));
-	const went = $derived(commentsAndFindings(round.threads.length, round.findings));
+	const went = $derived(commentsAndFindings(round.threads.length, round.findingCount));
 </script>
 
 <!-- Where a round stands with the agent, on one line: the round, at work; in the agent's queue, or what the agent

@@ -5,6 +5,7 @@ import FinishReview from '$lib/components/FinishReview.svelte';
 import { said } from '../elements';
 import { fakeServer } from '../fake-server';
 import { finding, takeFindings } from '../findings';
+import { settled } from '../settled';
 import { newComment } from '../new-comment';
 import { SEND_LIMITS } from '../pasted-images';
 import { handedPush, handOverNext } from '../pushes';
@@ -237,6 +238,23 @@ describe('what the rules found, as the review is finished', () => {
 		await userEvent.click(getAllByTestId('finish-finding-place')[0]);
 
 		expect(review.submission.finishing).toBe(false);
+	});
+
+	it('stays open as the reader left it while the pane is put away and opened again', async () => {
+		const review = openToFinish({ findings: FOUND });
+		review.answerer.setAttached(true);
+		const { getAllByTestId } = render(FinishReview, inReview(review));
+		await userEvent.click(getAllByTestId('finish-findings-toggle')[1]);
+
+		review.submission.setFinishing(false);
+		await settled();
+		review.submission.setFinishing(true);
+		await settled();
+
+		expect(getAllByTestId('finish-findings-toggle').map((head) => head.getAttribute('aria-expanded'))).toEqual([
+			'false',
+			'true'
+		]);
 	});
 });
 

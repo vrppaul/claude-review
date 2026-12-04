@@ -41,7 +41,7 @@ export class Findings {
 			)
 		);
 		this.#going = $derived(this.#onScreen.filter((found) => found.goes));
-		this.#sent = $derived(this.#onScreen.filter((found) => found.sent_in_round !== null && !found.not_useful));
+		this.#sent = $derived(this.#onScreen.filter((found) => found.sent_in_round !== null));
 	}
 
 	/** Take in the findings as the review says they stand now, in place of those held. */
@@ -69,7 +69,7 @@ export class Findings {
 		return this.#going;
 	}
 
-	/** What rounds sent and the reader still counts useful, in the order of the diff. */
+	/** What rounds sent, in the order of the diff: what went stays said, whatever the reader called it after. */
 	get sent(): readonly Finding[] {
 		return this.#sent;
 	}

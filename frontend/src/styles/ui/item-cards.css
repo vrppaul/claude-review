@@ -47,6 +47,8 @@
 	width: 100%;
 	padding: --spacing(2) --spacing(3);
 	border-radius: var(--radius-box);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
 	text-align: left;
 }
 .cr-ui-item-card-head > .cr-ui-item-card-line {

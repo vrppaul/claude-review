@@ -146,7 +146,7 @@ async def test_a_finding_the_reader_chose_to_send_goes_with_the_round_and_the_ro
         sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
         [round_in_panel] = review_page.get(CONVERSATION_ROUTE).json()["said"]
 
-    assert (sent["markdown"], round_in_panel["findings"]) == (
+    assert (sent["markdown"], round_in_panel["finding_count"]) == (
         f"## Code Review Comments\n\nHave a look.\n\n{SENT_NESTED}",
         1,
     )
@@ -169,6 +169,25 @@ async def test_a_finding_called_not_useful_is_pushed_so_and_goes_with_no_round(
         sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
 
     assert ((pushed.not_useful, pushed.goes), FINDINGS_HEADING in sent["markdown"]) == ((True, False), False)
+
+
+async def test_a_review_opened_again_before_it_is_finished_keeps_what_the_reader_chose_for_a_finding(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", "kept")
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+    opening = await repository_opening(tmp_git_repo)
+    with page_client(reviews.app(opening)) as before:
+        [inner] = until_the_findings_are_read(before)["findings"]
+        before.put(f"{FINDINGS_ROUTE}/{inner['fingerprint']}/goes", json={"goes": True})
+        before.put(f"{FINDINGS_ROUTE}/{inner['fingerprint']}/not-useful", json={"not_useful": True})
+
+    with page_client(reviews.app(opening)) as again:
+        [kept] = until_the_findings_are_read(again)["findings"]
+
+    assert (kept["not_useful"], kept["goes"]) == (True, False)
 
 
 async def test_a_round_sends_none_of_the_findings_of_a_rule_the_reader_turned_off_in_another_review(

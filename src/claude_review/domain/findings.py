@@ -55,34 +55,52 @@ class FindingShown(BaseModel):
     sent_in_round: int | None = Field(ge=FIRST_ROUND)
 
 
+class FindingChoice(StrEnum):
+    """Whether one finding goes with the reader's next round, as they chose in this review.
+
+    AS_ITS_RULE — as its rule says: the reader chose nothing for it.
+    SEND — with the round, whatever its rule says.
+    KEEP_BACK — not with the round, whatever its rule says.
+    """
+
+    AS_ITS_RULE = auto()
+    SEND = auto()
+    KEEP_BACK = auto()
+
+
 class FindingKept(BaseModel):
     """What the review keeps of one finding while it runs: what the reader chose for it, and the round that sent it."""
 
     model_config = ConfigDict(frozen=True)
 
-    # Whether the reader chose it go with their next round; None while they chose nothing, and its rule says
-    goes: bool | None
+    choice: FindingChoice
     # A finding not useful goes with no round, and the page draws it on no line
     not_useful: bool
     # None while no round has sent it
     sent_in_round: int | None = Field(ge=FIRST_ROUND)
 
-    def chosen(self, *, goes: bool) -> FindingKept:
+    def chosen(self, choice: FindingChoice) -> FindingKept:
         """Kept as the reader chose whether it goes with their next round."""
-        return FindingKept(goes=goes, not_useful=self.not_useful, sent_in_round=self.sent_in_round)
+        return FindingKept(choice=choice, not_useful=self.not_useful, sent_in_round=self.sent_in_round)
 
     def called(self, *, not_useful: bool) -> FindingKept:
         """Kept as the reader called it not useful, or took that back."""
-        return FindingKept(goes=self.goes, not_useful=not_useful, sent_in_round=self.sent_in_round)
+        return FindingKept(choice=self.choice, not_useful=not_useful, sent_in_round=self.sent_in_round)
 
     def sent_with(self, round_number: int) -> FindingKept:
         """Kept as sent with a round."""
-        return FindingKept(goes=self.goes, not_useful=self.not_useful, sent_in_round=round_number)
+        return FindingKept(choice=self.choice, not_useful=self.not_useful, sent_in_round=round_number)
 
     def shown(self, finding: Finding, *, rule_sends: bool) -> FindingShown:
         """The finding as a page is shown it: it goes as the reader chose, or as its rule says while they chose
         nothing, unless they called it not useful or a round sent it already."""
-        chosen_to_go = rule_sends if self.goes is None else self.goes
+        match self.choice:
+            case FindingChoice.AS_ITS_RULE:
+                chosen_to_go = rule_sends
+            case FindingChoice.SEND:
+                chosen_to_go = True
+            case FindingChoice.KEEP_BACK:
+                chosen_to_go = False
         return FindingShown(
             finding=finding,
             goes=chosen_to_go and not self.not_useful and self.sent_in_round is None,
@@ -93,7 +111,7 @@ class FindingKept(BaseModel):
 
 
 # What the review keeps of a finding the reader chose nothing for and no round sent
-NOTHING_KEPT = FindingKept(goes=None, not_useful=False, sent_in_round=None)
+NOTHING_KEPT = FindingKept(choice=FindingChoice.AS_ITS_RULE, not_useful=False, sent_in_round=None)
 
 
 class Detection(BaseModel):
@@ -154,11 +172,7 @@ class TakeFindings(BaseModel):
         return cls(take=take, reading=FindingsReading.READ, findings=[], failed=[])
 
     def shown(self, chosen: dict[RuleId, RuleChoice], kept: dict[str, FindingKept]) -> FindingsShown:
-        """The findings as a reader who made these choices is shown them, none of a rule they turned off.
-
-        `kept` is what the review keeps of each finding, by its fingerprint: what the reader chose for it, and the
-        round that sent it.
-        """
+        """The findings as a reader who made these choices is shown them, none of a rule they turned off."""
         return FindingsShown(
             take=self.take,
             reading=self.reading,

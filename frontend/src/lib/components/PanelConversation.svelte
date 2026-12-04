@@ -160,8 +160,8 @@
 						{#if turn.body}
 							<MarkdownRenderer text={turn.body} dense keepsBreaks />
 						{/if}
-						{#if turn.threads.length + turn.findings > 0}
-							<p class="cr-muted mt-1 text-xs">{commentsAndFindings(turn.threads.length, turn.findings)} with it</p>
+						{#if turn.threads.length + turn.findingCount > 0}
+							<p class="cr-muted mt-1 text-xs">{commentsAndFindings(turn.threads.length, turn.findingCount)} with it</p>
 							{@render threadChips(turn.threads, 'panel-thread-ref', 'reader')}
 						{/if}
 					</Turn>

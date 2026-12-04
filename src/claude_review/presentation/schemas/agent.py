@@ -245,7 +245,7 @@ class RoundInPanel(Schema):
     # The threads that went with it, by their ids
     threads: list[str]
     # How many of the rules' findings went with it
-    findings: int
+    finding_count: int
     # When an agent took it from its inbox; null while it waits there
     taken_at: EpochMillis | None
     # How its time with the agent ended; null while the agent has it
@@ -260,7 +260,7 @@ class RoundInPanel(Schema):
             summary=sent.summary,
             at=sent.at,
             threads=sent.threads,
-            findings=sent.findings,
+            finding_count=sent.finding_count,
             taken_at=sent.taken_at,
             ended=sent.ended,
         )

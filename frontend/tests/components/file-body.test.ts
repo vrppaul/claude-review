@@ -35,7 +35,7 @@ const AS_LINES = {
 	language: null,
 	view: 'raw',
 	blame: null,
-	findingsAsked: new FindingsAsked()
+	findingsAsked: new FindingsAsked({ foundOn: () => true, numberOf: () => null })
 } as const;
 
 /** How a story step draws a file: a piece cut out of it, of the take the page reads. */

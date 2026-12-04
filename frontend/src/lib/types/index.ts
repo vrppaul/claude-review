@@ -422,7 +422,7 @@ export interface RoundTurn extends PanelTurnBase {
 	/** The threads that went with it, by id. */
 	threads: string[];
 	/** How many of the rules' findings went with it. */
-	findings: number;
+	findingCount: number;
 	/** How its time with the agent ended, as the review says; while the agent has it, none. */
 	ended?: RoundEnd;
 }

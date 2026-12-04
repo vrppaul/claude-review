@@ -101,8 +101,7 @@
 	});
 
 	// And as any box it is seen in changes size, the window as it was: a side column opened or put away beside the
-	// reading area the pane stands in; and as what it stands by does, a tag that says less once a finding in its card
-	// was chosen
+	// reading area the pane stands in; and as what it stands by does, a control whose words change while it is open
 	$effect(() => {
 		if (!pane) return;
 		const seenInChanging = new ResizeObserver(() => void measure());

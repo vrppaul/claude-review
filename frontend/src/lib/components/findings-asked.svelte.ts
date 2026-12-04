@@ -15,8 +15,19 @@ export interface LineAsked {
 	holding: readonly string[];
 }
 
+/** What a section tells of its lines: whether the rules found anything left on one, and its number, drawn. */
+export interface AskedLines {
+	foundOn: (line: number) => boolean;
+	numberOf: (line: number) => HTMLElement | null;
+}
+
 export class FindingsAsked {
 	#asked = $state<LineAsked | null>(null);
+	readonly #lines: AskedLines;
+
+	constructor(lines: AskedLines) {
+		this.#lines = lines;
+	}
 
 	/** The line asked about, while its card is open. */
 	get asked(): LineAsked | null {
@@ -33,7 +44,14 @@ export class FindingsAsked {
 		this.#asked = { line, tag, holding };
 	}
 
+	/**
+	 * Close the card, however it is closed. It gives the keyboard back to the line's tag, unless the reader called all
+	 * it held not useful, so the tag goes with it: then the line's number takes the keyboard first, and the card,
+	 * finding it there, leaves it.
+	 */
 	close(): void {
+		const asked = this.#asked;
+		if (asked !== null && !this.#lines.foundOn(asked.line)) this.#lines.numberOf(asked.line)?.focus();
 		this.#asked = null;
 	}
 }

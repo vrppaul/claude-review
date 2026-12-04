@@ -37,7 +37,7 @@ from pydantic import BaseModel
 from claude_review.domain.checks import CheckReport
 from claude_review.domain.code_names import CodePlace, NameFound, NamesFound, NamesTouched
 from claude_review.domain.exceptions import ReviewEndedError, UnknownFileError
-from claude_review.domain.findings import FindingsShown
+from claude_review.domain.findings import FindingChoice, FindingsShown
 from claude_review.domain.interfaces import Clock, PageChannel
 from claude_review.domain.kept_review import KeptReview
 from claude_review.domain.line_history import FileBlame, LinesHistory
@@ -326,14 +326,15 @@ class Review:
         """
         return await self._findings.choose(rule, choice)
 
-    async def choose_finding(self, fingerprint: str, *, goes: bool) -> None:
-        """Keep whether the reader chose a finding go with their next round, and show the pages the findings again.
+    async def choose_finding(self, fingerprint: str, choice: FindingChoice) -> None:
+        """Keep whether the reader chose to send a finding with their next round, and show the pages the findings
+        again.
 
         Raises:
             UnknownFindingError: if the take on screen holds no such finding.
             FindingSentError: if a round sent it already.
         """
-        await self._findings.choose_goes(fingerprint, goes=goes)
+        await self._findings.choose_finding(fingerprint, choice)
         await self._keep()
 
     async def call_finding_not_useful(self, fingerprint: str, *, not_useful: bool) -> None:
@@ -565,7 +566,7 @@ class Review:
             number=number,
             summary=(body or "").strip(),
             threads=[thread.thread_id for thread in threads],
-            findings=len(findings),
+            finding_count=len(findings),
         )
         self._tell_held(sent)
         submission = RoundSubmission(
