@@ -409,11 +409,14 @@ body {
 	width: var(--cr-blame-width);
 }
 /*
- * Its hairline on the right drawn inside it, never as a border: a border
- * gives way to a row's wider edge beside it wherever the two meet
+ * On the reading ground whatever row it starts on: a run spans rows of other
+ * changes, whose tint stays theirs. Its hairline on the right drawn inside it,
+ * never as a border: a border gives way to a row's wider edge beside it
+ * wherever the two meet
  */
 .cr-blame-cell {
 	position: relative;
+	background-color: var(--cr-ground-reading);
 	box-shadow: var(--cr-shadow-hairline-end);
 	font-family: var(--font-sans);
 }
@@ -424,9 +427,6 @@ body {
 	position: absolute;
 	/* Short of the column's hairline, which its light would cover */
 	inset: 0 var(--cr-line) 0 0;
-	display: flex;
-	gap: --spacing(1);
-	align-items: flex-start;
 	/* Its words centred on the run's first line, however many lines it spans, the column's room either side */
 	padding-block-start: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
 	padding-inline: var(--cr-blame-room);
@@ -435,9 +435,17 @@ body {
 	text-align: start;
 	white-space: nowrap;
 }
-/* Its history open: the run the reader is at, a pill as a row they are at is */
+.cr-blame-words {
+	display: flex;
+	gap: --spacing(1);
+	align-items: center;
+}
+/* Its history open: the run the reader is at, a band as a row they are at is, its words in ink */
 .cr-blame-label[aria-expanded='true'] {
 	background-color: var(--cr-selected);
+}
+.cr-blame-label[aria-expanded='true'] :is(.cr-blame-age, .cr-blame-summary) {
+	color: var(--color-base-content);
 }
 .cr-blame-label:focus-visible {
 	outline-offset: calc(-1 * var(--cr-focus-ring-width));

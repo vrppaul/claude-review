@@ -4,7 +4,16 @@ import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
 import { Settings } from '$lib/reader/settings.svelte';
 import { lineAnchor } from '$lib/anchors/line';
-import type { BlameResponse, Commit, HeldThread, LineHistoryResponse, LinesChange } from '$lib/types';
+import type {
+	BlameResponse,
+	Check,
+	Commit,
+	DiffLayout,
+	HeldThread,
+	LineHistoryResponse,
+	LinesChange
+} from '$lib/types';
+import { failedCheck, failure } from '../checks';
 import { addedLine, contextLine, diffFile, hunk, removedLine, sinceRound } from '../diff';
 import { fakeServer, keepingSettings, SERVER_ERROR, type FakeServer } from '../fake-server';
 import { inReview, openReview } from '../review';
@@ -38,6 +47,27 @@ const BLAME: BlameResponse = {
 		{ first: 1, last: 3, commit: WROTE_IT },
 		{ first: 4, last: 4, commit: RENAMED_IT }
 	]
+};
+
+/** A thread on the file's first line, which its first run of blame holds. */
+const THREAD_ON_LINE_ONE: HeldThread = {
+	thread_id: 'comment-1',
+	anchor: lineAnchor(PATH, 'new', 1, 1, ['import os']),
+	severity: 'note',
+	body: 'Why both?',
+	images: [],
+	turns: [],
+	raised_by: 'reader',
+	resolved: false
+};
+const CHECK_FAILING_ON_LINE_ONE = failedCheck([failure({ path: PATH, line: 1, held_by_base: true })]);
+
+/** What hangs under the file's first line, in each layout. */
+const HUNG_UNDER_LINE_ONE: Record<string, { layout: DiffLayout; held: HeldThread[]; checks: Check[] }> = {
+	'unified, a thread': { layout: 'unified', held: [THREAD_ON_LINE_ONE], checks: [] },
+	'unified, a check failing': { layout: 'unified', held: [], checks: [CHECK_FAILING_ON_LINE_ONE] },
+	'split, a thread': { layout: 'split', held: [THREAD_ON_LINE_ONE], checks: [] },
+	'split, a check failing': { layout: 'split', held: [], checks: [CHECK_FAILING_ON_LINE_ONE] }
 };
 
 /** A change to the lines a history is asked of, with a message whose body runs past its first lines. */
@@ -192,31 +222,29 @@ describe('who changed each line of a file last', () => {
 		]);
 	});
 
-	it('labels a run again past a thread hung under one of its lines', async () => {
-		const user = userEvent.setup();
-		blamingServer();
-		const held: HeldThread = {
-			thread_id: 'comment-1',
-			anchor: lineAnchor(PATH, 'new', 1, 1, ['import os']),
-			severity: 'note',
-			body: 'Why both?',
-			images: [],
-			turns: [],
-			raised_by: 'reader',
-			resolved: false
-		};
-		const review = openReview({ files: [file], held: [held] });
-		const { getByTestId, findAllByTestId } = render(FileSection, inReview(review, { file }));
+	it('labels a run again past what hangs under one of its lines, in either layout', async () => {
+		keepingSettings(blamingServer());
+		const labelled: Record<string, (string | null)[]> = {};
+		for (const [name, hung] of Object.entries(HUNG_UNDER_LINE_ONE)) {
+			const review = openReview({ files: [file], held: hung.held, facts: { checks: hung.checks } });
+			await review.settings.change({ diff_layout: hung.layout, blame_every_file: true });
+			const drawn = render(FileSection, inReview(review, { file }));
+			labelled[name] = (await drawn.findAllByTestId('blame-label')).map((label) => label.textContent);
+			drawn.unmount();
+		}
 
-		await user.click(getByTestId('toggle-blame'));
-
-		const labels = await findAllByTestId('blame-label');
-		expect(labels.map((label) => label.textContent)).toEqual([
+		const wroteTwiceThenRenamed = [
 			expect.stringContaining(WROTE_IT.summary),
 			expect.stringContaining(WROTE_IT.summary),
 			expect.stringContaining(WROTE_IT.summary),
 			expect.stringContaining(RENAMED_IT.summary)
-		]);
+		];
+		expect(labelled).toEqual({
+			'unified, a thread': wroteTwiceThenRenamed,
+			'unified, a check failing': wroteTwiceThenRenamed,
+			'split, a thread': wroteTwiceThenRenamed,
+			'split, a check failing': wroteTwiceThenRenamed
+		});
 	});
 });
 

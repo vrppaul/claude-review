@@ -19,10 +19,14 @@ import { LineHistoryShown } from './line-history.svelte';
 // A blame on its way draws its column with no run in it, so the code beside it stays where it is as the runs come
 const NOTHING_READ_YET: BlameDrawn = { runs: new Map(), readAt: 0 };
 
-/** The run whose history the pane shows: its stretch, the label pressed, which the pane stands by, and the history. */
+/**
+ * The run whose history the pane shows: its stretch, the label pressed, the words on its first row the pane stands
+ * by, and the history.
+ */
 export interface HistoryAsked {
 	stretch: BlameStretch;
 	label: HTMLElement;
+	words: HTMLElement;
 	shown: LineHistoryShown;
 }
 
@@ -91,14 +95,14 @@ export class FileBlame {
 	}
 
 	/** Open the history of a stretch by its label, read unless it is read; a press while it is open closes it. */
-	toggleHistory(stretch: BlameStretch, label: HTMLElement): void {
+	toggleHistory(stretch: BlameStretch, label: HTMLElement, words: HTMLElement): void {
 		if (this.isOpen(stretch)) {
 			this.closeHistory();
 			return;
 		}
 		this.#lines.readHistoryOf(this.#path(), stretch);
 		const shown = new LineHistoryShown(() => this.#lines.historyOf(this.#path(), stretch));
-		this.#asked = { stretch, label, shown };
+		this.#asked = { stretch, label, words, shown };
 	}
 
 	/** Read again the history whose read failed. */

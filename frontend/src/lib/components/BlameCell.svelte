@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { BlameCell } from '$lib/utils/blame-stretches';
+	import type { BlameColumnHolds } from '$lib/utils/blame-stretches';
 	import BlameLabel from './BlameLabel.svelte';
 	import type { FileBlame } from './file-blame.svelte';
 
@@ -7,7 +7,7 @@
 		/** Who changed the file's lines last. */
 		blame: FileBlame;
 		/** What the column holds on the row: none where no run holds it. */
-		cell: BlameCell | undefined;
+		cell: BlameColumnHolds | undefined;
 		/** When the blame was read, which a commit's age is said against. */
 		readAt: number;
 	}

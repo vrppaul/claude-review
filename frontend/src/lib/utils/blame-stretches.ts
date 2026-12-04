@@ -40,9 +40,9 @@ export interface BlameRowDrawn {
  * What the column holds on a row: the label of the stretch the row starts, or nothing, where the label of a
  * stretch above spans it. A row of neither, which no stretch holds, has a cell of its own with nothing in it.
  */
-export type BlameCell = { kind: 'label'; stretch: BlameStretch } | { kind: 'spanned' };
+export type BlameColumnHolds = { kind: 'label'; stretch: BlameStretch } | { kind: 'spanned' };
 
-const SPANNED: BlameCell = { kind: 'spanned' };
+const SPANNED: BlameColumnHolds = { kind: 'spanned' };
 
 /** A line's number as the reader sees it: on the new side, where a line stands there; a removed line's on the old. */
 function shownNumber(drawn: DrawnLine): number {
@@ -72,8 +72,8 @@ function blamedRow(drawn: DrawnLine | null, runs: ReadonlyMap<number, BlameRun>)
 export function blameCells(
 	rows: readonly BlameRowDrawn[],
 	runs: ReadonlyMap<number, BlameRun>
-): ReadonlyMap<string, BlameCell> {
-	const cells = new Map<string, BlameCell>();
+): ReadonlyMap<string, BlameColumnHolds> {
+	const cells = new Map<string, BlameColumnHolds>();
 	let open: BlameStretch | null = null;
 	// Whether a row was drawn above the one at hand in the hunk
 	let rowAbove = false;
