@@ -34,8 +34,8 @@
 
 	/**
 	 * Close the card and open Settings on its page of rules, on the first rule found here. The line's tag has the
-	 * keyboard as Settings opens, so Settings gives it back there as it closes; the card, finding it on its own
-	 * control, leaves it. The rule is read first, as what the card was handed goes with it.
+	 * keyboard as Settings opens, so Settings gives it back there as it closes; the card, finding it already in
+	 * Settings, leaves it. The rule is read first, as what the card was handed goes with it.
 	 */
 	function toRules(): void {
 		const pointed = found[0].rule;

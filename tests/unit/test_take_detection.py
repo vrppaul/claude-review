@@ -24,17 +24,17 @@ OTHER_RULE = "other/short-name"
 PATH = "src/outer.py"
 TRIMMED = "src/trimmed.py"
 OUTER = "def outer():\n    def inner():\n        pass\n"
-# What a detector of the test runs, unless a test says otherwise
-EVERY_RULE = [RULE, OTHER_RULE]
+# What each source of the test runs: its own rules alone
+OWN_RULES = {"fake": [RULE], "other": [OTHER_RULE]}
 
 
 class DetectorOfTheTest(Detector):
     """A detector that says what the test told it of every file it is handed, and keeps the paths handed to it."""
 
-    def __init__(self, source: str, said: list[Detection], declares: list[str] = EVERY_RULE) -> None:
+    def __init__(self, source: str, said: list[Detection]) -> None:
         self._source = RuleSource(id=source, name="A detector of the test")
         self._said = said
-        self._declares = declares
+        self._declares = OWN_RULES[source]
         self.handed: list[str] = []
 
     @property
@@ -198,7 +198,7 @@ async def test_findings_of_one_rule_on_lines_alike_are_told_apart() -> None:
 
 async def test_what_a_detector_reports_of_a_rule_it_does_not_declare_is_no_finding() -> None:
     """Every finding is of a rule the review can list, and the reader choose for."""
-    detector = DetectorOfTheTest("fake", [detection(2), detection(3, rule=OTHER_RULE)], declares=[RULE])
+    detector = DetectorOfTheTest("fake", [detection(2), detection(3, rule=OTHER_RULE)])
 
     found = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
 

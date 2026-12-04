@@ -90,11 +90,13 @@ class TakeDetection:
         self._repository = repository
         self._root = root
         self._detectors = detectors
+        # Made as the review opens, so a detector listing a rule not its own stops it there
+        self._sources = [SourceRules(source=detector.source, rules=detector.rules) for detector in detectors]
 
     @property
     def sources(self) -> list[SourceRules]:
         """Each detector, and every rule it runs, as it lists them."""
-        return [SourceRules(source=detector.source, rules=detector.rules) for detector in self._detectors]
+        return self._sources
 
     async def detect(self, take: int, tree: str, files: list[DiffFile]) -> TakeFindings:
         """The findings on the lines these files of a take added, in the order of the files and their lines, read.
