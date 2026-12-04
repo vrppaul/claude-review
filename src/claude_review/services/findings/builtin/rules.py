@@ -16,6 +16,7 @@ from claude_review.domain.findings import Detection
 from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import SOURCE_ENDS, Rule, RuleChoice, RuleId, RuleSource
 from claude_review.services.code_names.languages import (
+    DESTRUCTURED_NAMES,
     JAVASCRIPT_DEFINITIONS,
     JAVASCRIPT_LANGUAGE,
     NAME_CAPTURE,
@@ -49,9 +50,11 @@ SHORT_NAME_SAYS = "`{name}` is too short to say what it holds"
 SHORTEST_NAME = 3
 # What may stand before a name to make it private or reactive, and is not counted in it
 NAME_MARKS = "_#$"
-# Names shorter than that which say it all the same, in any case: words a name is made of, as `id`, `at` or `to`
-# are, and the name of a value thrown away
-SHORT_WORDS = frozenset({"_", "id", "ok", "at", "by", "to", "of", "on", "up", "go"})
+# Names shorter than that which say it all the same, in any case and marked or not: words a name is made of, as
+# `id`, `at` or `to` are
+SHORT_WORDS = frozenset({"id", "ok", "at", "by", "to", "of", "on", "up", "go"})
+# The name of a value thrown away, which says so by being nothing but the mark
+THROWAWAY = "_"
 
 # The names a file binds besides those the review looks a name up by: a loop's target, a comprehension's, what a
 # `with` or an `except` names, and a catch's. An import's are left out: a short one is the module's own convention
@@ -60,8 +63,8 @@ PYTHON_BOUND_NAMES = """
 (for_in_clause left: [(identifier) @name (pattern_list (identifier) @name) (tuple_pattern (identifier) @name)])
 (as_pattern_target [(identifier) @name (tuple (identifier) @name)])
 """
-SCRIPT_BOUND_NAMES = """
-(for_in_statement left: (identifier) @name)
+SCRIPT_BOUND_NAMES = f"""
+(for_in_statement left: [(identifier) @name {DESTRUCTURED_NAMES}])
 (catch_clause parameter: (identifier) @name)
 """
 
@@ -195,7 +198,8 @@ class ShortName(SyntaxRule):
 
 def _too_short(name: str) -> bool:
     """Whether a name is too short to say what it holds."""
-    return name.casefold() not in SHORT_WORDS and len(name.lstrip(NAME_MARKS)) < SHORTEST_NAME
+    bare = name.lstrip(NAME_MARKS)
+    return name != THROWAWAY and bare.casefold() not in SHORT_WORDS and len(bare) < SHORTEST_NAME
 
 
 def _inside_function(node: Node, scopes: frozenset[str], functions: frozenset[str]) -> bool:

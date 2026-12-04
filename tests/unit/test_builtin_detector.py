@@ -167,6 +167,7 @@ SHORT_NAMES = {
     "python: a word a name is made of passes, in any case": Example(
         path="src/fine.py", content=b"ID = 1\nok = ID\n", lines=[]
     ),
+    "python: a private word passes": Example(path="src/private.py", content=b"_id = 1\n", lines=[]),
     "python: the throwaway passes": Example(path="src/thrown.py", content=b"first, _ = pair\n", lines=[]),
     "python: an import's short name passes": Example(path="src/imported.py", content=b"import numpy as np\n", lines=[]),
     "python: a short name used, not defined, passes": Example(
@@ -185,6 +186,9 @@ SHORT_NAMES = {
         path="src/each.ts",
         content=b"for (const i of items) {}\ntry {\n  run();\n} catch (e) {}\n",
         lines=[1, 4],
+    ),
+    "typescript: a loop's target destructured": Example(
+        path="src/pairs.ts", content=b"for (const [k, total] of pairs) {}\n", lines=[1]
     ),
     "javascript: a name destructured": Example(
         path="src/pick.js", content=b"const { a, total } = picked;\n", lines=[1]
