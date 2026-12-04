@@ -33,6 +33,8 @@ RULES_ROUTE = "/api/rules"
 FINDINGS_ROUTE = "/api/findings"
 SUBMIT_ROUTE = "/api/submit"
 FINDINGS_HEADING = "### Found by the rules on added lines"
+# The reader's choice that a function inside a function goes with their round by itself: no rule does until chosen
+SENT_BY_ITSELF = {"rule": NESTED_FUNCTION, "choice": "send"}
 # The rule broken where the change added `inner`, as a round sends it last
 SENT_NESTED = (
     "### Found by the rules on added lines\n\n"
@@ -88,7 +90,7 @@ async def test_the_rules_are_served_by_their_named_sources_each_with_what_its_fi
     assert [
         (source["id"], source["name"], [(rule["id"], rule["choice"]) for rule in source["rules"]])
         for source in served["sources"]
-    ] == [("builtin", "Built in", [(NESTED_FUNCTION, "send"), (SHORT_NAME, "send")])]
+    ] == [("builtin", "Built in", [(NESTED_FUNCTION, "show"), (SHORT_NAME, "show")])]
 
 
 async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_as_chosen(
@@ -98,7 +100,7 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
 
     with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
         until_the_findings_are_read(review_page)
-        review_page.put(RULES_ROUTE, json={"rule": NESTED_FUNCTION, "choice": "show"})
+        review_page.put(RULES_ROUTE, json=SENT_BY_ITSELF)
         rules = review_page.get(RULES_ROUTE).json()
         findings = review_page.get(FINDINGS_ROUTE).json()
 
@@ -106,12 +108,12 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
         [(rule["id"], rule["choice"]) for rule in rules["sources"][0]["rules"]],
         [found["goes"] for found in findings["findings"]],
     ) == (
-        [(NESTED_FUNCTION, "show"), (SHORT_NAME, "send")],
-        [False, False],
+        [(NESTED_FUNCTION, "send"), (SHORT_NAME, "show")],
+        [True, True],
     )
 
 
-async def test_a_round_sends_the_findings_its_rules_send_by_themselves_after_what_the_reader_wrote(
+async def test_a_round_sends_the_findings_of_a_rule_the_reader_has_send_by_itself_after_what_they_wrote(
     tmp_git_repo: Path, reviews: ReviewFactory
 ) -> None:
     """Each rule broken is said once, with what it catches, then every place it was broken."""
@@ -122,6 +124,7 @@ async def test_a_round_sends_the_findings_its_rules_send_by_themselves_after_wha
 
     with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
         until_the_findings_are_read(review_page)
+        review_page.put(RULES_ROUTE, json=SENT_BY_ITSELF)
         sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
 
     assert sent["markdown"] == f"## Code Review Comments\n\nHave a look.\n\n{SENT_NESTED}"
@@ -138,6 +141,7 @@ async def test_a_round_sends_none_of_the_findings_of_a_rule_the_reader_turned_of
         page_client(reviews.app_of_change([one_line_file()])) as other_review,
     ):
         until_the_findings_are_read(review_page)
+        review_page.put(RULES_ROUTE, json=SENT_BY_ITSELF)
         other_review.put(RULES_ROUTE, json={"rule": NESTED_FUNCTION, "choice": "off"})
         sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
 
@@ -154,6 +158,7 @@ async def test_a_review_opened_again_before_it_is_finished_sends_none_of_the_fin
     opening = await repository_opening(tmp_git_repo)
     with page_client(reviews.app(opening)) as before:
         until_the_findings_are_read(before)
+        before.put(RULES_ROUTE, json=SENT_BY_ITSELF)
         before.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False})
 
     with page_client(reviews.app(opening)) as again:

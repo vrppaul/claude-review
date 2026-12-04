@@ -11,7 +11,8 @@
   function defined inside another, and a name of one or two characters.
   Settings, or the card's Set up rules, lists every rule: for each you
   choose whether its findings go with your round by themselves, only show,
-  or are off, in every review. A round sends the agent the findings that
+  or are off, in every review; until you choose, a rule's findings only
+  show. A round sends the agent the findings that
   go, each rule once with every place it was broken, and the card says
   which round sent them; none goes again.
 - **Who changed each line last.** The commit icon on a changed file's bar

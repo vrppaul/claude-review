@@ -36,14 +36,14 @@ NESTED_FUNCTION = Rule(
     id=f"{BUILTIN_SOURCE.id}{SOURCE_ENDS}nested-function",
     title="Function inside a function",
     catches="A helper defined in the body of another function",
-    by_default=RuleChoice.SEND,
+    by_default=RuleChoice.SHOW,
 )
 NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
 SHORT_NAME = Rule(
     id=f"{BUILTIN_SOURCE.id}{SOURCE_ENDS}short-name",
     title="Short name",
     catches="A name of one or two characters, too short to say what it holds",
-    by_default=RuleChoice.SEND,
+    by_default=RuleChoice.SHOW,
 )
 SHORT_NAME_SAYS = "`{name}` is too short to say what it holds"
 # The fewest characters a name takes to say what it holds
