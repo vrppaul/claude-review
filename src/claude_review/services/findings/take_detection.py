@@ -26,7 +26,7 @@ from claude_review.domain.findings import (
 )
 from claude_review.domain.interfaces import Detector, TreesRead
 from claude_review.domain.models import DiffFile, LineType
-from claude_review.domain.rules import Rule, SourceRules
+from claude_review.domain.rules import Rule, SourceId, SourceRules
 from claude_review.services.code_names.timing import milliseconds_between
 
 log = structlog.get_logger()
@@ -69,7 +69,7 @@ class DetectorSaid(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    source: str
+    source: SourceId
     detections: list[Declared]
     failed: bool
 
@@ -80,7 +80,7 @@ class Detected(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     detections: list[Declared]
-    failed: list[str]
+    failed: list[SourceId]
 
 
 class TakeDetection:
@@ -135,8 +135,8 @@ class TakeDetection:
         at = await self._repository.blobs_at(self._root, tree, paths)
         # A file too large to read has no lines the review shows, and none a finding could stand on
         readable = [path for path in paths if path in at.object_ids]
-        found: dict[str, list[Declared]] = {detector.source.id: [] for detector in self._detectors}
-        failed: set[str] = set()
+        found: dict[SourceId, list[Declared]] = {detector.source.id: [] for detector in self._detectors}
+        failed: set[SourceId] = set()
         for batch in batched(readable, FILES_READ_AT_ONCE, strict=False):
             object_ids = [at.object_ids[path] for path in batch]
             contents = await self._repository.blobs_read(self._root, object_ids)

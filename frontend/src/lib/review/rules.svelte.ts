@@ -18,7 +18,7 @@ export interface ChoiceFailed {
 
 export class Rules {
 	#standing = $state.raw<ReadOf<readonly SourceStanding[]>>({ kind: 'reading' });
-	#every = $derived(this.#standing.kind === 'read' ? this.#standing.value.flatMap((source) => source.rules) : []);
+	#all = $derived(this.#standing.kind === 'read' ? this.#standing.value.flatMap((source) => source.rules) : []);
 	#choiceFailed = $state.raw<ChoiceFailed | null>(null);
 	// How many times the rules were asked for, a read or a choice: only the latest answer is taken
 	#asked = 0;
@@ -29,8 +29,8 @@ export class Rules {
 	}
 
 	/** Every rule read, whatever its source: none until they are read. */
-	get every(): readonly RuleStanding[] {
-		return this.#every;
+	get all(): readonly RuleStanding[] {
+		return this.#all;
 	}
 
 	/** The last choice the review could not keep, said under its rule until another is made. */

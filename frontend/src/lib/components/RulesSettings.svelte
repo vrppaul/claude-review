@@ -65,7 +65,7 @@
 			testId="rules"
 		/>
 	{:else}
-		{#if review.rules.every.length >= FILTERED_FROM}
+		{#if review.rules.all.length >= FILTERED_FROM}
 			<Filter label="Filter the rules" placeholder="filter" testId="rules-filter" bind:value={typed} />
 		{/if}
 		<!-- The groups farther apart than the rules in one -->

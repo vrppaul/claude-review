@@ -33,11 +33,13 @@
 	const under = $derived<UnderHead>({ voice: 'reader', says: goingWithTheRound });
 
 	/**
-	 * Close the card and open Settings on its page of rules, on the first rule found here, which keeps the keyboard:
-	 * the card gives it back only from nothing. The rule is read first, as what the card was handed goes with it.
+	 * Close the card and open Settings on its page of rules, on the first rule found here. The line's tag has the
+	 * keyboard as Settings opens, so Settings gives it back there as it closes; the card, finding it on its own
+	 * control, leaves it. The rule is read first, as what the card was handed goes with it.
 	 */
 	function toRules(): void {
 		const pointed = found[0].rule;
+		tag.focus({ preventScroll: true });
 		close();
 		review.settingsPane.showRules(pointed);
 	}

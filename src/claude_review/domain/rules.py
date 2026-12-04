@@ -7,9 +7,9 @@ outlasts any review.
 
 import re
 from enum import StrEnum, auto
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # What stands between the source of a rule and its own name in its id
 SOURCE_ENDS = "/"
@@ -80,6 +80,17 @@ class SourceRules(BaseModel):
 
     source: RuleSource
     rules: list[Rule]
+
+    @model_validator(mode="after")
+    def rules_its_own(self) -> Self:
+        """Every rule is the source's own, its id begun with the source's: a reader's choice is kept by a rule's id,
+        so one under another source's would be that source's rule."""
+        own = f"{self.source.id}{SOURCE_ENDS}"
+        strays = [rule.id for rule in self.rules if not rule.id.startswith(own)]
+        if strays:
+            msg = f"{self.source.id} lists rules not its own: {', '.join(strays)}"
+            raise ValueError(msg)
+        return self
 
     def standing(self, chosen: dict[RuleId, RuleChoice]) -> SourceStanding:
         """The source's rules, each with what its findings do for a reader who made these choices."""

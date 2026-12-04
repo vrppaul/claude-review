@@ -58,7 +58,7 @@
 	}
 	const rulesSaid = $derived.by(() => {
 		if (review.rules.standing.kind !== 'read') return RULES_UNREAD;
-		const rules = review.rules.every;
+		const rules = review.rules.all;
 		const sending = rules.filter((rule) => rule.choice === 'send').length;
 		return `${sending} of ${rules.length} send by themselves`;
 	});

@@ -34,7 +34,7 @@ export function ruleStanding(given: Partial<RuleStanding> = {}): RuleStanding {
 	};
 }
 
-/** The review's own rules, as the review names their source: these, unless a test says otherwise. */
-export function builtinRules(rules: RuleStanding[], given: Partial<SourceStanding> = {}): SourceStanding {
+/** A source's rules, as the review names it: the review's own, unless a test says otherwise. */
+export function sourceStanding(rules: RuleStanding[], given: Partial<SourceStanding> = {}): SourceStanding {
 	return { id: 'builtin', name: 'Built in', rules, ...given };
 }

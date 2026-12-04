@@ -89,7 +89,7 @@ describe('the card of what the rules found on a line', () => {
 		expect(document.activeElement).toBe(screen.getByTestId('finding-tag'));
 	});
 
-	it('opens Settings on its page of rules, on the rule it found, the keyboard on its way back', async () => {
+	it('opens Settings on its page of rules, on the rule it found, and gives the line the keyboard as it closes', async () => {
 		const review = openReview({ files: [file], findings: takeFindings({ findings: [NESTED] }) });
 		render(ReviewHeader, inReview(review));
 		render(FileSection, inReview(review, { file }));
@@ -104,5 +104,10 @@ describe('the card of what the rules found on a line', () => {
 			NESTED.rule
 		]);
 		expect(document.activeElement).toBe(screen.getByTestId('settings-menu-back'));
+
+		await userEvent.keyboard('{Escape}');
+		await settled();
+
+		expect(document.activeElement).toBe(screen.getByTestId('finding-tag'));
 	});
 });

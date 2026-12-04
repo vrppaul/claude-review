@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from claude_review.domain.code_names import FIRST_COLUMN
 from claude_review.domain.models import FIRST_LINE, FilePath
-from claude_review.domain.rules import Rule, RuleChoice, RuleId, choice_of
+from claude_review.domain.rules import Rule, RuleChoice, RuleId, SourceId, choice_of
 
 
 class FileToDetect(BaseModel):
@@ -90,7 +90,7 @@ class TakeFindings(BaseModel):
     reading: FindingsReading
     findings: list[Finding]
     # The source of each detector that could say nothing of the take: none of its findings is among them
-    failed: list[str]
+    failed: list[SourceId]
 
     @classmethod
     def detecting(cls, take: int) -> TakeFindings:
@@ -131,4 +131,4 @@ class FindingsShown(BaseModel):
     reading: FindingsReading
     findings: list[FindingShown]
     # The source of each detector that could say nothing of the take: none of its findings is among them
-    failed: list[str]
+    failed: list[SourceId]

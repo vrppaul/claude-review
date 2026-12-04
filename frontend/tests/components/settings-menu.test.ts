@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import ReviewHeader from '$lib/components/ReviewHeader.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import { diffResponse } from '../diff';
-import { builtinRules, ruleStanding } from '../findings';
+import { ruleStanding, sourceStanding } from '../findings';
 import { keepingSettings, takingStoryAskings, type FakeServer } from '../fake-server';
 import { inReview, openReview, settingsWritingStories } from '../review';
 import { settled } from '../settled';
@@ -150,7 +150,7 @@ describe('the rules on added lines', () => {
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
 		server.answer('GET /api/rules', {
-			sources: [builtinRules([NESTED, PASSES_ON]), builtinRules([SHORT_NAME], RUFF)]
+			sources: [sourceStanding([NESTED, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)]
 		});
 	});
 
@@ -184,7 +184,7 @@ describe('the rules on added lines', () => {
 
 	it('keep what the reader chose a rule’s findings do, and say it as the review then does', async () => {
 		server.answerWith('PUT /api/rules', () => ({
-			sources: [builtinRules([{ ...NESTED, choice: 'off' }, PASSES_ON]), builtinRules([SHORT_NAME], RUFF)]
+			sources: [sourceStanding([{ ...NESTED, choice: 'off' }, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)]
 		}));
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
 		await user.click(getByTestId('set-up-rules'));
