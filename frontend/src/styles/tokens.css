@@ -306,6 +306,8 @@
 	--cr-shadow-scrolled-under: rgb(0 0 0 / 0.22);
 	--cr-scrolled-under-depth: 0.625rem;
 	--cr-scrolled-under-cover: 2rem;
+	/* A hairline inside a cell's right edge, where a border would give way to a wider one beside it */
+	--cr-shadow-hairline-end: inset calc(-1 * var(--cr-line)) 0 var(--color-base-300);
 	/* The edge of a field the keyboard is in, twice as strong: a line inside it, over its own, nothing outside */
 	--cr-shadow-focused-edge: inset 0 0 0 var(--cr-line) var(--cr-focus-ring);
 	/* The tour's light: a ring round the control it points at, in a shade spread over any screen */

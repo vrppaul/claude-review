@@ -164,26 +164,31 @@ body {
 	line-height: var(--cr-code-leading);
 }
 
-.cr-row > td:first-child {
+/*
+ * A row's edge, coloured by the change on its line, on the line's own first
+ * cell: past who changed each line last where that is shown, whose run's
+ * cell spans rows of other changes
+ */
+.cr-row > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
 	border-left: var(--cr-line-strong) solid transparent;
 }
 .cr-row-add {
 	background: var(--cr-add-tint);
 }
-.cr-row-add > td:first-child {
+.cr-row-add > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
 	border-left-color: var(--cr-add);
 }
 .cr-row-del {
 	background: var(--cr-del-tint);
 }
-.cr-row-del > td:first-child {
+.cr-row-del > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
 	border-left-color: var(--cr-del);
 }
 /* What the reader marked outranks the change underneath it: it is their own mark */
 .cr-row-marked {
 	background: var(--cr-marked);
 }
-.cr-row-marked > td:first-child {
+.cr-row-marked > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
 	border-left-color: var(--cr-marked-edge);
 }
 
@@ -403,9 +408,13 @@ body {
 .cr-blame-column {
 	width: var(--cr-blame-width);
 }
+/*
+ * Its hairline on the right drawn inside it, never as a border: a border
+ * gives way to a row's wider edge beside it wherever the two meet
+ */
 .cr-blame-cell {
 	position: relative;
-	border-right: var(--cr-line) solid var(--color-base-300);
+	box-shadow: var(--cr-shadow-hairline-end);
 	font-family: var(--font-sans);
 }
 .cr-blame-cell-ruled-off {
@@ -413,7 +422,8 @@ body {
 }
 .cr-blame-label {
 	position: absolute;
-	inset: 0;
+	/* Short of the column's hairline, which its light would cover */
+	inset: 0 var(--cr-line) 0 0;
 	display: flex;
 	gap: --spacing(1);
 	align-items: flex-start;
