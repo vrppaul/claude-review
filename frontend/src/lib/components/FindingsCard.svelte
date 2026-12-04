@@ -84,9 +84,9 @@
 	width="wide"
 	testId="finding-card"
 >
-	<ul class="flex flex-col gap-3 p-3">
+	<ul class="flex flex-col divide-y divide-base-300 px-3">
 		{#each found as finding (finding.fingerprint)}
-			<li class="flex flex-col gap-1">
+			<li class="flex flex-col gap-1 py-3">
 				{#if rules.length > 1}
 					<div class="flex items-center justify-between gap-2">
 						<Heading tag="h3" heads="list" testId="finding-rule">{finding.title}</Heading>
