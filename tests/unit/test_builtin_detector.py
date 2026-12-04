@@ -18,6 +18,7 @@ from claude_review.services.findings.builtin.detector import BuiltinDetector
 from tests.without_git import PARSED_IN_TESTS, held_object_id
 
 NESTED_FUNCTION = "builtin/nested-function"
+SHORT_NAME = "builtin/short-name"
 
 # No time at all for a parse, which gives up any parse long enough for tree-sitter to ask its time, whatever the
 # machine's speed: it asks every so many steps, and a file of a few hundred lines takes that many
@@ -139,6 +140,42 @@ NESTED_FUNCTIONS = {
 }
 
 
+SHORT_NAMES = {
+    "python: a variable": Example(path="src/count.py", content=b"def count():\n    n = 1\n    return n\n", lines=[2]),
+    "python: a parameter, and a lambda's": Example(
+        path="src/scale.py",
+        content=b"def scale(k: float):\n    return sorted(items, key=lambda v: v * k)\n",
+        lines=[1, 2],
+    ),
+    "python: a function and a class": Example(
+        path="src/short.py", content=b"def go2():\n    pass\n\n\nclass Ab:\n    pass\n", lines=[5]
+    ),
+    "python: a field of self": Example(
+        path="src/point.py", content=b"class Point:\n    def __init__(self):\n        self.x = 0\n", lines=[3]
+    ),
+    "python: a name of three characters, a word of its own and the throwaway pass": Example(
+        path="src/fine.py", content=b"def row(id, _):\n    ok = id\n    return ok\n", lines=[]
+    ),
+    "python: a short name used, not defined, passes": Example(
+        path="src/used.py", content=b"def total():\n    return np.sum(xs)\n", lines=[]
+    ),
+    "python: a short name in a string passes": Example(
+        path="src/said.py", content=b'def said():\n    return "n = 1"\n', lines=[]
+    ),
+    "typescript: a variable and a parameter": Example(
+        path="src/width.ts", content=b"function width(w: number) {\n  const px = w * 2;\n}\n", lines=[1, 2]
+    ),
+    "javascript: a name destructured": Example(
+        path="src/pick.js", content=b"const { a, total } = picked;\n", lines=[1]
+    ),
+    "svelte: a variable of the script, and none in the markup": Example(
+        path="src/Count.svelte",
+        content=b'<script lang="ts">\n  let n = $state(0);\n</script>\n\n<p>{n}</p>\n',
+        lines=[2],
+    ),
+}
+
+
 def file_of(example: Example) -> FileToDetect:
     return FileToDetect(path=example.path, object_id=held_object_id(example.content), content=example.content)
 
@@ -178,15 +215,45 @@ async def test_a_function_defined_inside_another_is_said_by_its_rule_and_its_nam
     ]
 
 
+async def test_a_name_too_short_to_say_what_it_holds_is_found_where_it_is_defined_in_each_language() -> None:
+    detector = BuiltinDetector(PARSED_IN_TESTS)
+
+    found = {
+        name: [detection.line for detection in await detector.detect([file_of(example)])]
+        for name, example in SHORT_NAMES.items()
+    }
+
+    assert found == {name: example.lines for name, example in SHORT_NAMES.items()}
+
+
+async def test_a_short_name_is_said_by_its_rule_and_the_name() -> None:
+    example = SHORT_NAMES["python: a variable"]
+
+    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(example)])
+
+    assert detected == [
+        Detection(
+            rule=SHORT_NAME,
+            path=example.path,
+            line=2,
+            column=4,
+            words="n",
+            message="`n` is too short to say what it holds",
+        )
+    ]
+
+
 async def test_the_words_a_rule_finds_are_placed_in_characters_as_the_page_counts_them() -> None:
     """A character of two bytes before them is one column."""
     script = Example(
-        path="src/outer.js", content='function outer() { const s = "éé"; function inner() {} }\n'.encode(), lines=[1]
+        path="src/outer.js",
+        content='function outer() { const said = "éé"; function inner() {} }\n'.encode(),
+        lines=[1],
     )
 
     [detected] = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(script)])
 
-    assert (detected.column, detected.words) == (44, "inner")
+    assert (detected.column, detected.words) == (47, "inner")
 
 
 async def test_a_file_whose_parse_runs_too_long_yields_nothing_and_the_others_are_still_read(

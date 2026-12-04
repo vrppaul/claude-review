@@ -35,6 +35,17 @@ NESTED_FUNCTION = Rule(
     by_default=RuleChoice.SEND,
 )
 NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
+SHORT_NAME = Rule(
+    id=f"{BUILTIN_SOURCE.id}{SOURCE_ENDS}short-name",
+    title="Short name",
+    catches="A name of one or two characters, too short to say what it holds",
+    by_default=RuleChoice.SEND,
+)
+SHORT_NAME_SAYS = "`{name}` is too short to say what it holds"
+# The fewest characters a name takes to say what it holds
+SHORTEST_NAME = 3
+# Names shorter than that which say it all the same: words of their own, and the name of a value thrown away
+SHORT_WORDS = frozenset({"_", "id", "ok", "at", "by", "to", "of", "on", "up", "go", "is", "no"})
 
 # What a rule's query captures the node it is about as; the name that node defines is captured as `@name`
 FOUND_CAPTURE = "found"
@@ -128,6 +139,41 @@ class NestedFunction(SyntaxRule):
         return hits
 
 
+class ShortName(SyntaxRule):
+    """A name defined too short to say what it holds, which sends its reader to look up what it is: every name the
+    grammar reads as defined, as the review outlines a file, a word of its own excepted."""
+
+    @property
+    @override
+    def rule(self) -> Rule:
+        return SHORT_NAME
+
+    @override
+    def hits(self, code: ReadCode) -> list[RuleHit]:
+        # By where each stands: two patterns of the query may capture one name
+        defined = {
+            name.start_byte: name
+            for _, captures in QueryCursor(code.grammar.definitions).matches(code.root)
+            for name in captures.get(NAME_CAPTURE, [])
+        }
+        return [
+            RuleHit(
+                rule=SHORT_NAME.id,
+                line=name.start_point.row + FIRST_LINE,
+                column=code.column_of(name),
+                words=code.text_of(name),
+                message=SHORT_NAME_SAYS.format(name=code.text_of(name)),
+            )
+            for _, name in sorted(defined.items())
+            if _too_short(code.text_of(name))
+        ]
+
+
+def _too_short(name: str) -> bool:
+    """Whether a name is too short to say what it holds."""
+    return len(name) < SHORTEST_NAME and name not in SHORT_WORDS
+
+
 def _inside_function(node: Node, scopes: frozenset[str], functions: frozenset[str]) -> bool:
     """Whether the nearest node holding this one that opens a scope is a function, not a class or a namespace."""
     holding = node.parent
@@ -146,4 +192,4 @@ NAMED_FUNCTIONS = {
 }
 
 # Every rule the built-in detector runs: a rule is added by a row here and its class
-BUILTIN_RULES: list[SyntaxRule] = [NestedFunction(NAMED_FUNCTIONS)]
+BUILTIN_RULES: list[SyntaxRule] = [NestedFunction(NAMED_FUNCTIONS), ShortName()]

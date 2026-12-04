@@ -27,6 +27,7 @@ KEPT_NESTED = "def kept():\n    def old():\n        pass\n"
 ADDED_NESTED = "\n\ndef outer():\n    def inner():\n        pass\n"
 ADDED_LATER = "\n\ndef later():\n    def again():\n        pass\n"
 NESTED_FUNCTION = "builtin/nested-function"
+SHORT_NAME = "builtin/short-name"
 RETAKE_ROUTE = "/api/retake"
 RULES_ROUTE = "/api/rules"
 FINDINGS_ROUTE = "/api/findings"
@@ -87,7 +88,7 @@ async def test_the_rules_are_served_by_their_named_sources_each_with_what_its_fi
     assert [
         (source["id"], source["name"], [(rule["id"], rule["choice"]) for rule in source["rules"]])
         for source in served["sources"]
-    ] == [("builtin", "Built in", [(NESTED_FUNCTION, "send")])]
+    ] == [("builtin", "Built in", [(NESTED_FUNCTION, "send"), (SHORT_NAME, "send")])]
 
 
 async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_as_chosen(
@@ -102,10 +103,10 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
         findings = review_page.get(FINDINGS_ROUTE).json()
 
     assert (
-        [rule["choice"] for rule in rules["sources"][0]["rules"]],
+        [(rule["id"], rule["choice"]) for rule in rules["sources"][0]["rules"]],
         [found["goes"] for found in findings["findings"]],
     ) == (
-        ["show"],
+        [(NESTED_FUNCTION, "show"), (SHORT_NAME, "send")],
         [False, False],
     )
 
