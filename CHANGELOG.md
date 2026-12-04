@@ -8,7 +8,8 @@
   and tags the line at the code's edge with the rule and how many of what
   it found go with your round by themselves; pressing either opens a card
   of why. The tree counts them on a file's row. The first rules find a
-  function defined inside another, and a name of one or two characters. Settings, or the card's Set up rules,
+  function defined inside another, and a name of one or two
+  characters. Settings, or the card's Set up rules,
   lists every rule: for each you choose whether its findings go with your
   round by themselves, only show, or are off, in every review. A round
   sends the agent the findings that go, each rule once with every place it

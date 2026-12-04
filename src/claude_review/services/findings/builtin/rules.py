@@ -16,12 +16,15 @@ from claude_review.domain.findings import Detection
 from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import SOURCE_ENDS, Rule, RuleChoice, RuleId, RuleSource
 from claude_review.services.code_names.languages import (
+    JAVASCRIPT_DEFINITIONS,
     JAVASCRIPT_LANGUAGE,
     NAME_CAPTURE,
+    PYTHON_DEFINITIONS,
     PYTHON_FUNCTIONS,
     PYTHON_LANGUAGE,
     SCRIPT_FUNCTIONS,
     TSX_LANGUAGE,
+    TYPESCRIPT_DEFINITIONS,
     TYPESCRIPT_LANGUAGE,
 )
 from claude_review.services.code_names.reading import ReadCode
@@ -44,8 +47,23 @@ SHORT_NAME = Rule(
 SHORT_NAME_SAYS = "`{name}` is too short to say what it holds"
 # The fewest characters a name takes to say what it holds
 SHORTEST_NAME = 3
-# Names shorter than that which say it all the same: words of their own, and the name of a value thrown away
-SHORT_WORDS = frozenset({"_", "id", "ok", "at", "by", "to", "of", "on", "up", "go", "is", "no"})
+# What may stand before a name to make it private or reactive, and is not counted in it
+NAME_MARKS = "_#$"
+# Names shorter than that which say it all the same, in any case: words a name is made of, as `id`, `at` or `to`
+# are, and the name of a value thrown away
+SHORT_WORDS = frozenset({"_", "id", "ok", "at", "by", "to", "of", "on", "up", "go"})
+
+# The names a file binds besides those the review looks a name up by: a loop's target, a comprehension's, what a
+# `with` or an `except` names, and a catch's. An import's are left out: a short one is the module's own convention
+PYTHON_BOUND_NAMES = """
+(for_statement left: [(identifier) @name (pattern_list (identifier) @name) (tuple_pattern (identifier) @name)])
+(for_in_clause left: [(identifier) @name (pattern_list (identifier) @name) (tuple_pattern (identifier) @name)])
+(as_pattern_target [(identifier) @name (tuple (identifier) @name)])
+"""
+SCRIPT_BOUND_NAMES = """
+(for_in_statement left: (identifier) @name)
+(catch_clause parameter: (identifier) @name)
+"""
 
 # What a rule's query captures the node it is about as; the name that node defines is captured as `@name`
 FOUND_CAPTURE = "found"
@@ -140,8 +158,11 @@ class NestedFunction(SyntaxRule):
 
 
 class ShortName(SyntaxRule):
-    """A name defined too short to say what it holds, which sends its reader to look up what it is: every name the
-    grammar reads as defined, as the review outlines a file, a word of its own excepted."""
+    """A name bound too short to say what it holds, which sends its reader to look up what it is, a word of its own
+    excepted."""
+
+    def __init__(self, bound_names: dict[Language, Query]) -> None:
+        self._bound_names = bound_names
 
     @property
     @override
@@ -150,11 +171,14 @@ class ShortName(SyntaxRule):
 
     @override
     def hits(self, code: ReadCode) -> list[RuleHit]:
+        bound_names = self._bound_names.get(code.grammar.language)
+        if bound_names is None:
+            return []
         # By where each stands: two patterns of the query may capture one name
         defined = {
             name.start_byte: name
-            for _, captures in QueryCursor(code.grammar.definitions).matches(code.root)
-            for name in captures.get(NAME_CAPTURE, [])
+            for _, captures in QueryCursor(bound_names).matches(code.root)
+            for name in captures[NAME_CAPTURE]
         }
         return [
             RuleHit(
@@ -171,7 +195,7 @@ class ShortName(SyntaxRule):
 
 def _too_short(name: str) -> bool:
     """Whether a name is too short to say what it holds."""
-    return len(name) < SHORTEST_NAME and name not in SHORT_WORDS
+    return name.casefold() not in SHORT_WORDS and len(name.lstrip(NAME_MARKS)) < SHORTEST_NAME
 
 
 def _inside_function(node: Node, scopes: frozenset[str], functions: frozenset[str]) -> bool:
@@ -191,5 +215,15 @@ NAMED_FUNCTIONS = {
     },
 }
 
+# Every name a file of each language binds: what the review looks a name up by, and what a loop or a catch binds
+BOUND_NAMES = {
+    PYTHON_LANGUAGE: Query(PYTHON_LANGUAGE, PYTHON_DEFINITIONS + PYTHON_BOUND_NAMES),
+    JAVASCRIPT_LANGUAGE: Query(JAVASCRIPT_LANGUAGE, JAVASCRIPT_DEFINITIONS + SCRIPT_BOUND_NAMES),
+    **{
+        language: Query(language, TYPESCRIPT_DEFINITIONS + SCRIPT_BOUND_NAMES)
+        for language in (TYPESCRIPT_LANGUAGE, TSX_LANGUAGE)
+    },
+}
+
 # Every rule the built-in detector runs: a rule is added by a row here and its class
-BUILTIN_RULES: list[SyntaxRule] = [NestedFunction(NAMED_FUNCTIONS), ShortName()]
+BUILTIN_RULES: list[SyntaxRule] = [NestedFunction(NAMED_FUNCTIONS), ShortName(BOUND_NAMES)]

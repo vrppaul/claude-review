@@ -147,15 +147,28 @@ SHORT_NAMES = {
         content=b"def scale(k: float):\n    return sorted(items, key=lambda v: v * k)\n",
         lines=[1, 2],
     ),
-    "python: a function and a class": Example(
-        path="src/short.py", content=b"def go2():\n    pass\n\n\nclass Ab:\n    pass\n", lines=[5]
+    "python: a class": Example(path="src/short.py", content=b"class Ab:\n    pass\n", lines=[1]),
+    "python: a method, found once": Example(
+        path="src/box.py", content=b"class Box:\n    def fx(self):\n        pass\n", lines=[2]
     ),
+    "python: a loop's target, a comprehension's, a with's and an except's": Example(
+        path="src/loops.py",
+        content=(
+            b"def walk():\n    for i in items:\n        pass\n    names = [n for n in items]\n"
+            b"    with open(path) as f:\n        pass\n    try:\n        pass\n    except OSError as e:\n        pass\n"
+        ),
+        lines=[2, 4, 5, 9],
+    ),
+    "python: a private name of two letters": Example(path="src/hidden.py", content=b"_ab = 1\n", lines=[1]),
     "python: a field of self": Example(
         path="src/point.py", content=b"class Point:\n    def __init__(self):\n        self.x = 0\n", lines=[3]
     ),
-    "python: a name of three characters, a word of its own and the throwaway pass": Example(
-        path="src/fine.py", content=b"def row(id, _):\n    ok = id\n    return ok\n", lines=[]
+    "python: a name of three characters passes": Example(path="src/row.py", content=b"row = 1\n", lines=[]),
+    "python: a word a name is made of passes, in any case": Example(
+        path="src/fine.py", content=b"ID = 1\nok = ID\n", lines=[]
     ),
+    "python: the throwaway passes": Example(path="src/thrown.py", content=b"first, _ = pair\n", lines=[]),
+    "python: an import's short name passes": Example(path="src/imported.py", content=b"import numpy as np\n", lines=[]),
     "python: a short name used, not defined, passes": Example(
         path="src/used.py", content=b"def total():\n    return np.sum(xs)\n", lines=[]
     ),
@@ -164,6 +177,14 @@ SHORT_NAMES = {
     ),
     "typescript: a variable and a parameter": Example(
         path="src/width.ts", content=b"function width(w: number) {\n  const px = w * 2;\n}\n", lines=[1, 2]
+    ),
+    "typescript: a function written as a value, found once": Example(
+        path="src/fx.ts", content=b"const fx = () => 1;\n", lines=[1]
+    ),
+    "typescript: a loop's target and a catch's": Example(
+        path="src/each.ts",
+        content=b"for (const i of items) {}\ntry {\n  run();\n} catch (e) {}\n",
+        lines=[1, 4],
     ),
     "javascript: a name destructured": Example(
         path="src/pick.js", content=b"const { a, total } = picked;\n", lines=[1]
