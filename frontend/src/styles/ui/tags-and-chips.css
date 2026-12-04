@@ -1,0 +1,199 @@
+/*
+ * A tag, a count and a chip naming a place (Tag, Count, lib/ui/tag.ts;
+ * Chip, lib/ui/chip.ts): a mark standing in a line of words, in one box for
+ * all three, as tall whatever line it stands in — small words at a leading
+ * of their own, room either side, an edge, a field's corner
+ */
+.cr-ui-tag,
+.cr-ui-count,
+.cr-ui-chip-place {
+	display: inline-flex;
+	align-items: center;
+	gap: --spacing(1);
+	padding: 0 --spacing(1.5);
+	border: var(--cr-line) solid transparent;
+	border-radius: var(--radius-field);
+	font-family: var(--font-sans);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+}
+/*
+ * A tag is its colour's chip under its colour's words, with no edge, in a
+ * small label's weight, on one line however little room the line leaves it
+ */
+.cr-ui-tag {
+	font-weight: var(--font-weight-medium);
+	white-space: nowrap;
+}
+.cr-ui-tag-quiet {
+	background-color: var(--cr-ink-chip);
+	color: var(--cr-muted);
+}
+.cr-ui-tag-reader {
+	background-color: var(--cr-mark-chip);
+	color: var(--cr-mark-text);
+}
+.cr-ui-tag-agent {
+	background-color: var(--cr-agent-chip);
+	color: var(--cr-agent);
+}
+.cr-ui-tag-warning {
+	background-color: var(--cr-warning-chip);
+	color: var(--color-warning);
+}
+/* A tag joined to another, as a line's tag joins what was found to how many go (LineTag): its corners the pair's */
+.cr-ui-tag-joined {
+	border-radius: 0;
+}
+/* A tag of a figure alone after its icon: bold figures as wide as one another, close to the icon */
+.cr-ui-tag-figure {
+	gap: --spacing(0.5);
+	font-weight: var(--font-weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+/* How many of the reader's threads: on the control's fill, in bold figures as wide as one another */
+.cr-ui-count {
+	background-color: var(--cr-control-fill);
+	color: var(--cr-on-control);
+	font-weight: var(--font-weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+/*
+ * A count in a filled button, how many go with what it does: a step and a
+ * half further from its words than the button's gap; reversed on its fill,
+ * the fill's words its ground, while the fill is drawn. Chosen, the button
+ * is in ink, and the count keeps its own colours on it
+ */
+.cr-ui-primary .cr-ui-count {
+	margin-inline-start: --spacing(1.5);
+}
+.cr-ui-primary:not([aria-pressed='true'], :where(.cr-ui-bar-page, .cr-ui-row-act) [aria-haspopup][aria-expanded='true'])
+	.cr-ui-count {
+	background-color: var(--cr-on-control);
+	color: var(--cr-control-fill);
+}
+/* How many of the agent's answers wait unread: on the colour of what is unread */
+.cr-ui-count-unread {
+	background-color: var(--cr-unread);
+	color: var(--cr-on-unread);
+}
+/*
+ * A chip names what it is a way to in a small label's weight, on the tint
+ * of whoever named it, at a field's corner; on one line, cut where the room
+ * it stands in ends, so a long name never breaks inside itself
+ */
+.cr-ui-chip {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	gap: --spacing(0.5);
+	border-radius: var(--radius-field);
+	font-weight: var(--font-weight-medium);
+}
+/* A thread's place or a file, in the code's face, in a tag's box */
+.cr-ui-chip-place {
+	font-family: var(--font-mono);
+}
+/*
+ * A chapter, in the page's own face, a step larger than a place, with room
+ * round its words and no edge, as the story's boards draw a way to one; and
+ * a part of the page pointed at, as the feedback's board draws one
+ */
+.cr-ui-chip-chapter,
+.cr-ui-chip-part {
+	padding: --spacing(0.5) --spacing(2);
+	font-family: var(--font-sans);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+}
+.cr-ui-chip-words {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.cr-ui-chip-reader {
+	background-color: var(--cr-mark-chip);
+	color: var(--cr-mark-text);
+}
+.cr-ui-chip-agent {
+	background-color: var(--cr-agent-chip);
+	color: var(--cr-agent);
+}
+/* One out of reach is named, not a way there: no tint, its edge broken in its voice's colour */
+.cr-ui-chip-out-of-reach {
+	border-style: dashed;
+	background-color: transparent;
+}
+.cr-ui-chip-reader.cr-ui-chip-out-of-reach {
+	border-color: var(--cr-mark-border);
+}
+.cr-ui-chip-agent.cr-ui-chip-out-of-reach {
+	border-color: var(--cr-agent-border);
+}
+/*
+ * The cross that takes a chip out of the message being written: inside it,
+ * as tall as its line, so the chip keeps its height, and in its colour, as
+ * part of it, which a button takes from what it stands in; its corner the
+ * chip's, less the chip's edge, so the two run alike
+ */
+.cr-ui-chip-remove {
+	display: inline-flex;
+	align-items: center;
+	align-self: stretch;
+	padding-inline: --spacing(0.5);
+	border-radius: calc(var(--radius-field) - var(--cr-line));
+}
+
+/*
+ * The part of the page the reader points at (PointedRing), wherever it
+ * stands in the window: ringed in the reader's colour as strong as a mark,
+ * a line off it, nothing dimmed, over every pane but the card it is pointed
+ * from, and in the way of no pointer; its name on their chip, where
+ * lib/ui/pointed.ts places it in the window
+ */
+.cr-ui-pointed,
+.cr-ui-pointed-name {
+	position: fixed;
+	z-index: var(--cr-layer-pointed);
+	pointer-events: none;
+}
+.cr-ui-pointed {
+	left: var(--cr-pointed-left);
+	top: var(--cr-pointed-top);
+	width: var(--cr-pointed-width);
+	height: var(--cr-pointed-height);
+	border-radius: var(--radius-field);
+	outline: var(--cr-line-strong) solid var(--cr-mark);
+	outline-offset: var(--cr-line);
+}
+.cr-ui-pointed-name {
+	left: var(--cr-pointed-name-left);
+	top: var(--cr-pointed-name-top);
+	display: flex;
+}
+
+/*
+ * A twin chip (TwinChip, lib/ui/twin-chip.ts): its halves side by side, a
+ * half step apart, rounded as one at the box's corner, their words on one
+ * line; each on the agent's chip, its mark before its words, at a chapter
+ * link's size, in the words' own weight, since it only says
+ */
+.cr-ui-twin-chip {
+	display: inline-flex;
+	gap: --spacing(0.5);
+	overflow: clip;
+	border-radius: var(--radius-box);
+	color: var(--cr-agent);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	white-space: nowrap;
+}
+.cr-ui-twin-chip-half {
+	display: inline-flex;
+	align-items: center;
+	gap: --spacing(1.5);
+	padding: --spacing(1) --spacing(2);
+	background-color: var(--cr-agent-chip);
+}

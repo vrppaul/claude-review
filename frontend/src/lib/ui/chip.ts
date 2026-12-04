@@ -7,7 +7,7 @@
  * box (lib/ui/tag.ts), so a chip, a tag and a count in one line stand as
  * tall; a chapter in the page's own face, a step larger, with room round its
  * words, as the story's boards draw a way to one, and is only ever a way to
- * it. Its look is written in styles/ui.css.
+ * it. Its look is written in styles/ui/tags-and-chips.css.
  *
  * Pressed, it takes the reader to what it names, by what its caller hands
  * it. One named in a message still being written is taken out of it by its

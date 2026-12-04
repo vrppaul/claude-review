@@ -1,0 +1,62 @@
+/*
+ * An image pasted into what is said (Thumbnail): a square of one size at a
+ * field's corner, edged as a surface is, the image cut to fill it; while it
+ * is on its way, or once it can no longer be shown, the square holds what
+ * says so. Its cross, where it can be taken off, stands over its top right
+ * corner
+ */
+.cr-ui-thumbnail {
+	width: var(--cr-image-thumb);
+	height: var(--cr-image-thumb);
+	object-fit: cover;
+	border: var(--cr-line) solid var(--color-base-300);
+	border-radius: var(--radius-field);
+}
+.cr-ui-thumbnail-filled {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+/* Gone from the server, said in words rather than a broken icon */
+.cr-ui-thumbnail-lost {
+	padding: --spacing(1);
+	color: var(--cr-faint);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+	text-align: center;
+}
+.cr-ui-thumbnail-removable {
+	position: relative;
+	display: inline-flex;
+}
+.cr-ui-thumbnail-remove {
+	position: absolute;
+	top: calc(-1 * --spacing(2));
+	right: calc(-1 * --spacing(2));
+}
+/*
+ * What became of a file (StatusLetter, lib/ui/status-letter.ts): a letter in
+ * the code's face and bold, in the room a row keeps for its mark, so the
+ * names beside the letters stand in one line
+ */
+.cr-ui-status-letter {
+	flex-shrink: 0;
+	width: var(--cr-list-row-mark-slot);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
+	line-height: var(--text-xs--line-height);
+	text-align: center;
+}
+.cr-ui-status-changed {
+	color: var(--cr-status-modified);
+}
+.cr-ui-status-added {
+	color: var(--cr-add-text);
+}
+.cr-ui-status-deleted {
+	color: var(--cr-del-text);
+}
+.cr-ui-status-moved {
+	color: var(--cr-muted);
+}

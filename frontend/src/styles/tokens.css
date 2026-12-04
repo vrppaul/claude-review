@@ -615,7 +615,7 @@
  * Where a card of lists (lib/ui ListsCard) stands each list's name over its
  * words, by its own width: narrower, its columns of names, an item's offer
  * and the fold would leave the words some thirty characters. The room a
- * button stands in (button-room, ui.css) lets its words give way to its icon
+ * button stands in (button-room, ui/buttons.css) lets its words give way to its icon
  * at the same width, so an offer is drawn one way wherever it stands. A
  * container query cannot read a custom property either, so it is written as
  * Tailwind's container sizes are

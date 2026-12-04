@@ -1,6 +1,6 @@
 /**
  * What a heading heads, which sets its size and face, and the tone it is
- * said in: each a class of the library's stylesheet (styles/ui.css), where
+ * said in: each a class of the library's stylesheet (styles/ui/headings.css), where
  * its look is written from the scale's tokens.
  *
  * A heading of the page is drawn by `Heading`, and nothing outside the

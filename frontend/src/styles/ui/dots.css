@@ -1,0 +1,68 @@
+/* A dot (Dot, lib/ui/dot.ts): round, in its tone's colour */
+.cr-ui-dot {
+	display: inline-block;
+	flex-shrink: 0;
+	width: var(--cr-dot-size);
+	height: var(--cr-dot-size);
+	border-radius: 50%;
+}
+.cr-ui-dot-unread {
+	background-color: var(--cr-unread);
+}
+.cr-ui-dot-agent {
+	background-color: var(--cr-agent);
+}
+.cr-ui-dot-done {
+	background-color: var(--cr-done);
+}
+/* Nobody there: in the colour of a line between surfaces, saying nothing */
+.cr-ui-dot-absent {
+	background-color: var(--color-base-300);
+}
+.cr-ui-dot-quiet {
+	background-color: var(--cr-muted);
+}
+.cr-ui-dot-reader {
+	background-color: var(--cr-mark);
+}
+/* In the colour of what it stands in, as an icon is drawn in the colour of its words */
+.cr-ui-dot-inherited {
+	background-color: currentColor;
+}
+/*
+ * One that breathes while what it marks is on its way, as a line that never
+ * changes reads as a hang; dots side by side breathe in turn, each a turn
+ * after the one before it. One class, so asking the system for less motion
+ * stills it
+ */
+.cr-ui-dot-breathing {
+	animation: cr-breathe var(--cr-breath) ease-in-out infinite;
+}
+.cr-ui-dot-breathing:nth-of-type(2) {
+	animation-delay: var(--cr-breath-turn);
+}
+.cr-ui-dot-breathing:nth-of-type(3) {
+	animation-delay: calc(2 * var(--cr-breath-turn));
+}
+/*
+ * A breath: faint, whole, and faint again; what a story's sketch shows written first breathes by it too
+ * (page/sketches.css)
+ */
+@keyframes cr-breathe {
+	0%,
+	100% {
+		opacity: var(--cr-breath-faint);
+	}
+	50% {
+		opacity: 1;
+	}
+}
+/* Three dots side by side that breathe in turn (BreathingDots): something on its way */
+.cr-ui-breathing-dots {
+	display: inline-flex;
+	align-items: center;
+	gap: --spacing(1);
+}
+.cr-ui-breathing-dots-stacked {
+	flex-direction: column;
+}

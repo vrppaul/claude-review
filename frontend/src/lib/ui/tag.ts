@@ -8,7 +8,7 @@
  * A count (Count) and a chip naming a place (Chip, lib/ui/chip.ts) stand in the same box,
  * so marks in one line stand as tall, whatever line that is: small words at
  * a leading of their own, at a field's corner, as a button at that size has
- * it, never a pill. All three are written in styles/ui.css.
+ * it, never a pill. All three are written in styles/ui/tags-and-chips.css.
  */
 
 /**

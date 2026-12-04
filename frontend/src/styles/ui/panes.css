@@ -1,0 +1,346 @@
+/*
+ * A pane (PopoverPanel, Dialog, Pane): what the reader opens from a
+ * control, what the page puts by one as a note, a modal and the guide's
+ * card, all on one ground, edge, corner and lift, at one of the widths of
+ * lib/ui/pane.ts.
+ */
+.cr-ui-pane {
+	/* Its own edge's colour, which its arrow and a note's time left take too; the theme's, unless it says more */
+	--cr-this-pane-edge: var(--cr-pane-edge);
+
+	box-sizing: border-box;
+	border: var(--cr-line) solid var(--cr-this-pane-edge);
+	border-radius: var(--radius-box);
+	background: var(--color-base-200);
+	color: var(--color-base-content);
+	box-shadow: var(--cr-shadow-raised);
+}
+.cr-ui-pane-medium {
+	width: var(--cr-pane-medium);
+}
+.cr-ui-pane-wide {
+	width: var(--cr-pane-wide);
+}
+.cr-ui-pane-code {
+	width: var(--cr-pane-code);
+}
+.cr-ui-pane-fitted {
+	width: max-content;
+}
+/* As wide as what it stands over: from its left edge to its right */
+.cr-ui-pane-along {
+	right: 0;
+	left: 0;
+}
+/*
+ * A pane that speaks for the agent, invites the reader's own word, speaks of
+ * what the agent brought that is not read yet, or of what failed: its edge,
+ * its arrow's and the time a note has left, in that colour
+ */
+.cr-ui-pane-agent {
+	--cr-this-pane-edge: var(--cr-agent);
+}
+.cr-ui-pane-reader {
+	--cr-this-pane-edge: var(--cr-mark);
+}
+.cr-ui-pane-unread {
+	--cr-this-pane-edge: var(--cr-unread);
+}
+.cr-ui-pane-failure {
+	--cr-this-pane-edge: var(--color-error);
+}
+/*
+ * What heads a pane (PaneHead): its name at the one size a pane's heading
+ * has, whatever stands beside it, and its close at the far end; ruled off
+ * from what scrolls under it. A line under it keeps the head's room
+ */
+.cr-ui-pane-head,
+.cr-ui-pane-under-head {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: --spacing(2);
+	padding: --spacing(2) --spacing(3);
+	border-bottom: var(--cr-line) solid var(--color-base-300);
+}
+/* Its heading takes the room what stands beside it leaves */
+.cr-ui-pane-head > .cr-ui-heading {
+	flex: 1;
+	min-width: 0;
+}
+/*
+ * A line under a pane's head (PaneHead's under): at the size of a bar's small
+ * words, on the wash of whom it speaks of, as a card's bar is on its voice's
+ */
+.cr-ui-pane-under-head {
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+}
+.cr-ui-pane-under-head-agent {
+	background-color: var(--cr-agent-wash);
+}
+.cr-ui-pane-under-head-reader {
+	background-color: var(--cr-mark-wash);
+}
+/* What a pane holds, scrolling inside it once it is as tall as the window leaves it room for */
+/*
+ * What a pane holds scrolls between its head and its foot. Where more of it
+ * stands past either, out of sight, a shade lies at that edge, so a list cut
+ * by the foot reads as going on under it; scrolled to its end, the pane's own
+ * ground, carried with what it holds, covers the shade there
+ */
+.cr-ui-pane-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	background:
+		linear-gradient(var(--color-base-200) 30%, transparent) top / 100% var(--cr-scrolled-under-cover) no-repeat local,
+		linear-gradient(transparent, var(--color-base-200) 70%) bottom / 100% var(--cr-scrolled-under-cover) no-repeat local,
+		radial-gradient(farthest-side at 50% 0, var(--cr-shadow-scrolled-under), transparent) top / 100%
+			var(--cr-scrolled-under-depth) no-repeat scroll,
+		radial-gradient(farthest-side at 50% 100%, var(--cr-shadow-scrolled-under), transparent) bottom / 100%
+			var(--cr-scrolled-under-depth) no-repeat scroll,
+		var(--color-base-200);
+}
+/* What stays at a pane's foot while what it holds scrolls: ruled off from that, in room of its own */
+.cr-ui-pane-foot {
+	flex-shrink: 0;
+	padding: --spacing(3);
+	border-top: var(--cr-line) solid var(--color-base-300);
+}
+/* A foot that asks something of the reader (footAsks): apart from the pane, on the page's plainest ground */
+.cr-ui-pane-foot-asking {
+	background-color: var(--color-base-100);
+}
+/*
+ * A pane that stands by itself (Pane), where whoever draws it places it: no
+ * wider and no taller than the window leaves it, its room kept from the
+ * window's edges, so a phone narrows it and what it holds scrolls under
+ * its head
+ */
+.cr-ui-pane-standing {
+	display: flex;
+	flex-direction: column;
+	max-width: var(--cr-pane-standing-widest);
+	max-height: var(--cr-pane-standing-tallest);
+}
+/*
+ * A pane that stands by a control (PopoverPanel), over what is under it,
+ * with an arrow pointing at the middle of the control. Measured in what it
+ * is seen in (lib/ui/pane.ts), it opens the way it has room, is moved along
+ * to stand whole inside and kept as narrow and as short as that leaves it
+ * room for; the arrow is moved back as far, so it still points at the
+ * control.
+ */
+.cr-ui-popover {
+	position: absolute;
+	z-index: var(--cr-layer-popover);
+	display: flex;
+	flex-direction: column;
+	max-width: var(--cr-pane-most-width, none);
+	max-height: var(--cr-pane-most-height, none);
+	translate: var(--cr-pane-shift, 0px) 0;
+}
+/* A pane steered from a field (steered): no taller than leaves the reader's words about it in sight */
+.cr-ui-popover.cr-ui-pane-steered {
+	max-height: min(var(--cr-pane-most-height, var(--cr-pane-steered-tallest)), var(--cr-pane-steered-tallest));
+}
+/* What the pane holds, over the arrow's inner half; it rounds what scrolls or is lit inside it */
+.cr-ui-pane-inside {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+	border-radius: inherit;
+	background: inherit;
+	overflow: hidden;
+}
+/*
+ * An arrow, out of a pane's edge at the control it stands by and out of a
+ * hanging card's top at what it is about (.cr-ui-card-tailed): a square on
+ * the ground and in the edge of what it leaves, turned on its corner and
+ * centred on that one's inner side. Its outer half covers the edge where it
+ * leaves it, and its two outer sides carry the edge on to a point; its inner
+ * two are edged in nothing, and its inner half lies on the same ground as
+ * what it leaves, so the two read as one.
+ */
+.cr-ui-popover::before,
+.cr-ui-card-tailed::before {
+	content: '';
+	position: absolute;
+	width: var(--cr-arrow);
+	height: var(--cr-arrow);
+	border: inherit;
+	background: inherit;
+	rotate: 45deg;
+}
+/* Pointing up, out of a top edge: from a pane opened below what it stands by, and from a hanging card */
+.cr-ui-below-start::before,
+.cr-ui-below-end::before,
+.cr-ui-card-tailed::before {
+	top: calc(var(--cr-arrow) / -2);
+	border-right-color: transparent;
+	border-bottom-color: transparent;
+}
+/* Pointing down, out of a foot: from a pane opened above what it stands by */
+.cr-ui-above-start::before,
+.cr-ui-above-end::before {
+	bottom: calc(var(--cr-arrow) / -2);
+	border-top-color: transparent;
+	border-left-color: transparent;
+}
+/*
+ * What a pane stands by where no control opens it (Popover's at): a box of
+ * the area it is drawn in, where what it is about stands, so the pane opens
+ * beside that whole and scrolls with it. The box lays its pane on the panes'
+ * layer, as a trigger's pane stands, over every file's bar it reaches. The
+ * box is no control: every press goes through it to what stands there, and
+ * only its pane takes one
+ */
+.cr-ui-popover-spot {
+	position: absolute;
+	z-index: var(--cr-layer-popover);
+	top: var(--cr-spot-top);
+	left: var(--cr-spot-left);
+	width: var(--cr-spot-width);
+	height: var(--cr-spot-height);
+	pointer-events: none;
+}
+.cr-ui-popover-spot > .cr-ui-popover {
+	pointer-events: auto;
+}
+.cr-ui-below-start,
+.cr-ui-below-end {
+	top: calc(100% + var(--cr-pane-gap));
+}
+.cr-ui-above-start,
+.cr-ui-above-end {
+	bottom: calc(100% + var(--cr-pane-gap));
+}
+/*
+ * A pane the reader opened from a control comes in, faded over
+ * --cr-coming-in, where it stands; it goes at once. It does not move in:
+ * the box it is measured by to stand whole in the window (lib/ui/pane.ts)
+ * would stand where it moved from
+ */
+.cr-ui-pane-coming {
+	transition: opacity var(--cr-coming-in) ease;
+}
+@starting-style {
+	.cr-ui-pane-coming {
+		opacity: 0;
+	}
+}
+.cr-ui-below-start,
+.cr-ui-above-start {
+	left: 0;
+}
+.cr-ui-below-end,
+.cr-ui-above-end {
+	right: 0;
+}
+/* Centred on the middle of the control, measured from the edge the pane lines up with, less how far it was moved */
+.cr-ui-below-start::before,
+.cr-ui-above-start::before {
+	left: calc(var(--cr-arrow-offset) - var(--cr-pane-shift, 0px));
+	translate: -50% 0;
+}
+.cr-ui-below-end::before,
+.cr-ui-above-end::before {
+	right: calc(var(--cr-arrow-offset) + var(--cr-pane-shift, 0px));
+	translate: 50% 0;
+}
+/* A note under a control that is not about the control, as the note that Story will not be introduced again: no arrow */
+.cr-ui-arrowless::before {
+	content: none;
+}
+/*
+ * A note that fades as its time runs out (--cr-note-lasts): whole for most
+ * of it, gone by its end. One class, so asking the system for less motion
+ * stills it, and the note just goes
+ */
+.cr-ui-pane-fading {
+	animation: cr-fade-out var(--cr-note-lasts) ease-in forwards;
+}
+@keyframes cr-fade-out {
+	0%,
+	75% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+/*
+ * How long a note that does not fade has left: a bar along its foot, in its
+ * edge's colour, that runs out over the time the note stands. The bar only
+ * shows the time: the note keeps its own clock, and goes by it where the bar
+ * does not run
+ */
+.cr-ui-note-time-left {
+	height: var(--cr-line-strong);
+	background: var(--cr-this-pane-edge);
+	transform-origin: left;
+	animation: cr-run-out var(--cr-note-lasts) linear forwards;
+}
+@keyframes cr-run-out {
+	from {
+		transform: scaleX(1);
+	}
+	to {
+		transform: scaleX(0);
+	}
+}
+/*
+ * A modal (Dialog), in the middle of the window over a shade of the page,
+ * as tall as the browser leaves a modal room for, what it holds scrolling
+ */
+.cr-ui-dialog {
+	margin: auto;
+	padding: 0;
+	overflow: hidden;
+}
+.cr-ui-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+.cr-ui-dialog::backdrop {
+	background: var(--cr-shade);
+}
+/* A modal as large as the window: its size its own, whatever it holds, kept its room from the window's edges */
+.cr-ui-dialog-window {
+	width: var(--cr-dialog-window-width);
+	height: var(--cr-dialog-window-height);
+}
+
+/*
+ * What a pane holds in two columns (PaneColumns): as tall as the pane's body, the list at its start at one width,
+ * ruled off from what is chosen in it, which fills the rest on the reading ground and scrolls both ways
+ */
+.cr-ui-pane-columns {
+	display: grid;
+	grid-template-columns: var(--cr-pane-columns-list) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	height: 100%;
+}
+.cr-ui-pane-columns-list {
+	border-inline-end: var(--cr-line) solid var(--cr-pane-edge);
+}
+/* What is chosen: its head kept above, and under it what scrolls */
+.cr-ui-pane-columns-beside {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	background-color: var(--color-base-100);
+}
+.cr-ui-pane-columns-beside-body {
+	flex: 1;
+	min-height: 0;
+	/* stylelint-disable-next-line declaration-property-value-disallowed-list -- a long line of code, cut at the column's edge, is scrolled to sideways */
+	overflow: auto;
+}
+/* The keyboard's ring inside it: outside, the pane's edge and its foot would cut two of the ring's sides */
+.cr-ui-pane-columns-beside-body:focus-visible {
+	outline-offset: calc(-1 * var(--cr-focus-ring-width));
+}

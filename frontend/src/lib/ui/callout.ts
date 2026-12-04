@@ -8,7 +8,7 @@
  * agent is doing about what it says, while it does, stands on a line of its
  * own under its words, in the agent's colour, after dots that breathe; a
  * way to check what it says, on a line of its own under them. Its look is
- * written in styles/ui.css.
+ * written in styles/ui/notices-and-callouts.css.
  */
 
 import type { IconName, IconTone } from './icons';

@@ -1,0 +1,160 @@
+/*
+ * A card (Card, lib/ui/card.ts), and code set apart on one (CodeBox): on the
+ * card's ground, a step off the reading ground, a line round it in its tone's
+ * colour, at the box's corner
+ */
+.cr-ui-card {
+	border: var(--cr-line) solid;
+	border-radius: var(--radius-box);
+	background: var(--cr-ground-card);
+}
+/*
+ * What a card holds, with one room round it, in the reading face wherever it
+ * stands: the diff's table sets a monospace one, which would reach every
+ * word and button of a thread hung in it
+ */
+.cr-ui-card-content {
+	padding: var(--cr-card-room);
+	font-family: var(--font-sans);
+}
+.cr-ui-card-quiet {
+	border-color: var(--color-base-300);
+}
+.cr-ui-card-reader {
+	border-color: var(--cr-mark-border);
+}
+.cr-ui-card-agent {
+	border-color: var(--cr-agent-border);
+}
+.cr-ui-card-stale {
+	border-color: var(--cr-faint);
+}
+.cr-ui-card-done {
+	border-color: var(--cr-done-border);
+}
+.cr-ui-card-warning {
+	border-color: var(--cr-warning-border);
+}
+/* Washed in its tone over the whole of it, a line of a story in short; what to look at a step stronger */
+.cr-ui-card-washed.cr-ui-card-reader {
+	background-color: var(--cr-mark-wash);
+}
+.cr-ui-card-washed.cr-ui-card-agent {
+	background-color: var(--cr-agent-wash);
+}
+.cr-ui-card-washed.cr-ui-card-warning {
+	background-color: var(--cr-warning-tint);
+}
+/* What it holds not there yet, a comment being written: the card it becomes, its edge broken until it is added */
+.cr-ui-card-being-written {
+	border-style: dashed;
+}
+/*
+ * A card headed by a bar (CardBar), laid out by its parts: the bar on the
+ * tone's wash over the card's ground, and its tail with it; under it what
+ * the card holds, and its foot, each on the card's room either side
+ */
+.cr-ui-card-barred {
+	--cr-card-bar-wash: var(--cr-ink-wash);
+	font-family: var(--font-sans);
+}
+.cr-ui-card-barred.cr-ui-card-reader {
+	--cr-card-bar-wash: var(--cr-mark-wash);
+}
+.cr-ui-card-barred.cr-ui-card-agent {
+	--cr-card-bar-wash: var(--cr-agent-wash);
+}
+.cr-ui-card-barred.cr-ui-card-done {
+	--cr-card-bar-wash: var(--cr-done-tint);
+}
+.cr-ui-card-barred.cr-ui-card-tailed::before {
+	background-image: linear-gradient(var(--cr-card-bar-wash), var(--cr-card-bar-wash));
+}
+.cr-ui-card-body {
+	padding: --spacing(3) var(--cr-card-room) 0;
+}
+.cr-ui-card-foot {
+	display: flex;
+	align-items: center;
+	gap: --spacing(2);
+	padding: --spacing(3) var(--cr-card-room);
+}
+/* What stands at the foot fills it: the field to begin the next turn in, or the field itself once begun */
+.cr-ui-card-foot > * {
+	flex: 1 1 0;
+	min-width: 0;
+}
+/* A card the keyboard was brought to, its holder having it: its edge in the keyboard's blue, as a field's */
+:focus-visible:has(> .cr-ui-card) {
+	outline: none;
+}
+:focus-visible > .cr-ui-card {
+	border-color: var(--cr-focus-ring);
+	box-shadow: var(--cr-shadow-focused-edge);
+}
+:focus-visible > .cr-ui-card-hanging {
+	box-shadow: var(--cr-shadow-hanging-focused);
+}
+/*
+ * The bar heading a card (CardBar): as tall as every head on the row under
+ * the header, on the card's room either side, the card's corners at its top;
+ * ruled off from what is under it while the card is open, and alone in it,
+ * round all its corners, once the card is folded to it
+ */
+.cr-ui-card-bar {
+	display: flex;
+	align-items: center;
+	gap: --spacing(2);
+	height: var(--cr-head-row);
+	padding-inline: var(--cr-card-room);
+	border-radius: calc(var(--radius-box) - var(--cr-line)) calc(var(--radius-box) - var(--cr-line)) 0 0;
+	background-color: var(--cr-card-bar-wash);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+	box-shadow: var(--cr-shadow-bar-rule);
+}
+.cr-ui-card-bar:only-child {
+	border-radius: calc(var(--radius-box) - var(--cr-line));
+	box-shadow: none;
+}
+/* Where what the card holds hangs, a small label's weight, never wrapped */
+.cr-ui-card-bar-place {
+	white-space: nowrap;
+	font-weight: var(--font-weight-medium);
+}
+/* What can be done to it, together at the bar's end; a button with words stands a step off the icons after it */
+.cr-ui-card-bar-end {
+	display: flex;
+	align-items: center;
+	gap: --spacing(0.5);
+	margin-left: auto;
+	padding-left: --spacing(2);
+}
+.cr-ui-card-bar-end > .cr-ui-secondary {
+	margin-right: --spacing(1);
+}
+/*
+ * What a card folded to its bar holds (FoldedSummary): who began it, the
+ * agent in its colour, and their first words, cut where the bar runs out
+ */
+.cr-ui-folded-summary {
+	display: flex;
+	flex: 1 1 0;
+	align-items: baseline;
+	gap: --spacing(1.5);
+	min-width: 0;
+	margin-left: --spacing(1);
+}
+.cr-ui-folded-summary strong {
+	white-space: nowrap;
+	font-weight: var(--font-weight-semibold);
+}
+.cr-ui-folded-summary-agent {
+	color: var(--cr-agent);
+}
+.cr-ui-folded-summary-words {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--cr-muted);
+}

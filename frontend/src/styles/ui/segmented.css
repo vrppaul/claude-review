@@ -1,0 +1,84 @@
+/*
+ * A segmented control (Segmented, Segment). It picks a way of reading, it
+ * does not act, so it reads as a track with the one picked marked on it, as
+ * whatever is picked is marked, rather than as a row of buttons. A
+ * segment's words at a mark's size, half a step above and below them, and
+ * the track's half step round it: as tall as the smallest button, so the
+ * track stands level with the buttons beside it.
+ */
+.cr-ui-segmented {
+	display: inline-flex;
+	gap: var(--cr-track-room);
+	padding: var(--cr-track-room);
+	border-radius: var(--radius-field);
+	background: var(--color-base-300);
+}
+/* A segment: its corner the track's, less the room between them, so the two run alike */
+.cr-ui-segment {
+	display: inline-flex;
+	align-items: center;
+	gap: --spacing(1.5);
+	padding: --spacing(0.5) --spacing(2);
+	border-radius: calc(var(--radius-field) - var(--cr-track-room));
+	color: var(--cr-muted);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+	white-space: nowrap;
+}
+/* The one picked, in bold, reversed as whatever is pressed is */
+.cr-ui-segment[aria-pressed='true'] {
+	font-weight: var(--font-weight-semibold);
+}
+/*
+ * The chosen segment's ink slides to the segment pressed, over a switch's
+ * time: one ground in the track, placed on the chosen segment, its words
+ * over it. Where the browser cannot place one box by another in each track
+ * on its own, the chosen segment keeps its own ground and does not slide
+ */
+@supports (anchor-scope: --cr-chosen-segment) {
+	.cr-ui-segmented {
+		position: relative;
+		anchor-scope: --cr-chosen-segment;
+	}
+	.cr-ui-segmented .cr-ui-segment[aria-pressed='true'] {
+		position: relative;
+		anchor-name: --cr-chosen-segment;
+		background-color: transparent;
+	}
+	.cr-ui-segmented::before {
+		content: '';
+		position: absolute;
+		position-anchor: --cr-chosen-segment;
+		inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+		border-radius: calc(var(--radius-field) - var(--cr-track-room));
+		background-color: var(--color-base-content);
+		transition: inset var(--cr-state-change) ease;
+	}
+}
+/* A track among the header's controls, as tall as they are, words or none: its segments' words at a control's size */
+.cr-ui-segmented-sm {
+	height: var(--cr-button-sm);
+}
+.cr-ui-segmented-sm .cr-ui-segment {
+	padding: 0 --spacing(3);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+}
+/* A segment whose view the agent is writing: said in the agent's colour */
+.cr-ui-segment-written {
+	color: var(--cr-agent);
+}
+/* A segment whose view holds what the agent brought and the reader has not read */
+.cr-ui-segment[data-calling='unread'] {
+	color: var(--color-base-content);
+	box-shadow: var(--cr-shadow-unread-edge);
+}
+/* The segment of a way of reading the page introduces, while the introduction points at it */
+.cr-ui-segment[data-calling='introduced'] {
+	color: var(--color-base-content);
+	box-shadow: var(--cr-shadow-introduced-agent-edge);
+}
+/* A button whose way the page introduces, while the introduction points at it: in the reader's colour, the way theirs */
+.cr-ui-button[data-calling='introduced'] {
+	box-shadow: var(--cr-shadow-introduced-reader-edge);
+}

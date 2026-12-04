@@ -2,7 +2,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	/**
-	 * Whose the figure is, which sets its colour; where it stands sets the rest (ui.css): in a filled button
+	 * Whose the figure is, which sets its colour; where it stands sets the rest (ui/tags-and-chips.css): in a filled button
 	 * it is reversed on the fill, in a control pressed or open on the control's words
 	 * - reader: how many of the reader's threads, or of their comments, on the control's fill
 	 * - unread: how many of the agent's answers wait unread, in the colour of what is unread

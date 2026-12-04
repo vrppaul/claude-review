@@ -1,0 +1,144 @@
+/*
+ * The room a column beside what is read stands in (SideColumn,
+ * lib/ui/column.ts): as wide as the reader left the column, giving up width
+ * to what is read down to the least it reads at, or as narrow as its rail
+ * once it is put away, on the columns' own ground and ruled off from what is
+ * read. On a screen too narrow to keep the column beside what is read, it
+ * lies over that instead, at the breakpoints of tokens.css; its rail stands
+ * beside it at every width
+ */
+.cr-ui-side-column {
+	position: relative;
+	display: flex;
+	flex-shrink: 1;
+	min-height: 0;
+	width: var(--cr-column-width);
+	background: var(--cr-ground-column);
+}
+/* Put away or brought back by the reader, its width changes over a column's time */
+.cr-ui-side-column-moving {
+	transition:
+		width var(--cr-column-change) ease,
+		min-width var(--cr-column-change) ease;
+}
+/* Held still while its edge is dragged or stepped by the keys, which it would trail */
+.cr-ui-side-column-moving:has(.cr-ui-grip:is(:active, :focus-visible)) {
+	transition: none;
+}
+.cr-ui-side-column-left {
+	min-width: var(--cr-side-column-least-width);
+	border-right: var(--cr-line) solid var(--cr-pane-edge);
+}
+.cr-ui-side-column-right {
+	min-width: var(--cr-panel-least-width);
+	border-left: var(--cr-line) solid var(--cr-pane-edge);
+}
+/* Put away, its rail stands above the rail's foot, where it has one */
+.cr-ui-side-column-away {
+	flex-direction: column;
+	flex-shrink: 0;
+	width: var(--cr-column-rail-width);
+	min-width: var(--cr-column-rail-width);
+}
+@media (width < theme(--breakpoint-cr-side-column-beside)) {
+	.cr-ui-side-column-left:not(.cr-ui-side-column-away) {
+		position: absolute;
+		inset-block: 0;
+		left: 0;
+		max-width: 100%;
+		z-index: var(--cr-layer-column);
+		box-shadow: var(--cr-shadow-raised);
+	}
+}
+@media (width < theme(--breakpoint-cr-panel-beside)) {
+	.cr-ui-side-column-right:not(.cr-ui-side-column-away) {
+		position: absolute;
+		inset-block: 0;
+		right: 0;
+		max-width: 100%;
+		z-index: var(--cr-layer-column);
+		box-shadow: var(--cr-shadow-raised);
+	}
+}
+/* The column standing in its room: its head, what it holds and what the reader writes at its foot */
+.cr-ui-column {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+/*
+ * What lies over the column and past it (SideColumn's over): placed from
+ * the column's corner, of no size so it covers nothing of the column, and
+ * layered over the reading area beside it as a pane is, so what that keeps
+ * in sight at its top does not cover it
+ */
+.cr-ui-column-over {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: var(--cr-layer-popover);
+}
+/* Brought back by the reader, it comes in faded as its room widens */
+.cr-ui-column-coming {
+	transition: opacity var(--cr-coming-in) ease;
+}
+@starting-style {
+	.cr-ui-column-coming {
+		opacity: 0;
+	}
+}
+/* What heads it takes the room its toggle leaves */
+.cr-ui-column-heading {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: --spacing(2);
+	min-width: 0;
+}
+.cr-ui-column-list {
+	flex: 1;
+	min-height: 0;
+	padding: --spacing(3);
+}
+.cr-ui-column-parts {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+.cr-ui-column-foot {
+	flex-shrink: 0;
+	padding: --spacing(2) --spacing(3);
+	border-top: var(--cr-line) solid var(--color-base-300);
+}
+/* The foot's act on the rail of a column put away: its icon under the rail, centred as the rail's marks are */
+.cr-ui-column-rail-foot {
+	display: flex;
+	flex-shrink: 0;
+	justify-content: center;
+	padding-block: --spacing(2);
+}
+/* A column's edge, there to be dragged (EdgeGrip): on the edge the column grows towards, centred on it */
+.cr-ui-grip {
+	position: absolute;
+	inset-block: 0;
+	width: var(--cr-grip-width);
+	cursor: col-resize;
+	z-index: var(--cr-layer-over-content);
+}
+.cr-ui-grip-left {
+	left: calc(var(--cr-grip-width) / -2);
+}
+.cr-ui-grip-right {
+	right: calc(var(--cr-grip-width) / -2);
+}
+/*
+ * A target this thin needs more than the pointer's light to be found under
+ * it: it shows itself in muted ink
+ */
+.cr-ui-grip:hover {
+	background-color: var(--cr-muted);
+}

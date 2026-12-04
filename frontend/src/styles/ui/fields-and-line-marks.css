@@ -1,0 +1,128 @@
+/*
+ * A field the reader fills (Field, Filter, FieldButton; lib/ui/field.ts):
+ * on the ground of whatever it stands in, at a field's corner, so only its
+ * edge, in the reader's mark or the agent's, says it is theirs to fill; the
+ * edge takes the colour of the keyboard while the field holds it.
+ */
+.cr-ui-field {
+	box-sizing: border-box;
+	width: 100%;
+	border: var(--cr-line) solid var(--cr-mark-border);
+	border-radius: var(--radius-field);
+	background: transparent;
+}
+.cr-ui-field-agent {
+	border-color: var(--cr-agent-border);
+}
+/* The field the keyboard is in: its edge the keyboard's, twice as strong, and nothing outside it */
+.cr-ui-field:focus {
+	border-color: var(--cr-focus-ring);
+	outline: none;
+	box-shadow: var(--cr-shadow-focused-edge);
+}
+/* What a field says before anything is written in it, in a colour of the palette rather than half the text's */
+.cr-ui-field::placeholder {
+	color: var(--cr-placeholder);
+	opacity: 1;
+}
+/* What is written in one (Field): in a comment's reading face (cr-comment-body), in from its edge */
+.cr-ui-field-written {
+	padding: --spacing(2) --spacing(3);
+}
+.cr-ui-field-comment {
+	min-height: var(--cr-field-comment-least);
+	max-height: var(--cr-field-tallest);
+}
+.cr-ui-field-message {
+	min-height: var(--cr-field-message-least);
+}
+/*
+ * A filter (Filter): in the code's face, as the paths and names it is
+ * matched against are, and as tall as the small control that may stand
+ * beside it
+ */
+.cr-ui-filter {
+	height: var(--cr-button-xs);
+	padding: 0 --spacing(2);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+/*
+ * What the reader asked for, where it stands (Sought, and a name marked on
+ * a line of the code): the reader's chip, edged, so it reads over any tint
+ * the line or the row has
+ */
+.cr-ui-sought {
+	border-radius: var(--radius-field);
+	outline: var(--cr-line) solid var(--cr-mark-border);
+	background-color: var(--cr-mark-chip);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+/*
+ * The words a rule found breaking it (broken-words.ts): underlined in the warning's wave as an editor marks them, the
+ * line's own highlighting kept, and nothing more under the pointer; pressed, the card of what the rules found on the
+ * line opens
+ */
+.cr-ui-broken-words {
+	cursor: pointer;
+	text-decoration: underline wavy var(--color-warning);
+	text-decoration-skip-ink: none;
+	text-decoration-thickness: var(--cr-line);
+	text-underline-offset: var(--cr-wave-offset);
+}
+/*
+ * What was found on a line (LineTag), at the code's right edge: floated before the code in its cell, set in the
+ * middle of its line. Two of the library's tags joined, rounded as one, edged in the warning while pointed at or
+ * open; the keyboard's ring stays its own
+ */
+.cr-ui-line-tag {
+	display: inline-flex;
+	float: right;
+	margin-top: calc((var(--cr-row-height) - var(--text-2xs--line-height) - 2 * var(--cr-line)) / 2);
+	margin-inline-start: --spacing(4);
+	overflow: hidden;
+	border-radius: var(--radius-field);
+}
+.cr-ui-line-tag:hover:not(:focus-visible),
+.cr-ui-line-tag[aria-expanded='true']:not(:focus-visible) {
+	outline: var(--cr-line) solid var(--color-warning);
+	outline-offset: calc(-1 * var(--cr-line));
+}
+.cr-ui-line-tag-more,
+.cr-ui-line-tag-count {
+	font-weight: var(--font-weight-semibold);
+}
+
+/*
+ * Where the code area has room, the first found in words and how many more; where it has not, how many alone. The
+ * page names its code area (code-area), as it sets the height of a row of code the tag is set in the middle of
+ */
+.cr-ui-line-tag-count {
+	display: none;
+}
+@container code-area (width < theme(--container-cr-line-tag-in-words)) {
+	.cr-ui-line-tag-words,
+	.cr-ui-line-tag-more {
+		display: none;
+	}
+	.cr-ui-line-tag-count {
+		display: inline;
+	}
+}
+.cr-ui-line-tag-count-only .cr-ui-line-tag-words,
+.cr-ui-line-tag-count-only .cr-ui-line-tag-more {
+	display: none;
+}
+.cr-ui-line-tag-count-only .cr-ui-line-tag-count {
+	display: inline;
+}
+/* A field not begun (FieldButton): a line tall, saying what the field it opens says before anything is in it */
+.cr-ui-field-button {
+	display: block;
+	height: var(--cr-field-button-height);
+	padding: 0 --spacing(3);
+	color: var(--cr-placeholder);
+	font-size: var(--text-sm);
+	text-align: left;
+}

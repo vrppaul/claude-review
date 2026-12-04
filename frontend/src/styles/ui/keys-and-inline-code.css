@@ -1,0 +1,66 @@
+/*
+ * A key of the keyboard (Key): in the code's face and the colour of the
+ * reader's controls, what they press, in a line round it at a field's
+ * corner, as tall as a tag
+ */
+.cr-ui-key {
+	display: inline-block;
+	padding: 0 --spacing(1);
+	border: var(--cr-line) solid var(--color-base-300);
+	border-radius: var(--radius-field);
+	color: var(--cr-control-text);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-normal);
+	line-height: var(--text-xs--line-height);
+}
+/* One listed against what it does is drawn as the key itself: edged as a pane, its foot deeper, in ink */
+.cr-ui-key-listed {
+	padding: 0 --spacing(1.5);
+	border-color: var(--cr-pane-edge);
+	border-bottom-width: var(--cr-line-strong);
+	background-color: var(--color-base-100);
+	color: var(--color-base-content);
+}
+
+/*
+ * Keys listed against what they do (KeyList): two columns, the keys
+ * right-aligned and the words left-aligned, so each key stands close by
+ * what it does
+ */
+.cr-ui-key-list {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: baseline;
+	gap: --spacing(2) --spacing(3);
+}
+/* A row is its key and its words, standing in the list's own two columns */
+.cr-ui-key-list-row {
+	display: contents;
+}
+.cr-ui-key-list-keys {
+	color: var(--cr-muted);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	text-align: right;
+}
+.cr-ui-key-list-does {
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+}
+
+/*
+ * Code said among words (InlineCode): in the code's face, and in ink
+ * however quiet the words round it are, so the code reads first. A command
+ * the reader types stands at the words' size; a file's path a step smaller,
+ * broken anywhere, so a long one wraps in its line
+ */
+.cr-ui-inline-code {
+	color: var(--color-base-content);
+	font-family: var(--font-mono);
+}
+.cr-ui-inline-code-path {
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	overflow-wrap: anywhere;
+}

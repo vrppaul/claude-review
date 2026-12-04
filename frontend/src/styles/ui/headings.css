@@ -1,0 +1,63 @@
+/*
+ * A heading (Heading, lib/ui/heading.ts): in bold, at the size of what it
+ * heads and that size's leading, in the tone it is said in where it names
+ * one
+ */
+.cr-ui-heading {
+	font-weight: var(--font-weight-semibold);
+}
+.cr-ui-heading-story {
+	font-size: var(--text-xl);
+	line-height: var(--text-xl--line-height);
+}
+/* A part's: its number, where it has one, beside its title, which wraps beside the number rather than under it */
+.cr-ui-heading-part {
+	display: flex;
+	align-items: baseline;
+	gap: --spacing(3);
+	min-width: 0;
+	font-size: var(--text-lg);
+	line-height: var(--text-lg--line-height);
+}
+/*
+ * The number hangs in a column of its own, as wide for one figure as for
+ * two, so every title follows it on one edge; in the agent's colour, as a
+ * step's number is
+ */
+.cr-ui-heading-number {
+	flex: none;
+	width: --spacing(6);
+	color: var(--cr-agent);
+	font-variant-numeric: tabular-nums;
+}
+.cr-ui-heading-pane {
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+}
+.cr-ui-heading-list {
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+}
+/* A piece's: a name in the code's face at a pane heading's size, broken anywhere rather than run past its column */
+.cr-ui-heading-piece {
+	min-width: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+	overflow-wrap: anywhere;
+}
+.cr-ui-heading-reader {
+	color: var(--cr-mark-text);
+}
+.cr-ui-heading-agent {
+	color: var(--cr-agent);
+}
+.cr-ui-heading-warning {
+	color: var(--color-warning);
+}
+.cr-ui-heading-quiet {
+	color: var(--cr-muted);
+}
+.cr-ui-heading-faint {
+	color: var(--cr-faint);
+}

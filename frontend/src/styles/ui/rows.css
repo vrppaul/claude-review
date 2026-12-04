@@ -1,0 +1,168 @@
+/*
+ * A row (Row): one item of a list the reader goes down — a file or a folder
+ * of the tree, a part of a story in its contents, a fold, an option of a
+ * pane — its words small and strong, a path in the code's face; set in as
+ * far as its folder stands deep in the tree. One line of words stands in the
+ * middle of a row's height, the least a row stands; a title of more lines
+ * keeps that room above and below them, and what stands before and after
+ * the title stays level with its first line. The pointer lights it, whole,
+ * as it lights whatever can be pressed.
+ */
+.cr-ui-row {
+	display: block;
+	width: 100%;
+	/* Beside something in a line of its own, it gives up width to it, its path cut where the row ends */
+	min-width: 0;
+	min-height: var(--cr-list-row-height);
+	padding-block: calc((var(--cr-list-row-height) - var(--cr-one-line)) / 2);
+	padding-inline: calc(var(--cr-depth) * var(--cr-list-row-indent) + var(--cr-list-row-room)) var(--cr-list-row-room);
+	/* A box's corner, so the pointer's light and the pill of the one the reader is at are rounded alike */
+	border-radius: var(--radius-box);
+	color: var(--color-base-content);
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
+	line-height: var(--text-xs--line-height);
+	text-align: left;
+}
+/* Its line: what stands before its label, the label, what it says of that, and what stands at its end */
+.cr-ui-row-line {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--cr-list-row-gap);
+}
+/* What stands before its label and at its end: never squeezed, level with its first line, its end at the far side */
+.cr-ui-row-leading,
+.cr-ui-row-end {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--cr-list-row-gap);
+	height: var(--cr-one-line);
+}
+.cr-ui-row-end {
+	margin-inline-start: auto;
+}
+/* A title, wrapped onto as many lines as it takes and read whole, a word longer than the row broken where it ends */
+.cr-ui-row-label {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+/*
+ * A path stays one line, cut where the row ends: broken onto more, it would
+ * break inside a name, at a slash or a dot, and the tree reads as a tree
+ * only while each of its rows is one line under the folder it stands in
+ */
+.cr-ui-row-path .cr-ui-row-line {
+	white-space: nowrap;
+}
+.cr-ui-row-path .cr-ui-row-label {
+	overflow: hidden;
+	font-family: var(--font-mono);
+	text-overflow: ellipsis;
+}
+/* What it says of what it names, after its label in quieter words: in the room the label leaves, and cut first */
+.cr-ui-row-said {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--cr-muted);
+	font-weight: var(--font-weight-normal);
+	text-overflow: ellipsis;
+}
+/*
+ * What it says, at the row's end, as a folder stands at the end of a file's row: in faint words at the row's own
+ * weight, and still in the room the label leaves
+ */
+.cr-ui-row-said-at-end {
+	color: var(--cr-faint);
+	font-weight: inherit;
+	text-align: end;
+}
+/* What the reader has finished with steps back, in faint words */
+.cr-ui-row-viewed {
+	color: var(--cr-faint);
+}
+/*
+ * The one of its list the reader is at — the file they are in, the base
+ * the diff is read against, the option the keys lit — on the ink's tint, at
+ * its own corner as the pointer's light is, with no edge, its words in ink
+ * though they finished with it; and so the band (Band) of the story's words
+ * a thread of theirs hangs open under
+ */
+.cr-ui-row-current,
+.cr-ui-band-current {
+	background-color: var(--cr-selected);
+	color: var(--color-base-content);
+}
+/* A name of the code (Row `code-name`): in the code's face as a path is, at the weight of what is read */
+.cr-ui-row-code-name {
+	font-weight: var(--font-weight-normal);
+}
+/*
+ * A row that hangs as a branch off the row above it (Row `branch`): its
+ * branch's line stands under the mark of the row it hangs on, a step out,
+ * and turns at its middle a step in, into room of its own a step further in
+ * than its depth sets a row, before its mark. The first starts where the
+ * row it hangs on ends; the next goes on from the turn of the one above,
+ * half a row up
+ */
+.cr-ui-row-branch-first,
+.cr-ui-row-branch-next {
+	--cr-branch-at: calc(
+		(var(--cr-depth) - 1) * var(--cr-list-row-indent) + var(--cr-list-row-room) + var(--cr-list-row-mark-slot) / 2
+	);
+	--cr-branch-meets: calc(var(--cr-list-row-height) / 2);
+	--cr-branch-reach: var(--cr-list-row-indent);
+
+	position: relative;
+	padding-inline-start: calc((var(--cr-depth) + 1) * var(--cr-list-row-indent) + var(--cr-list-row-room));
+}
+.cr-ui-row-branch-first {
+	--cr-branch-from: 0px;
+}
+.cr-ui-row-branch-next {
+	--cr-branch-from: calc(var(--cr-list-row-height) / 2);
+}
+/*
+ * A row with an act of its own at its end (RowWithAct): the act a small
+ * icon button over the row's end, the icon of one always in sight where a
+ * row that folds draws its chevron, and the row's words ending before it
+ * while it is in sight. The row is lit under the pointer while the pointer
+ * is on its act too
+ */
+.cr-ui-row-with-act {
+	position: relative;
+}
+.cr-ui-row-act-always:has(> .cr-ui-row-act > *) > .cr-ui-row {
+	padding-inline-end: calc(var(--cr-list-row-room) + var(--text-xs) + var(--cr-list-row-gap));
+}
+.cr-ui-row-with-act:hover > .cr-ui-row:not(.cr-ui-row-current) {
+	background-image: linear-gradient(var(--cr-pointer-light), var(--cr-pointer-light));
+}
+.cr-ui-row-act {
+	display: flex;
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: calc(var(--cr-list-row-room) - (var(--cr-button-xs) - var(--text-xs)) / 2);
+	align-items: center;
+}
+/*
+ * An act seldom taken, in sight while the pointer or the keyboard is on the
+ * row, and while what it opened is open. It is drawn pressed then, so its
+ * box, not its icon, ends where the row's room starts, inside the row's light.
+ * Only then does it take room: at rest the row's words reach the row's end
+ */
+.cr-ui-row-act-while-reached > .cr-ui-row-act {
+	inset-inline-end: var(--cr-list-row-room);
+}
+/* Out of sight it still takes the keyboard, which its pane gives back to it as it closes */
+.cr-ui-row-act-while-reached:not(:hover, :focus-within, :has(> .cr-ui-row-act [aria-expanded='true']))
+	> .cr-ui-row-act {
+	opacity: 0;
+}
+.cr-ui-row-act-while-reached:is(:hover, :focus-within, :has(> .cr-ui-row-act [aria-expanded='true'])):has(
+		> .cr-ui-row-act > *
+	)
+	> .cr-ui-row {
+	padding-inline-end: calc(var(--cr-list-row-room) + var(--cr-button-xs) + var(--cr-list-row-gap));
+}

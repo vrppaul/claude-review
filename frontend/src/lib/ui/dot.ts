@@ -5,7 +5,7 @@
  * — round, at one size, in its tone's colour. One that breathes says
  * what it marks is on its way: a turn of the agent's, a branch of its work;
  * dots side by side breathe in turn. Never said to a screen reader: the
- * words beside it say it. Its look is written in styles/ui.css.
+ * words beside it say it. Its look is written in styles/ui/dots.css.
  */
 
 /**

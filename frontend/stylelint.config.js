@@ -174,8 +174,8 @@ export default {
 			}
 		},
 		{
-			// The library's stylesheet, which lays a notice's washes and its parts' rooms, and selects its own classes
-			files: ['src/styles/ui.css'],
+			// The library's stylesheets, which lay a notice's washes and its parts' rooms, and select its own classes
+			files: ['src/styles/ui/*.css'],
 			rules: {
 				'declaration-property-value-disallowed-list': {
 					'/.*/': [...A_WRITTEN_SIZE, ...OFF_THE_SCALE, ...THE_STEP_MULTIPLIED],

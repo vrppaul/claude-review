@@ -1,0 +1,112 @@
+/*
+ * A band (Band, lib/ui/frame.ts): what it offers stands over it, and where
+ * its words stand sets how far it reaches past them (below). As the one the
+ * reader is at (.cr-ui-band-current) it is painted as a row the reader is
+ * at (rows.css)
+ */
+.cr-ui-band {
+	position: relative;
+}
+/*
+ * Blocks one under another (Bands): as close as cards in a stack, whichever
+ * they are, an offer over a band's top edge standing over the room above
+ * it, and over a step of what stands above that
+ */
+.cr-ui-bands {
+	display: flex;
+	flex-direction: column;
+	row-gap: --spacing(3);
+}
+/* Pointed at, or holding the keyboard, in the pointer's light, the frame's wash showing through */
+.cr-ui-band:not(.cr-ui-band-current):is(:hover, :focus-within) {
+	background-image: linear-gradient(var(--cr-hover), var(--cr-hover));
+}
+/*
+ * What it offers, where its shape sets, its room kept while it is unseen or
+ * taken out of the flow, so no word moves as it shows. Seen while the band is
+ * pointed at or holds the keyboard
+ */
+.cr-ui-band-offer {
+	opacity: 0;
+}
+.cr-ui-band:is(:hover, :focus-within) .cr-ui-band-offer {
+	opacity: 1;
+}
+/*
+ * A band of words in no frame: it stands on the edges of the part it stands
+ * in, as a card does, its words in from them as far as a card stands its
+ * words in; and above and below as far as a band reaches, taking that room,
+ * as no frame keeps any round them. Rounded at every corner, since it stands
+ * against no edge. Its offer stands over its top right edge, on the line
+ * its words begin at, its end where they end
+ */
+.cr-ui-band-unframed {
+	padding: var(--cr-band-unframed-reach-block) var(--cr-band-unframed-reach-inline);
+	border-radius: var(--radius-box);
+}
+.cr-ui-band-unframed > .cr-ui-band-offer {
+	position: absolute;
+	right: var(--cr-band-unframed-reach-inline);
+	bottom: calc(100% - var(--cr-band-unframed-reach-block));
+	z-index: var(--cr-layer-over-content);
+}
+/*
+ * What hangs under it, as wide as its band, two steps below it: the room
+ * every thread keeps either side where it hangs reached past by as much
+ */
+.cr-ui-band-unframed + .cr-ui-band-under {
+	margin: --spacing(2) calc(-1 * var(--cr-thread-inset)) 0;
+}
+/*
+ * A band on a card of its own (Card, washed) fills the card: it reaches past
+ * its words into the card's room on every side, to the card's edge and its
+ * corner, so the whole card lights; its offer stands inside the card's top
+ * right corner, over room no word takes
+ */
+.cr-ui-band-on-a-card {
+	margin: calc(-1 * var(--cr-card-room));
+	padding: var(--cr-card-room);
+	border-radius: calc(var(--radius-box) - var(--cr-line));
+}
+.cr-ui-band-on-a-card > .cr-ui-band-offer {
+	position: absolute;
+	top: --spacing(3);
+	right: --spacing(3);
+	z-index: var(--cr-layer-over-content);
+}
+/* What hangs under the card, as wide as the card: the room every thread keeps either side reached past by as much */
+.cr-ui-card-washed + .cr-ui-band-under {
+	margin-inline: calc(-1 * var(--cr-thread-inset));
+}
+/*
+ * A band of an item listed on a card of lists (ListsCardRow): its words and
+ * its offer side by side, the offer in a column of its own whose room is
+ * kept while it is unseen, so no word moves as it shows. Its light a pill
+ * round them, reaching past them into the room the list keeps round every
+ * item and taking none of it: its words stand where they would without it
+ */
+.cr-ui-band-listed {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: var(--cr-lists-card-gap);
+	align-items: start;
+	margin: calc(-1 * var(--cr-listed-reach-block)) calc(-1 * var(--cr-listed-reach-inline));
+	padding: var(--cr-listed-reach-block) var(--cr-listed-reach-inline);
+	border-radius: var(--radius-box);
+}
+/* Its offer on its first line, as tall as the line: a small button stands taller than a line of the words */
+.cr-ui-band-listed > .cr-ui-band-offer {
+	display: flex;
+	align-items: center;
+	height: var(--cr-one-line);
+}
+/*
+ * What hangs under it, as wide as its light and a pane's gap below it, as
+ * the board draws a question under an item: the room every thread keeps
+ * round it where it hangs reached past by as much, and the next item an
+ * item's distance under it
+ */
+.cr-ui-band-listed + .cr-ui-band-under {
+	margin: calc(var(--cr-listed-reach-block) + var(--cr-pane-gap) - var(--cr-thread-hang-above))
+		calc(-1 * (var(--cr-listed-reach-inline) + var(--cr-thread-inset))) calc(-1 * var(--cr-thread-hang-below));
+}

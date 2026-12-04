@@ -1,0 +1,71 @@
+/*
+ * A bar across the top of what it heads (Bar): on the bars' ground, ruled off
+ * from what is under it. The review's, at least as tall as a row of its
+ * controls and never wrapping them, its words giving way to their icons as
+ * the window narrows (ReviewHeader); a section's, one row as tall as
+ * a column's, kept in sight as the lines under it scroll, at the top of the area or
+ * under what stands over the top of it where the section is drawn, which
+ * says how much room that takes (--cr-top-room), and stepping back once the
+ * reader is done with its file; a column's, as tall as a small button with
+ * room round it; a chapter's, as tall as the room it stands in, which the
+ * story lays out round.
+ */
+.cr-ui-bar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	border-bottom: var(--cr-line) solid var(--color-base-300);
+	background: var(--color-base-200);
+}
+/* The review's and a section's: one room */
+.cr-ui-bar-page,
+.cr-ui-bar-section {
+	gap: --spacing(1.5) --spacing(3);
+	padding: --spacing(2) --spacing(3);
+}
+.cr-ui-bar-page {
+	min-height: var(--cr-header-least-height);
+}
+/*
+ * A section's and a column's, the heads of the row under the header: one
+ * height, a small button's with its room, its line inside
+ */
+.cr-ui-bar-section,
+.cr-ui-bar-column {
+	min-height: var(--cr-head-row);
+}
+/*
+ * A section's keeps its controls on its one row: as it narrows, the words
+ * beside what it heads give way (BarWords), and what still does not fit is
+ * its name, cut where the room ends (FilePath)
+ */
+.cr-ui-bar-section {
+	top: var(--cr-top-room, 0);
+	z-index: var(--cr-layer-over-content);
+	padding-block: calc((var(--cr-head-row) - var(--cr-button-xs) - var(--cr-line)) / 2);
+}
+/*
+ * Words on a section's bar beside what it heads (BarWords), quieter than its
+ * name: they take the whole of the bar's narrowing, their share of it
+ * outweighing its name's by far, down to nothing, before the name is cut
+ */
+.cr-ui-bar-words {
+	flex-shrink: 1000000;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--cr-muted);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.cr-ui-bar-column {
+	gap: --spacing(2);
+	padding-inline: --spacing(3);
+}
+.cr-ui-bar-chapter {
+	height: 100%;
+}
+.cr-ui-bar-viewed {
+	color: var(--cr-faint);
+}

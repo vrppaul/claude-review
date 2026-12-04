@@ -6,7 +6,7 @@
  * way (Chip, lib/ui/chip.ts): no edge, its words of normal weight. Where a
  * count has nothing to say it has no half, as a chapter none of whose code
  * is found any more counts its steps alone. Its look is written in
- * styles/ui.css.
+ * styles/ui/tags-and-chips.css.
  */
 
 import type { IconName } from './icons';

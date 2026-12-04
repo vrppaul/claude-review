@@ -3,7 +3,7 @@
  * (Filter), and the field a reply is begun in, a press until it is begun
  * (FieldButton): each on the ground of whatever it stands in, so only its
  * edge, in the colour of whose words go in it, says it is the reader's to
- * fill. Their look is written in styles/ui.css.
+ * fill. Their look is written in styles/ui/fields-and-line-marks.css.
  */
 
 import type { Voice } from './voice';

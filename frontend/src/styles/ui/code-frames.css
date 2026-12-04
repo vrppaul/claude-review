@@ -1,0 +1,150 @@
+/*
+ * A frame of code (CodeFrame, lib/ui/frame.ts): a piece of code set apart,
+ * edged as a pane at the box's corner, its file's bar and lines inside it,
+ * cut where its corners round and never scrolled, so its file's bar stays in
+ * sight within it; a step further from what stands above it than the blocks
+ * round it stand from one another. The room what its top line offers stands
+ * in, as wide as the frame
+ */
+.cr-ui-code-frame {
+	container: button-room / inline-size;
+	margin-top: --spacing(1);
+	overflow: clip;
+	border: var(--cr-line) solid var(--cr-pane-edge);
+	border-radius: var(--radius-box);
+}
+/*
+ * Its top line (CodeFrameHead): what heads the code, in small muted words
+ * after the agent's avatar, in a turn's avatar slot, a rule under it, and
+ * what it offers at its end. A band heading the code is that line, lit
+ * across it, square, the frame rounding its top
+ */
+.cr-ui-code-frame-head {
+	display: flex;
+	align-items: center;
+	gap: --spacing(3);
+	padding: --spacing(2) --spacing(3);
+	border-bottom: var(--cr-line) solid var(--cr-pane-edge);
+	color: var(--cr-muted);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+}
+.cr-ui-code-frame-head > .cr-ui-avatar {
+	flex: none;
+	width: var(--cr-turn-avatar-size);
+}
+.cr-ui-code-frame-head-end {
+	margin-inline-start: auto;
+}
+/* A row of it where no code is drawn: as tall as a file's bar, its words small and muted, in from its edge */
+.cr-ui-code-frame-row {
+	display: flex;
+	align-items: center;
+	gap: --spacing(3);
+	min-height: var(--cr-head-row);
+	padding-inline: --spacing(3);
+	color: var(--cr-muted);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+}
+/*
+ * Its top line where its lines are picked out of one file (CodeFramePath):
+ * the file's path, small and muted in the code's face, on a pane's ground,
+ * ruled off from the lines, cut where the room ends; what it says of them
+ * at its end, in the page's own face, never cut
+ */
+.cr-ui-code-frame-path {
+	display: flex;
+	align-items: baseline;
+	gap: --spacing(3);
+	padding: --spacing(1) --spacing(3);
+	border-bottom: var(--cr-line) solid var(--cr-pane-edge);
+	background-color: var(--color-base-200);
+	color: var(--cr-muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	white-space: nowrap;
+}
+.cr-ui-code-frame-path-where {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.cr-ui-code-frame-path-said {
+	flex: none;
+	font-family: var(--font-sans);
+}
+/*
+ * Its lines where they are picked out of one file (CodeFrameLines), under
+ * the path: in the code's face, on the theme's first ground, a step off the
+ * path's, a hairline between them, each row as the page draws it
+ */
+.cr-ui-code-frame-lines {
+	width: 100%;
+	border-collapse: collapse;
+	background-color: var(--color-base-100);
+	font-family: var(--font-mono);
+	font-size: var(--cr-code-size);
+	line-height: var(--cr-code-leading);
+}
+.cr-ui-code-frame-lines td {
+	padding-block: --spacing(1);
+}
+.cr-ui-code-frame-lines tr + tr > td {
+	border-top: var(--cr-line) solid var(--cr-pane-edge);
+}
+/*
+ * Lines running on one from another (CodeFrameLines, running), as a file's lines are drawn: touching, no rule
+ * between them, each read whole on its line however long
+ */
+.cr-ui-code-frame-lines-running {
+	white-space: pre;
+}
+.cr-ui-code-frame-lines-running td {
+	padding-block: 0;
+}
+.cr-ui-code-frame-lines-running tr + tr > td {
+	border-top: none;
+}
+/*
+ * A mark over a stretch of the code (CodeMark), its ground a highlight under
+ * the words, drawn only inside what the stretch stands in, which says so
+ * while it does (dom/code-marks.ts). The word under the pointer while the
+ * key that asks about a name is held is on the ink's tint, underlined, the
+ * pointer a hand over it
+ */
+[data-held-name]::highlight(cr-held-name),
+[data-held-name] ::highlight(cr-held-name) {
+	background-color: var(--cr-ink-tint);
+	text-decoration-line: underline;
+}
+[data-held-name] {
+	cursor: pointer;
+}
+/* The name pressed while its pane is open, and the one the reader was taken to, on the reader's chip */
+[data-pressed-name]::highlight(cr-pressed-name),
+[data-pressed-name] ::highlight(cr-pressed-name),
+[data-arrived-name]::highlight(cr-arrived-name),
+[data-arrived-name] ::highlight(cr-arrived-name) {
+	background-color: var(--cr-mark-chip);
+}
+/* The chip's edge, over the code on a layer that lets every press through: a box round each line of the stretch */
+.cr-ui-code-mark-edges {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.cr-ui-code-mark-edge {
+	position: absolute;
+	top: var(--cr-edge-top);
+	left: var(--cr-edge-left);
+	width: var(--cr-edge-width);
+	height: var(--cr-edge-height);
+	border-radius: var(--radius-field);
+	outline: var(--cr-line) solid var(--cr-mark-border);
+}
+/* What hangs under a band heading the code stands in the frame, over the code, a rule under it too */
+.cr-ui-band-heading-code + .cr-ui-band-under {
+	border-bottom: var(--cr-line) solid var(--cr-pane-edge);
+}

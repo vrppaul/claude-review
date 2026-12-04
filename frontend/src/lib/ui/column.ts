@@ -5,7 +5,8 @@
  * a screen too narrow to keep it beside that, lying over it. Each is put
  * away alike, narrowed to a rail where it stood that says what is behind
  * it, its toggle at the outer edge on one spot open and put away. Its look
- * is written in styles/ui.css.
+ * is written in styles/ui/side-columns.css, its rail's in
+ * styles/ui/column-rails.css.
  */
 
 import type { ColumnWidth, Grows } from '$lib/dom/resize';

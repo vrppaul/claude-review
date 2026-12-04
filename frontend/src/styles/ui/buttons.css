@@ -1,0 +1,170 @@
+/*
+ * A button (Button, IconButton): its tone and its size (lib/ui/button.ts).
+ * Its words are small and strong at either size, so a row of buttons of two
+ * sizes reads as one row.
+ */
+.cr-ui-button {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	gap: --spacing(1.5);
+	border: var(--cr-line) solid transparent;
+	border-radius: var(--radius-field);
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-semibold);
+	white-space: nowrap;
+}
+.cr-ui-xs {
+	height: var(--cr-button-xs);
+	padding-inline: --spacing(2);
+}
+.cr-ui-sm {
+	height: var(--cr-button-sm);
+	padding-inline: --spacing(3);
+}
+/*
+ * One of the ways a pane lists, or the one way at a column's foot (Button's `listed`): across the room it stands in,
+ * its words at its start, its icon further off
+ */
+.cr-ui-button-listed {
+	width: 100%;
+	justify-content: flex-start;
+	gap: --spacing(2);
+}
+/*
+ * What following a link drawn as a button adds (LinkButton's adds), where
+ * GitHub's Star button keeps its count: on an ink chip after its words, as
+ * GitHub draws the count, a step apart from them
+ */
+.cr-ui-button-adds {
+	margin-inline-start: --spacing(0.5);
+	padding: 0 --spacing(1.5);
+	border-radius: var(--radius-field);
+	background-color: var(--cr-ink-tint);
+}
+/* What a listed way says of itself at its end (Button's note): quieter than its words, as what explains a part */
+.cr-ui-button-note {
+	margin-inline-start: auto;
+	color: var(--cr-faint);
+	font-weight: var(--font-weight-normal);
+}
+/*
+ * Where the room a button stands in grows narrow (button-room: a card of
+ * lists, a frame of code), one whose words give way
+ * (Button's wordsGivingWay) stands as its icon alone, square as an icon
+ * button's, its words kept for a screen reader and its name on the pointer
+ */
+@container button-room (width < theme(--container-cr-narrow)) {
+	.cr-ui-button:has(> .cr-ui-button-words-giving-way) {
+		aspect-ratio: 1;
+		padding-inline: 0;
+	}
+}
+/*
+ * Where a way back leads (BackTo): its words cut where the button's room ends, so a long name never pushes the
+ * button past its column; the place in the code's face, read rather than heading
+ */
+.cr-ui-back-to {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.cr-ui-back-to-place {
+	font-family: var(--font-mono);
+	font-weight: var(--font-weight-normal);
+}
+/* An icon alone: as wide as it is tall */
+.cr-ui-icon-button {
+	aspect-ratio: 1;
+	padding-inline: 0;
+}
+/* An icon with a figure on its corner, a notification (IconButton's `corner`): a button's room either side */
+.cr-ui-notification {
+	position: relative;
+}
+/* The figure on a notification's corner, standing over its edge: how many of what it opens wait */
+.cr-ui-notification-figure {
+	display: flex;
+	position: absolute;
+	top: calc(-1 * --spacing(1));
+	right: calc(-1 * --spacing(1));
+}
+/*
+ * A filled button (cr-ui-filled), on a saturated ground of its own, which
+ * the pointer and an open pane draw over their own way (pressable.css)
+ */
+.cr-ui-primary {
+	background-color: var(--cr-control-fill);
+	color: var(--cr-on-control);
+}
+.cr-ui-danger {
+	background-color: var(--color-error);
+	color: var(--color-error-content);
+}
+.cr-ui-quiet {
+	color: var(--color-base-content);
+}
+.cr-ui-secondary {
+	border-color: var(--cr-pane-edge);
+	background-color: var(--color-base-100);
+	color: var(--color-base-content);
+}
+.cr-ui-asking {
+	border-color: var(--cr-mark-border);
+	background-color: var(--color-base-100);
+	color: var(--cr-mark-text);
+}
+.cr-ui-marked {
+	background-color: var(--cr-mark-tint);
+	color: var(--cr-mark-text);
+}
+.cr-ui-failing {
+	border-color: var(--cr-error-border);
+	color: var(--color-error);
+}
+.cr-ui-warned {
+	border-color: var(--cr-warning-border);
+	color: var(--color-warning);
+}
+.cr-ui-folded-away {
+	border-color: var(--color-base-300);
+	background-color: var(--cr-ground-card);
+	color: var(--cr-muted);
+}
+.cr-ui-folded-away:hover {
+	color: var(--color-base-content);
+}
+/*
+ * One that is off, whether it lets the keyboard go (disabled) or keeps it
+ * (aria-disabled), keeps its ground and steps back to faint words; a filled
+ * one, whose ground is a saturated colour of its own, takes a surface's
+ * instead, so it no longer reads as the act to take
+ */
+.cr-ui-button:is(:disabled, [aria-disabled='true']) {
+	color: var(--cr-faint);
+}
+.cr-ui-filled:is(:disabled, [aria-disabled='true']) {
+	background-color: var(--color-base-300);
+}
+
+/*
+ * The acts that end a pane, a card, a question, a field being written, a
+ * note or a view's wait (Actions): at the far end of the row, the main one
+ * last, and what stands aside of them pushed to its start; wrapped where the
+ * row is narrow
+ */
+.cr-ui-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: --spacing(2);
+}
+.cr-ui-actions-aside {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: --spacing(2);
+	margin-inline-end: auto;
+}

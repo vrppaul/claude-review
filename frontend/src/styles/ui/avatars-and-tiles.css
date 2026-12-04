@@ -1,0 +1,50 @@
+/*
+ * Who says a turn (Avatar, lib/ui/avatar.ts): round, as wide as the room it
+ * stands in, its glyph on a ground of its colour laid opaque over a card's,
+ * ringed in the card's ground. Positioned, so it lies over whatever its row
+ * draws behind it: a thread's spine
+ */
+.cr-ui-avatar {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	box-shadow: var(--cr-shadow-avatar-ring);
+}
+.cr-ui-avatar-reader {
+	background-color: var(--cr-avatar-reader);
+	color: var(--cr-mark);
+}
+.cr-ui-avatar-agent {
+	background-color: var(--cr-avatar-agent);
+	color: var(--cr-agent);
+}
+/*
+ * A tile (Tile, lib/ui/tile.ts): a mark on its colour's chip, square at the
+ * box's corner and as tall as a small button, at the start of a card in that
+ * colour
+ */
+.cr-ui-tile {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--cr-button-sm);
+	height: var(--cr-button-sm);
+	border-radius: var(--radius-box);
+}
+.cr-ui-tile-reader {
+	background-color: var(--cr-mark-chip);
+	color: var(--cr-mark-text);
+}
+.cr-ui-tile-agent {
+	background-color: var(--cr-agent-chip);
+	color: var(--cr-agent);
+}
+.cr-ui-tile-warning {
+	background-color: var(--cr-warning-chip);
+	color: var(--color-warning);
+}

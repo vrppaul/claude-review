@@ -3,7 +3,7 @@
  * as tall as a small button, at the start of a card in a colour, so what the
  * card is about is seen before its words are read: the task a story begins
  * with, what was done, where to doubt it. Never said to a screen reader: the
- * words beside it say it. Its look is written in styles/ui.css.
+ * words beside it say it. Its look is written in styles/ui/avatars-and-tiles.css.
  */
 
 /**

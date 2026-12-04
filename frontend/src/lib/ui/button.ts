@@ -1,6 +1,6 @@
 /**
  * What a button is to the reader beside its neighbours, and how tall it
- * stands: each a class of the library's stylesheet (styles/ui.css), where
+ * stands: each a class of the library's stylesheet (styles/ui/buttons.css), where
  * its look is written from the tokens.
  *
  * A button of the page is one of these, drawn by `Button` or `IconButton`,

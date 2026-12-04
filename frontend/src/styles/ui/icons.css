@@ -1,0 +1,97 @@
+/*
+ * An icon (Icon), in the colour of the words it stands in, never squeezed
+ * by what stands beside it. Each size is as tall as words of that size, so
+ * an icon beside words stands as tall as they do.
+ */
+.cr-ui-icon {
+	flex-shrink: 0;
+	transition: rotate var(--cr-state-change) ease;
+}
+/* What a drawing lays in a shade of its colour, under its lines: filled at the strength of an edge, no line round it */
+.cr-ui-icon-shaded {
+	fill: currentColor;
+	fill-opacity: var(--cr-strength-border);
+	stroke: none;
+}
+.cr-ui-icon-xs {
+	width: var(--text-xs);
+	height: var(--text-xs);
+}
+.cr-ui-icon-sm {
+	width: var(--text-sm);
+	height: var(--text-sm);
+}
+.cr-ui-icon-base {
+	width: var(--text-base);
+	height: var(--text-base);
+}
+.cr-ui-icon-xl {
+	width: var(--text-xl);
+	height: var(--text-xl);
+}
+/* One that points — a chevron, drawn pointing down — turned to where it points, and seen turning when that changes */
+.cr-ui-icon-up {
+	rotate: 180deg;
+}
+.cr-ui-icon-left {
+	rotate: 90deg;
+}
+.cr-ui-icon-right {
+	rotate: -90deg;
+}
+/*
+ * What a fold opens where the reader opened it (Unfolding, a Card opened
+ * under its bar, a list of a card of lists): it comes down from under what
+ * heads it over a fold's time, as its chevron turns. Cut where it ends only
+ * while it moves, a ring's reach past its edges so a ring on what it holds
+ * stands whole; once open, nothing of it is cut, so a light or a thread
+ * reaching past its edges stands whole too. Folding goes at once: what is
+ * folded is not drawn
+ */
+.cr-ui-unfolding {
+	animation: cr-unfold var(--cr-state-change) ease;
+}
+/* A field the reader opens on the card it becomes (Unfolding, fading): it fades in too as it comes down */
+.cr-ui-unfolding-fading {
+	animation:
+		cr-unfold var(--cr-state-change) ease,
+		cr-fade-in var(--cr-state-change) ease;
+}
+/* Free to stand lower than what it holds, as a flex or grid item is not by itself, while it is cut where it ends */
+@keyframes cr-unfold {
+	from,
+	to {
+		min-height: 0;
+		clip-path: inset(calc(-1 * var(--cr-ring-reach)));
+	}
+	from {
+		height: 0;
+	}
+	to {
+		height: auto;
+	}
+}
+@keyframes cr-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+/* One that says something by its colour (lib/ui Icon's tones) */
+.cr-ui-icon-done {
+	color: var(--cr-done);
+}
+.cr-ui-icon-danger {
+	color: var(--color-error);
+}
+.cr-ui-icon-agent {
+	color: var(--cr-agent);
+}
+.cr-ui-icon-warning {
+	color: var(--color-warning);
+}
+.cr-ui-icon-reader {
+	color: var(--cr-control);
+}
+.cr-ui-icon-absent {
+	color: var(--color-base-300);
+}

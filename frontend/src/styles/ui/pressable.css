@@ -1,0 +1,79 @@
+/*
+ * Whatever can be pressed shows the hand, everywhere and the same: a button,
+ * a segment of a track, a fold, a box around a checkbox. Not while it
+ * cannot be pressed; and of no weight, so a rule that says otherwise wins.
+ */
+:where(button, summary, [role='button'], label:has(input[type='checkbox']:not(:disabled))):not(
+	:disabled,
+	[aria-disabled='true']
+) {
+	cursor: pointer;
+}
+
+/*
+ * Whatever can be pressed is lit under the pointer the same way: the
+ * pointer's light laid over whatever it is drawn on, as an image above its
+ * own ground, so a chip keeps its colour under it. Not while it cannot be
+ * pressed, nor while it is chosen — the one of a set the reader is at, one
+ * pressed — or its pane is open: the boards draw each as it stands, unlit.
+ */
+.cr-pressable:not(:disabled, [aria-disabled='true']):not(
+		.cr-ui-row-current,
+		[aria-pressed='true'],
+		[aria-haspopup][aria-expanded='true']
+	):hover {
+	background-image: linear-gradient(var(--cr-pointer-light), var(--cr-pointer-light));
+}
+/*
+ * Which light that is: the pointer's own, or on a filled button the stronger
+ * light every fill takes, its saturated ground moving too little under the
+ * other (tokens.css)
+ */
+.cr-pressable {
+	--cr-pointer-light: var(--cr-hover);
+}
+.cr-ui-filled {
+	--cr-pointer-light: var(--cr-hover-on-fill);
+}
+/*
+ * A control pressed down — a segment of a track, a toggle that is on — or
+ * one of the header's, or a row's act, whose pane is open: a small thing
+ * chosen, so reversed, in ink whatever its tone (tokens.css). One in a turn
+ * or a card whose question or menu is open keeps its look, as the boards
+ * TakeBack and ThreadKinds draw it: what it asks stands beside it. Where it
+ * stands adds nothing to how strongly the rule holds (:where): a rule that
+ * draws a chosen segment its own way still wins by coming later
+ */
+.cr-pressable:is([aria-pressed='true'], :where(.cr-ui-bar-page, .cr-ui-row-act) [aria-haspopup][aria-expanded='true']) {
+	background-color: var(--color-base-content);
+	color: var(--cr-on-ink);
+}
+/* A key on it is part of its name, not a mark of a colour of its own: in its words, edged in them */
+.cr-pressable:is([aria-pressed='true'], :where(.cr-ui-bar-page, .cr-ui-row-act) [aria-haspopup][aria-expanded='true'])
+	.cr-ui-key {
+	border-color: currentColor;
+	color: inherit;
+}
+/* An icon on it is in its words too: a hue of its own would sit on the ink ground, as a green tick would */
+.cr-pressable:is([aria-pressed='true'], :where(.cr-ui-bar-page, .cr-ui-row-act) [aria-haspopup][aria-expanded='true'])
+	.cr-ui-icon {
+	color: inherit;
+}
+/*
+ * A button or a segment eases into its pressed or open look, but for a
+ * reader who asked for less motion (less-motion.css). A row and a band the keys
+ * move do not, as nothing moves that the keys outrun
+ */
+.cr-ui-button,
+.cr-ui-segment {
+	transition:
+		background-color var(--cr-state-change) ease,
+		color var(--cr-state-change) ease;
+}
+
+/* One focus treatment, in the palette, so keyboard use is visible everywhere */
+:where(button, summary, input, textarea, select, a, [tabindex]):focus-visible {
+	outline: var(--cr-focus-ring-width) solid var(--cr-focus-ring);
+	outline-offset: var(--cr-focus-ring-offset);
+	box-shadow: none;
+}

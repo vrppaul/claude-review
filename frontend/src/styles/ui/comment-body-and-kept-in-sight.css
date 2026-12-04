@@ -1,0 +1,24 @@
+/*
+ * What a comment says, in its reading face: what the review produces, so set
+ * larger than the code it annotates, in the reading face rather than the code
+ * one. Written in a field (Field), and taken by the page's own words of a
+ * comment, as the states of what can be pressed (pressable.css) are taken
+ * by its drawings
+ */
+.cr-comment-body {
+	font-family: var(--font-sans);
+	font-size: var(--cr-comment-size);
+	line-height: var(--cr-comment-leading);
+}
+
+/*
+ * What is kept in sight at the top of a reading area while what it heads
+ * scrolls under it — a section's bar (Bar), and the page's slot for a
+ * chapter's bar — whatever says so by its role, and nothing else. The page's
+ * own code reads the same role to know which lines and panes stand behind it
+ * (`inSightFrom`, dom/in-sight.ts), so nothing is in sight to the eye that
+ * the page does not know of. Where each stands is its own rule's to say.
+ */
+[data-role='kept-in-sight'] {
+	position: sticky;
+}

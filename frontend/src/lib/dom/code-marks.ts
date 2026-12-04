@@ -17,7 +17,7 @@ const MARKS = ['held', 'pressed', 'arrived'] as const;
 /** What a mark over the code says of the word under it. */
 export type CodeMark = (typeof MARKS)[number];
 
-// The name each mark's highlight is drawn by (ui.css)
+// The name each mark's highlight is drawn by (styles/ui/code-frames.css)
 const DRAWN_AS: Record<CodeMark, string> = {
 	held: 'cr-held-name',
 	pressed: 'cr-pressed-name',
@@ -27,7 +27,7 @@ const DRAWN_AS: Record<CodeMark, string> = {
 /*
  * What the element a mark's stretch stands in carries while the mark is
  * laid, so the mark's highlight is drawn by a rule that holds there alone
- * (ui.css): a rule that held on every element made reading in the hidden
+ * (styles/ui/code-frames.css): a rule that held on every element made reading in the hidden
  * lines of a file of 5,000 lines take 80% more time recalculating styles
  */
 const HELD_IN: Record<CodeMark, string> = {

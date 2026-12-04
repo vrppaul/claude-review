@@ -1,0 +1,61 @@
+/*
+ * An item of a list that holds words (ItemCard): what goes with a round,
+ * boxed apart as a card of one room, type and height whatever it lists, on
+ * the ground a step off the pane's and edged as a pane is. Its place and
+ * what is said of it stand on one line, its words under that, cut where two
+ * lines end: the card leads to the thread, where they are read whole
+ */
+.cr-ui-item-card {
+	display: block;
+	width: 100%;
+	padding: --spacing(2) --spacing(3);
+	border: var(--cr-line) solid var(--cr-pane-edge);
+	border-radius: var(--radius-box);
+	background-color: var(--color-base-100);
+	color: var(--color-base-content);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	text-align: left;
+}
+/* A comment still being written is the card it becomes, not there yet: on a dashed edge, on no ground */
+.cr-ui-item-card-being-written {
+	border-style: dashed;
+	background-color: transparent;
+}
+/* What the agent does not have whole goes with the next round: on a dashed edge, as what is not there yet, on the
+   reader's wash */
+.cr-ui-item-card-waiting {
+	border-style: dashed;
+	background-color: var(--cr-unsent-ground);
+}
+/* What the agent has whole steps back, in faint words */
+.cr-ui-item-card-sent {
+	color: var(--cr-faint);
+}
+.cr-ui-item-card-line,
+.cr-ui-item-card-end {
+	display: flex;
+	align-items: center;
+	gap: var(--cr-list-row-gap);
+}
+/* What is said of it keeps its words whole at the line's end; its place gives way, cut, before they do */
+.cr-ui-item-card-end {
+	flex-shrink: 0;
+	margin-inline-start: auto;
+	white-space: nowrap;
+}
+/*
+ * Its words at a comment's size, run together, a step and a half under its
+ * place, cut after the lines a card shows: words with an ellipsis, and a
+ * suggestion's change, which is no line of words, at as tall
+ */
+.cr-ui-item-card-below {
+	display: -webkit-box;
+	max-height: calc(var(--cr-item-card-lines) * var(--cr-one-line));
+	margin-top: --spacing(1.5);
+	overflow: hidden;
+	font-size: var(--cr-comment-size);
+	line-height: var(--cr-comment-leading);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--cr-item-card-lines);
+}

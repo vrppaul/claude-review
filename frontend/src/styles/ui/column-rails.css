@@ -1,0 +1,53 @@
+/*
+ * What a column beside what is read leaves standing where it stood, put
+ * away (ColumnRail): the column narrowed, from its head to its foot or to
+ * the rail's own foot, so the way back is wherever the reader reaches for
+ * it, the pointer lighting all of it. Its head is the column's own height, ruled off as the column's is,
+ * its toggle in the middle, where it stood in the open column's head; under
+ * it what is behind it, coming in once the column has narrowed, in muted ink
+ */
+.cr-ui-column-rail {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	color: var(--cr-muted);
+}
+/* The keyboard's ring inside it: outside, what is read beside it would paint over it */
+.cr-ui-column-rail:focus-visible {
+	outline-offset: calc(-1 * var(--cr-focus-ring-width));
+}
+/*
+ * Its toggle stays on its spot at the outer edge while the column narrows
+ * and widens: as far in as the open toggle's icon, three steps of the head's
+ * room and the step its button leaves round it
+ */
+.cr-ui-column-rail-head {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	align-self: stretch;
+	height: var(--cr-head-row);
+	padding-inline: --spacing(4);
+	border-bottom: var(--cr-line) solid var(--color-base-300);
+	color: var(--color-base-content);
+}
+.cr-ui-side-column-right .cr-ui-column-rail-head {
+	justify-content: flex-end;
+}
+.cr-ui-column-rail-marks {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: --spacing(3);
+	padding-top: --spacing(3);
+}
+/* Put away by the reader, they come in once the column has narrowed */
+.cr-ui-column-rail-marks-coming {
+	transition: opacity var(--cr-coming-in) ease var(--cr-state-change);
+}
+@starting-style {
+	.cr-ui-column-rail-marks-coming {
+		opacity: 0;
+	}
+}

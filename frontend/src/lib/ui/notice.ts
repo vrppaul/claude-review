@@ -6,7 +6,8 @@
  * its words, and what can be done about it at its far end. Its words stand
  * at one size and in from its edges by one room in every bar, and a bar with
  * nothing to be done about it is as tall as one with a button in it, until
- * its words wrap (styles/ui.css): bars stacked above what is read line up.
+ * its words wrap (styles/ui/notices-and-callouts.css): bars stacked above
+ * what is read line up.
  */
 
 /**

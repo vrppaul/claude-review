@@ -1,0 +1,185 @@
+/*
+ * What the reader asked for and took back: its words muted and struck
+ * through in their turn (Turn), its head left as it was; the line under the
+ * turn that says so is TakenBack's
+ */
+.cr-ui-turn-taken-back .cr-ui-turn-body > :not(.cr-ui-turn-head) {
+	color: var(--cr-muted);
+	text-decoration: line-through;
+	text-decoration-thickness: var(--cr-line);
+}
+.cr-ui-taken-back-what {
+	font-weight: var(--font-weight-semibold);
+}
+
+/*
+ * Who is behind what is put away (SpeakerMark): their avatar at a turn's
+ * avatar size, and on its corner, at the bottom on the side words run to,
+ * what is said of them, ringed in the ground round it
+ */
+.cr-ui-speaker-mark {
+	position: relative;
+	display: inline-flex;
+	width: var(--cr-turn-avatar-size);
+}
+.cr-ui-speaker-mark-corner {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	border-radius: 50%;
+	box-shadow: var(--cr-shadow-mark-ring);
+}
+
+/*
+ * A conversation (Conversation), a thread's or the panel's with the agent,
+ * reads a turn to a row (Turn): the avatar of who said it, beside their
+ * name, how long ago, and what was said; and rows nobody says (TurnAside).
+ * A spine joins the avatars down the conversation. Each row draws its own
+ * piece of it, from its top into the room before the next row, so the spine
+ * holds whatever a row's height: it begins half an avatar down the first row
+ * and ends half an avatar down the last, at their avatars where those rows
+ * are turns.
+ */
+.cr-ui-conversation {
+	display: flex;
+	flex-direction: column;
+	gap: var(--cr-turn-row-gap);
+}
+.cr-ui-turn-row {
+	position: relative;
+}
+.cr-ui-turn-row::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: calc(-1 * var(--cr-turn-row-gap));
+	left: calc(var(--cr-turn-avatar-size) / 2);
+	width: var(--cr-line);
+	background: var(--cr-axis);
+}
+/* Its ends are the conversation's own first and last rows: the turns a fold holds (TurnsFold) are never one */
+.cr-ui-conversation > .cr-ui-turn-row:nth-child(1 of .cr-ui-turn-row)::before {
+	top: calc(var(--cr-turn-avatar-size) / 2);
+}
+.cr-ui-conversation > .cr-ui-turn-row:nth-last-child(1 of .cr-ui-turn-row)::before {
+	bottom: auto;
+	height: calc(var(--cr-turn-avatar-size) / 2);
+}
+/* The avatar (Avatar) fills the first column, and the spine stands by it */
+.cr-ui-turn {
+	display: grid;
+	grid-template-columns: var(--cr-turn-avatar-size) minmax(0, 1fr);
+	gap: var(--cr-turn-gap);
+	align-items: start;
+}
+.cr-ui-turn-body {
+	display: flex;
+	flex-direction: column;
+	gap: --spacing(1);
+	min-width: 0;
+	/* A word longer than the turn, a path or a pasted line, breaks where the turn ends: never scrolls it sideways */
+	overflow-wrap: anywhere;
+}
+/*
+ * Who said it, in plain words and bold, and when, quieter than what was
+ * said; as tall as the avatar beside it, so the name stands on its middle;
+ * wrapped on a narrow screen
+ */
+.cr-ui-turn-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: --spacing(2);
+	min-height: var(--cr-turn-avatar-size);
+	font-size: var(--text-xs);
+	color: var(--cr-faint);
+}
+.cr-ui-turn-name {
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-base-content);
+}
+/* What can be done to the turn, or how long it has been waited on, at the head's far end */
+.cr-ui-turn-head-end {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: --spacing(2);
+	margin-inline-start: auto;
+}
+.cr-ui-turn-agent .cr-ui-turn-name {
+	color: var(--cr-agent);
+}
+/*
+ * An answer lands in the agent's colour, a tint that fades, and leaves the words "new reply" behind. The tint is
+ * rounded and reaches past the turn, as a row's light reaches past its words; drawn behind the turn, it moves
+ * nothing as it goes
+ */
+.cr-ui-turn-landing {
+	isolation: isolate;
+}
+.cr-ui-turn-landing::after {
+	content: '';
+	position: absolute;
+	z-index: var(--cr-layer-behind);
+	inset: calc(--spacing(1.5) * -1) calc(--spacing(2) * -1);
+	border-radius: var(--radius-box);
+	animation: cr-land var(--cr-arrival) ease-out 1;
+}
+@keyframes cr-land {
+	0% {
+		background: var(--cr-agent-tint);
+	}
+	100% {
+		background: transparent;
+	}
+}
+/* A row nobody says (TurnAside): across the column, under its turn (TakenBack), or over the spine (TurnsFold) */
+.cr-ui-turn-aside-across {
+	display: flex;
+	align-items: center;
+	gap: --spacing(2);
+	padding-left: calc(var(--cr-turn-avatar-size) + var(--cr-turn-gap));
+}
+.cr-ui-turn-aside-on-the-spine {
+	display: flex;
+	align-items: center;
+	gap: var(--cr-turn-gap);
+}
+.cr-ui-turn-aside-on-the-spine > :not(.cr-ui-turn-aside-rule) {
+	position: relative;
+}
+.cr-ui-turn-aside-rule {
+	flex-grow: 1;
+	height: var(--cr-line);
+	background: var(--color-base-300);
+}
+/* Laid out only shown, so a browser taking "until found" for plain hidden hides the folded turns still */
+.cr-ui-turns-folded:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	gap: var(--cr-turn-row-gap);
+}
+/* Hidden, out of the flow, so no gap of theirs breaks the spine under the fold's row */
+.cr-ui-turns-folded[hidden] {
+	position: absolute;
+}
+/*
+ * That a turn was taken back (TakenBack): a line of its own under it on the
+ * tint of what cannot be undone, starting on the turn's words' edge, its
+ * piece of the spine kept on the avatars' line
+ */
+.cr-ui-turn-aside-taken-back {
+	display: flex;
+	align-items: center;
+	gap: --spacing(2);
+	margin-left: calc(var(--cr-turn-avatar-size) + var(--cr-turn-gap));
+	padding: --spacing(1.5) --spacing(3);
+	border-radius: var(--radius-box);
+	background-color: var(--cr-error-tint);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+}
+.cr-ui-turn-aside-taken-back::before {
+	left: calc(-1 * (var(--cr-turn-gap) + var(--cr-turn-avatar-size) / 2));
+}

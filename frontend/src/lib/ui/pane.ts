@@ -1,7 +1,7 @@
 /**
  * A pane: what the reader opens from a control, what the page puts by one
  * as a note, and a modal. Each is drawn on one ground, edge, corner and lift
- * (styles/ui.css), at one of a few widths, headed alike where it is headed.
+ * (styles/ui/panes.css), at one of a few widths, headed alike where it is headed.
  *
  * A pane that stands by a control is placed beside it, lined up with one of
  * its edges, and then fitted into what the reader sees where it is drawn:
