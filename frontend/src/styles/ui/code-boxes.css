@@ -1,0 +1,24 @@
+/*
+ * Code set apart to read or copy as written (CodeBox), on a quiet card: in
+ * the code's face, size and leading, quieter than the words round it, closer
+ * inside its edge than a card's words; a line wider than the box scrolls
+ * inside it
+ */
+.cr-ui-code-box {
+	overflow-x: auto;
+	padding: --spacing(2) --spacing(3);
+	color: var(--cr-muted);
+	font-family: var(--font-mono);
+	font-size: var(--cr-code-size);
+	line-height: var(--cr-code-leading);
+}
+/*
+ * A text read to the letter: its lines broken again where the box ends, so
+ * no word hides past its edge, in plain ink, as what matters most where it
+ * stands
+ */
+.cr-ui-code-box-wrapped {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	color: var(--color-base-content);
+}

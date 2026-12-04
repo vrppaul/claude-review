@@ -22,14 +22,6 @@
 	scroll-margin-top: var(--cr-top-room, 0);
 }
 
-/* A gap between hunks is a control, not a caption */
-.cr-expand {
-	color: var(--cr-control-text);
-}
-.cr-expand:disabled {
-	color: var(--cr-faint);
-}
-
 /*
  * A file says "here" when the agent brings the reader to it — by showing it,
  * or by naming it in what it said — in the agent's colour: the reader did not

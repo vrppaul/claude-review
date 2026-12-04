@@ -1,0 +1,10 @@
+/*
+ * A list of its own under a column's own rows (ListSection): its heading and
+ * its rows closer together than the section stands to the rows above it
+ */
+.cr-ui-list-section {
+	display: flex;
+	flex-direction: column;
+	gap: --spacing(1);
+	margin-top: --spacing(3);
+}

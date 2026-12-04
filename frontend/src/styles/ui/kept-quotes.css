@@ -1,0 +1,31 @@
+/*
+ * A copy kept of what something was written on (KeptQuote): a figure on the
+ * reading ground, edged as a pane, its caption ruled off above its lines,
+ * quieter than what is said under it
+ */
+.cr-ui-kept-quote {
+	margin: 0 0 --spacing(2);
+	overflow: hidden;
+	border: var(--cr-line) solid var(--cr-pane-edge);
+	border-radius: var(--radius-box);
+	background: var(--cr-ground-reading);
+}
+.cr-ui-kept-quote figcaption {
+	padding: --spacing(1) --spacing(3);
+	border-bottom: var(--cr-line) solid var(--cr-pane-edge);
+	color: var(--cr-muted);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+}
+.cr-ui-kept-quote-code,
+.cr-ui-kept-quote-words {
+	margin: 0;
+	padding: --spacing(1.5) --spacing(3);
+	color: var(--cr-muted);
+}
+.cr-ui-kept-quote-code {
+	overflow-x: auto;
+	font-family: var(--font-mono);
+	font-size: var(--cr-code-size);
+	line-height: var(--cr-code-leading);
+}

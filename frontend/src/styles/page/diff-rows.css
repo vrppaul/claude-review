@@ -45,6 +45,13 @@
 	height: var(--cr-gap-height);
 	border-block: var(--cr-hunk-rule) solid var(--color-base-300);
 }
+/* A gap between hunks is a control, not a caption */
+.cr-expand {
+	color: var(--cr-control-text);
+}
+.cr-expand:disabled {
+	color: var(--cr-faint);
+}
 
 /*
  * Diff rows.

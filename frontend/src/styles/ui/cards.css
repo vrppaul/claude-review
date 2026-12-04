@@ -158,3 +158,19 @@
 	text-overflow: ellipsis;
 	color: var(--cr-muted);
 }
+/* A card hanging under what it is about, lifted off it */
+.cr-ui-card-hanging {
+	position: relative;
+	box-shadow: var(--cr-shadow-hanging);
+}
+/*
+ * Its tail, where something drawn above it is what it is about: the arrow a
+ * pane points with (panes.css), out of its top, as far in from its left edge as
+ * where it hangs says
+ */
+.cr-ui-card-under-a-line::before {
+	left: var(--cr-card-tail-under-a-line);
+}
+.cr-ui-card-under-a-block::before {
+	left: var(--cr-card-tail-under-a-block);
+}

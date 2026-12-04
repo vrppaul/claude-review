@@ -1,0 +1,8 @@
+/* A question before something is lost (Confirmation), on one line, its answers a step closer to each other */
+.cr-ui-confirmation {
+	display: flex;
+	align-items: center;
+	gap: --spacing(4);
+	padding: --spacing(2) --spacing(2) --spacing(2) --spacing(3);
+	white-space: nowrap;
+}
