@@ -23,6 +23,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { seenIn } from '$lib/dom/in-sight';
 	import type { Spot } from '$lib/ui/pane';
 	import type { BlameStretch } from '$lib/utils/blame-stretches';
 	import { ageOf, calendarDate } from '$lib/utils/time';
@@ -45,13 +46,17 @@
 
 	/**
 	 * The spot of the run pressed, which the pane follows as the lines scroll: a row's height where the pointer
-	 * pressed, or the words where a key did. A run may be taller than the window, its first row out of sight.
+	 * pressed, or on the run's first row in sight where a key did. A run may be taller than the window.
 	 */
 	function pressedAt(event: MouseEvent & { currentTarget: HTMLButtonElement }): Spot {
 		const said = words;
 		if (said === undefined) return () => null;
-		const label = event.currentTarget.getBoundingClientRect();
-		const shift = event.detail === A_KEYS_PRESS ? 0 : shiftTo(event.clientY, said.getBoundingClientRect(), label);
+		const labelBox = event.currentTarget.getBoundingClientRect();
+		const wordsBox = said.getBoundingClientRect();
+		// A key's press has no place of its own
+		const pressedY =
+			event.detail === A_KEYS_PRESS ? seenIn(event.currentTarget).top + wordsBox.height * HALF : event.clientY;
+		const shift = shiftTo(pressedY, wordsBox, labelBox);
 		return () => shiftedBox(said, shift);
 	}
 

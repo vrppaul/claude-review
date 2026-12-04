@@ -60,8 +60,8 @@
 	 * in a list that would cut the pane, followed as a spot is but fitted again as what is under it scrolls, as a
 	 * trigger's pane is: it stands over the page, not in what scrolls. A spot is no control: what stands there is
 	 * pressed and picked out as if no pane stood by it. A control drawn apart says itself whether its pane is open,
-	 * and answers a press on it, which is no press outside the pane; where it is taller than the window, as a run's
-	 * label down many rows may be, the pane stands by the spot of it that was pressed.
+	 * and answers a press on it, which is no press outside the pane; where the spot of it pressed is given, as a
+	 * run's label down more rows than the window holds gives it, the pane stands by that spot.
 	 */
 	type StandsBy =
 		{ trigger: Snippet<[TriggerProps]> } | { at: Spot } | { control: HTMLElement; pressedAt?: Spot | undefined };
