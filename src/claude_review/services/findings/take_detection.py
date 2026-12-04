@@ -26,7 +26,7 @@ from claude_review.domain.findings import (
 )
 from claude_review.domain.interfaces import Detector, TreesRead
 from claude_review.domain.models import DiffFile, LineType
-from claude_review.domain.rules import Rule
+from claude_review.domain.rules import Rule, SourceRules
 from claude_review.services.code_names.timing import milliseconds_between
 
 log = structlog.get_logger()
@@ -92,9 +92,9 @@ class TakeDetection:
         self._detectors = detectors
 
     @property
-    def rules(self) -> list[Rule]:
-        """Every rule the detectors run, detector by detector, as each lists them."""
-        return [rule for detector in self._detectors for rule in detector.rules]
+    def sources(self) -> list[SourceRules]:
+        """Each detector, and every rule it runs, as it lists them."""
+        return [SourceRules(source=detector.source, rules=detector.rules) for detector in self._detectors]
 
     async def detect(self, take: int, tree: str, files: list[DiffFile]) -> TakeFindings:
         """The findings on the lines these files of a take added, in the order of the files and their lines, read.
@@ -135,7 +135,7 @@ class TakeDetection:
         at = await self._repository.blobs_at(self._root, tree, paths)
         # A file too large to read has no lines the review shows, and none a finding could stand on
         readable = [path for path in paths if path in at.object_ids]
-        found: dict[str, list[Declared]] = {detector.source: [] for detector in self._detectors}
+        found: dict[str, list[Declared]] = {detector.source.id: [] for detector in self._detectors}
         failed: set[str] = set()
         for batch in batched(readable, FILES_READ_AT_ONCE, strict=False):
             object_ids = [at.object_ids[path] for path in batch]
@@ -144,7 +144,7 @@ class TakeDetection:
                 FileToDetect(path=path, object_id=object_id, content=content)
                 for path, object_id, content in zip(batch, object_ids, contents, strict=True)
             ]
-            working = [detector for detector in self._detectors if detector.source not in failed]
+            working = [detector for detector in self._detectors if detector.source.id not in failed]
             for said in await asyncio.gather(*(_said_by(detector, handed) for detector in working)):
                 if said.failed:
                     failed.add(said.source)
@@ -159,18 +159,19 @@ class TakeDetection:
 
 async def _said_by(detector: Detector, files: list[FileToDetect]) -> DetectorSaid:
     """What a detector said of a batch of files by the rules it declares, or that it failed."""
+    source = detector.source.id
     try:
         detections = await detector.detect(files)
     except DetectorFailedError as failure:
-        log.warning("detector_failed", source=detector.source, reason=str(failure))
-        return DetectorSaid(source=detector.source, detections=[], failed=True)
+        log.warning("detector_failed", source=source, reason=str(failure))
+        return DetectorSaid(source=source, detections=[], failed=True)
     # What it says of any other rule is dropped: no reader could choose what its findings do
     declares = {rule.id: rule for rule in detector.rules}
     undeclared = sorted({detection.rule for detection in detections} - declares.keys())
     if undeclared:
-        log.warning("detector_rules_undeclared", source=detector.source, rules=undeclared)
+        log.warning("detector_rules_undeclared", source=source, rules=undeclared)
     return DetectorSaid(
-        source=detector.source,
+        source=source,
         detections=[
             Declared(detection=detection, rule=declares[detection.rule])
             for detection in detections

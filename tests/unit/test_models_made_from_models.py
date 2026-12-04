@@ -44,7 +44,7 @@ from claude_review.domain.story import CodeMovedOn, Chapter, KeptStory, LeftOut,
 from claude_review.presentation.schemas.records import GuideChange, SettingsChange
 from claude_review.services.code_names.found import FoundSoFar
 from claude_review.domain.findings import FindingsReading, TakeFindings
-from claude_review.domain.rules import Rule, RuleChoice
+from claude_review.domain.rules import Rule, RuleChoice, RuleSource, SourceRules
 from claude_review.services.findings.builtin.rules import RuleHit
 from claude_review.services.findings.take_detection import Declared
 from claude_review.presentation.schemas.refusal import FieldRefusal
@@ -193,6 +193,7 @@ NESTED = Rule(
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
 )
+BUILTIN_RULES_RUN = SourceRules(source=RuleSource(id="builtin", name="Built in"), rules=[NESTED])
 FOUND_IN_TAKE = TakeFindings(
     take=2,
     reading=FindingsReading.READ,
@@ -339,6 +340,12 @@ MADE = [
         source=FOUND_IN_TAKE,
         made=FOUND_IN_TAKE.shown({}),
         replaced={"findings"},
+    ),
+    MadeFrom(
+        what="a source's rules, as a reader's choices make them stand",
+        source=BUILTIN_RULES_RUN,
+        made=BUILTIN_RULES_RUN.standing({}),
+        replaced={"rules"},
     ),
     MadeFrom(
         what="a change of lines, its diff read",

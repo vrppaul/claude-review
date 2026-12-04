@@ -19,14 +19,20 @@
 	];
 	// From how many rules the list is headed by a filter: fewer are read at a glance
 	const FILTERED_FROM = 8;
-	// What a source of rules is called where it heads its rules; one not named here is called by its id, a linter's name
-	const SOURCE_NAMES: Record<string, string> = { builtin: 'Built in' };
 
 	const review = useReview();
 	const pane = review.settingsPane;
 
 	let typed = $state('');
 	const standing = $derived(review.rules.standing);
+	// Each source with the rules that answer what is typed; a source none of whose rules answers is left out
+	const shown = $derived(
+		standing.kind === 'read'
+			? standing.value
+					.map((source) => ({ ...source, rules: source.rules.filter((rule) => answers(rule, typed)) }))
+					.filter((source) => source.rules.length > 0)
+			: []
+	);
 
 	/** Whether a rule answers the words typed: in its name, its id or what it catches. */
 	function answers(rule: RuleStanding, words: string): boolean {
@@ -59,16 +65,15 @@
 			testId="rules"
 		/>
 	{:else}
-		{@const shown = standing.value.filter((rule) => answers(rule, typed))}
-		{#if standing.value.length >= FILTERED_FROM}
+		{#if review.rules.every.length >= FILTERED_FROM}
 			<Filter label="Filter the rules" placeholder="filter" testId="rules-filter" bind:value={typed} />
 		{/if}
 		<!-- The groups farther apart than the rules in one -->
 		<div class="flex flex-col gap-6">
-			{#each Map.groupBy(shown, (rule) => rule.source) as [source, rules] (source)}
+			{#each shown as source (source.id)}
 				<section class="flex flex-col gap-3">
-					<Heading tag="h3" heads="list">{SOURCE_NAMES[source] ?? source}</Heading>
-					{#each rules as rule (rule.id)}
+					<Heading tag="h3" heads="list" testId="rules-source">{source.name}</Heading>
+					{#each source.rules as rule (rule.id)}
 						<div {@attach (row: HTMLElement) => sightedIfPointed(row, rule.id)}>
 							<Setting label={rule.title} title={rule.catches} testId="rule-setting">
 								<Segmented label="{rule.title} in every review" size="xs" testId="rule-choice">

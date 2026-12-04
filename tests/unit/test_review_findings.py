@@ -21,7 +21,7 @@ from claude_review.domain.exceptions import UnknownRuleError
 from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
 from claude_review.domain.interfaces import GitError
 from claude_review.domain.models import BlobsAt, ReaderSettings, TreeState
-from claude_review.domain.rules import Rule, RuleChoice
+from claude_review.domain.rules import Rule, RuleChoice, RuleSource, SourceRules
 from claude_review.domain.page_events import FindingsChanged, ReviewEnded
 from claude_review.services.review.content_sources import CodeRead, FixedSource, content_source
 from claude_review.services.review.review_content import ReviewContent
@@ -107,8 +107,8 @@ class SourceOfTheTest(FindingsSource):
 
     @property
     @override
-    def rules(self) -> list[Rule]:
-        return EVERY_RULE
+    def sources(self) -> list[SourceRules]:
+        return [SourceRules(source=RuleSource(id="builtin", name="Built in"), rules=EVERY_RULE)]
 
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:

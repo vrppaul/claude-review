@@ -1,5 +1,5 @@
 /** What the review's rules found, as the review holds it and sends it to the page. */
-import type { Finding, RuleStanding, TakeFindings } from '$lib/types';
+import type { Finding, RuleStanding, SourceStanding, TakeFindings } from '$lib/types';
 import { FIRST_TAKE } from './diff';
 
 /** A function defined inside another, on line 1 of a file, its rule sending it by itself, unless a test says otherwise. */
@@ -27,10 +27,14 @@ export function takeFindings(given: Partial<TakeFindings> = {}): TakeFindings {
 export function ruleStanding(given: Partial<RuleStanding> = {}): RuleStanding {
 	return {
 		id: 'builtin/nested-function',
-		source: 'builtin',
 		title: 'Function inside a function',
 		catches: 'A helper defined in the body of another function',
 		choice: 'send',
 		...given
 	};
+}
+
+/** The review's own rules, as the review names their source: these, unless a test says otherwise. */
+export function builtinRules(rules: RuleStanding[], given: Partial<SourceStanding> = {}): SourceStanding {
+	return { id: 'builtin', name: 'Built in', rules, ...given };
 }

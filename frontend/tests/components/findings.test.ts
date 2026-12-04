@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import FileSection from '$lib/components/FileSection.svelte';
+import ReviewHeader from '$lib/components/ReviewHeader.svelte';
 import { addedLine, contextLine, diffFile, hunk, removedLine } from '../diff';
 import { finding, takeFindings } from '../findings';
 import { inReview, openReview } from '../review';
@@ -88,8 +89,9 @@ describe('the card of what the rules found on a line', () => {
 		expect(document.activeElement).toBe(screen.getByTestId('finding-tag'));
 	});
 
-	it('opens Settings on its page of rules, on the rule it found', async () => {
+	it('opens Settings on its page of rules, on the rule it found, the keyboard on its way back', async () => {
 		const review = openReview({ files: [file], findings: takeFindings({ findings: [NESTED] }) });
+		render(ReviewHeader, inReview(review));
 		render(FileSection, inReview(review, { file }));
 		await userEvent.click(await screen.findByTestId('finding-tag'));
 
@@ -101,5 +103,6 @@ describe('the card of what the rules found on a line', () => {
 			'rules',
 			NESTED.rule
 		]);
+		expect(document.activeElement).toBe(screen.getByTestId('settings-menu-back'));
 	});
 });

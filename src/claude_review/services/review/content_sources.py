@@ -45,7 +45,7 @@ from claude_review.domain.models import (
     VersionOnOffer,
     path_before_in,
 )
-from claude_review.domain.rules import Rule
+from claude_review.domain.rules import SourceRules
 from claude_review.services.anchor_service import LineAnchorHandler, TakeRead, TakeUnread
 from claude_review.services.code_history import CodeHistory
 from claude_review.services.code_names.found import read_names_found
@@ -461,8 +461,8 @@ class RepositorySource(ContentSource):
 
     @property
     @override
-    def rules(self) -> list[Rule]:
-        return self._detection.rules
+    def sources(self) -> list[SourceRules]:
+        return self._detection.sources
 
     @override
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
@@ -656,7 +656,7 @@ class FixedSource(ContentSource):
 
     @property
     @override
-    def rules(self) -> list[Rule]:
+    def sources(self) -> list[SourceRules]:
         """None: nothing is looked for in what was read once."""
         return []
 

@@ -11,7 +11,7 @@ from typing import override
 from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect, FindingsReading
 from claude_review.domain.interfaces import Detector
 from claude_review.domain.models import DiffFile, FilesRead
-from claude_review.domain.rules import Rule, RuleChoice
+from claude_review.domain.rules import Rule, RuleChoice, RuleSource
 from claude_review.services.findings.take_detection import FILES_READ_AT_ONCE, TakeDetection
 from tests.helpers import added_line, context_line, diff_file, removed_line
 from tests.without_git import TreesHeld
@@ -32,14 +32,14 @@ class DetectorOfTheTest(Detector):
     """A detector that says what the test told it of every file it is handed, and keeps the paths handed to it."""
 
     def __init__(self, source: str, said: list[Detection], declares: list[str] = EVERY_RULE) -> None:
-        self._source = source
+        self._source = RuleSource(id=source, name="A detector of the test")
         self._said = said
         self._declares = declares
         self.handed: list[str] = []
 
     @property
     @override
-    def source(self) -> str:
+    def source(self) -> RuleSource:
         return self._source
 
     @property

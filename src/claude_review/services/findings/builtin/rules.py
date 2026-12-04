@@ -14,7 +14,7 @@ from tree_sitter import Language, Node, Query, QueryCursor
 
 from claude_review.domain.findings import Detection
 from claude_review.domain.models import FIRST_LINE
-from claude_review.domain.rules import SOURCE_ENDS, Rule, RuleChoice, RuleId
+from claude_review.domain.rules import SOURCE_ENDS, Rule, RuleChoice, RuleId, RuleSource
 from claude_review.services.code_names.languages import (
     JAVASCRIPT_LANGUAGE,
     NAME_CAPTURE,
@@ -26,10 +26,10 @@ from claude_review.services.code_names.languages import (
 )
 from claude_review.services.code_names.reading import ReadCode
 
-# Whose rules these are: the first part of each one's id
-BUILTIN_SOURCE = "builtin"
+# Whose rules these are: the first part of each one's id, and what the reader knows them as
+BUILTIN_SOURCE = RuleSource(id="builtin", name="Built in")
 NESTED_FUNCTION = Rule(
-    id=f"{BUILTIN_SOURCE}{SOURCE_ENDS}nested-function",
+    id=f"{BUILTIN_SOURCE.id}{SOURCE_ENDS}nested-function",
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,

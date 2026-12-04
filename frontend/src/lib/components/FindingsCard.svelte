@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { useReview } from '$lib/review/context';
 	import type { Finding } from '$lib/types';
 	import Button from '$lib/ui/Button.svelte';
@@ -34,14 +33,13 @@
 	const under = $derived<UnderHead>({ voice: 'reader', says: goingWithTheRound });
 
 	/**
-	 * Close the card, and once it has given its tag the keyboard back, open Settings on its page of rules, on the
-	 * first rule found here: opened first, Settings would lose the keyboard to the tag and close.
+	 * Close the card and open Settings on its page of rules, on the first rule found here, which keeps the keyboard:
+	 * the card gives it back only from nothing. The rule is read first, as what the card was handed goes with it.
 	 */
-	async function toRules(): Promise<void> {
+	function toRules(): void {
+		const pointed = found[0].rule;
 		close();
-		await tick();
-		await tick();
-		review.settingsPane.showRules(found[0].rule);
+		review.settingsPane.showRules(pointed);
 	}
 
 	/** How many of what was found go with the reader's round by the rules that found them, in words. */
@@ -58,7 +56,7 @@
 {#snippet goingWithTheRound()}
 	<Icon name="round" size="xs" />
 	<span class="min-w-0 flex-1">{goingSaid(rules.length, found.length, goes)}</span>
-	<Button tone="quiet" size="xs" testId="finding-set-up-rules" onclick={() => void toRules()}>Set up rules</Button>
+	<Button tone="quiet" size="xs" testId="finding-set-up-rules" onclick={toRules}>Set up rules</Button>
 {/snippet}
 
 <!-- What the rules found on a line, in a card by the line's tag, opened by it or by the words underlined: drawn apart

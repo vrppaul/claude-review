@@ -4,7 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import ReviewHeader from '$lib/components/ReviewHeader.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import { diffResponse } from '../diff';
-import { ruleStanding } from '../findings';
+import { builtinRules, ruleStanding } from '../findings';
 import { keepingSettings, takingStoryAskings, type FakeServer } from '../fake-server';
 import { inReview, openReview, settingsWritingStories } from '../review';
 import { settled } from '../settled';
@@ -18,7 +18,7 @@ describe('the settings', () => {
 		server = takingStoryAskings();
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
-		server.answer('GET /api/rules', { rules: [] });
+		server.answer('GET /api/rules', { sources: [] });
 		review = openReview();
 	});
 
@@ -140,14 +140,18 @@ describe('the settings', () => {
 describe('the rules on added lines', () => {
 	const NESTED = ruleStanding();
 	const PASSES_ON = ruleStanding({ id: 'builtin/pass-through', title: 'Passes its call on', choice: 'show' });
-	const SHORT_NAME = ruleStanding({ id: 'builtin/short-name', title: 'Short name' });
+	const SHORT_NAME = ruleStanding({ id: 'ruff/short-name', title: 'Short name' });
+	// A linter's rules besides the review's own, by the name the review gives it
+	const RUFF = { id: 'ruff', name: 'Ruff' };
 	let server: FakeServer;
 
 	beforeEach(() => {
 		server = takingStoryAskings();
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
-		server.answer('GET /api/rules', { rules: [NESTED, PASSES_ON, SHORT_NAME] });
+		server.answer('GET /api/rules', {
+			sources: [builtinRules([NESTED, PASSES_ON]), builtinRules([SHORT_NAME], RUFF)]
+		});
 	});
 
 	/** Open Settings in the header of a review of a change, and let the rules be read. */
@@ -159,12 +163,13 @@ describe('the rules on added lines', () => {
 		return { user, ...drawn };
 	}
 
-	it('say in Settings how many send by themselves, and list each on their page with what it does', async () => {
+	it('say in Settings how many send by themselves, and list each on their page under its source', async () => {
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
 		expect(getByTestId('rules-setting').textContent).toContain('2 of 3 send by themselves');
 
 		await user.click(getByTestId('set-up-rules'));
 
+		expect(getAllByTestId('rules-source').map((source) => source.textContent.trim())).toEqual(['Built in', 'Ruff']);
 		expect(getAllByTestId('rule-setting').map((rule) => rule.textContent.replace(/\s+/g, ' ').trim())).toEqual([
 			'Function inside a function SendShowOff',
 			'Passes its call on SendShowOff',
@@ -178,7 +183,9 @@ describe('the rules on added lines', () => {
 	});
 
 	it('keep what the reader chose a rule’s findings do, and say it as the review then does', async () => {
-		server.answerWith('PUT /api/rules', () => ({ rules: [{ ...NESTED, choice: 'off' }, PASSES_ON, SHORT_NAME] }));
+		server.answerWith('PUT /api/rules', () => ({
+			sources: [builtinRules([{ ...NESTED, choice: 'off' }, PASSES_ON]), builtinRules([SHORT_NAME], RUFF)]
+		}));
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
 		await user.click(getByTestId('set-up-rules'));
 

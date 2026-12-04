@@ -2396,8 +2396,6 @@ export interface components {
         RuleStanding: {
             /** Id */
             id: string;
-            /** Source */
-            source: string;
             /** Title */
             title: string;
             /** Catches */
@@ -2406,12 +2404,13 @@ export interface components {
         };
         /**
          * RulesStanding
-         * @description Response for GET and PUT /api/rules — every rule the review's detectors run, in the order they list them, and
-         *     what each one's findings do for the reader now. A review of files or of a conversation runs none.
+         * @description Response for GET and PUT /api/rules — each of the review's detectors and every rule it runs, in the order they
+         *     list them, with what each one's findings do for the reader now. A review of files or of a conversation runs
+         *     none.
          */
         RulesStanding: {
-            /** Rules */
-            rules: components["schemas"]["RuleStanding"][];
+            /** Sources */
+            sources: components["schemas"]["SourceStanding"][];
         };
         /**
          * SaidAsHanded
@@ -2546,6 +2545,18 @@ export interface components {
          * @enum {string}
          */
         ShownTheme: "light" | "dark";
+        /**
+         * SourceStanding
+         * @description A detector of the review, and every rule it runs with what its findings do for the reader now.
+         */
+        SourceStanding: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Rules */
+            rules: components["schemas"]["RuleStanding"][];
+        };
         /**
          * StaleStep
          * @description A step of the story told whose code a round changed after it was told: its chapter, its file, its lines now.

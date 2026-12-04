@@ -99,7 +99,9 @@ export type Finding = Schemas['Finding'];
 export type RuleChoice = Schemas['RuleChoice'];
 /** A rule the review's detectors run, and what its findings do for the reader now. */
 export type RuleStanding = Schemas['RuleStanding'];
-/** Every rule the review's detectors run, and what each one's findings do for the reader now. */
+/** A detector of the review by the name the reader knows it by, and every rule it runs as it stands now. */
+export type SourceStanding = Schemas['SourceStanding'];
+/** Each of the review's detectors and every rule it runs, with what each one's findings do for the reader now. */
 export type RulesStanding = Schemas['RulesStanding'];
 
 /** Who wrote a turn: the reader, or whoever answers for the change. */

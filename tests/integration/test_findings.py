@@ -67,15 +67,16 @@ async def test_a_retake_pushes_that_its_take_is_being_read_and_then_its_findings
     assert [found.line for found in read.findings] == [2, 7, 12]
 
 
-async def test_the_rules_are_served_each_with_what_its_findings_do_until_the_reader_chooses(
+async def test_the_rules_are_served_by_their_named_sources_each_with_what_its_findings_do_until_the_reader_chooses(
     tmp_git_repo: Path, reviews: ReviewFactory
 ) -> None:
     with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
         served = review_page.get(RULES_ROUTE).json()
 
-    assert [(rule["id"], rule["source"], rule["choice"]) for rule in served["rules"]] == [
-        (NESTED_FUNCTION, "builtin", "send")
-    ]
+    assert [
+        (source["id"], source["name"], [(rule["id"], rule["choice"]) for rule in source["rules"]])
+        for source in served["sources"]
+    ] == [("builtin", "Built in", [(NESTED_FUNCTION, "send")])]
 
 
 async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_as_chosen(
@@ -89,7 +90,10 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
         rules = review_page.get(RULES_ROUTE).json()
         findings = review_page.get(FINDINGS_ROUTE).json()
 
-    assert ([rule["choice"] for rule in rules["rules"]], [found["sends"] for found in findings["findings"]]) == (
+    assert (
+        [rule["choice"] for rule in rules["sources"][0]["rules"]],
+        [found["sends"] for found in findings["findings"]],
+    ) == (
         ["show"],
         [False, False],
     )

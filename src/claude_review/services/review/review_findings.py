@@ -21,7 +21,7 @@ from claude_review.domain.findings import FindingsShown, TakeFindings
 from claude_review.domain.interfaces import PageChannel, RecordChange
 from claude_review.domain.models import FIRST_TAKE, ReaderSettings
 from claude_review.domain.page_events import FindingsChanged
-from claude_review.domain.rules import Rule, RuleChoice, RuleId, RuleStanding, choice_of
+from claude_review.domain.rules import RuleChoice, RuleId, SourceRules, SourceStanding
 from claude_review.services.reader_record_service import ReaderRecordService
 from claude_review.services.review.review_content import ReviewContent
 from claude_review.services.review.review_lifetime import ReviewLifetime
@@ -34,8 +34,8 @@ class FindingsSource(ABC):
 
     @property
     @abstractmethod
-    def rules(self) -> list[Rule]:
-        """Every rule its detectors run, in the order they list them."""
+    def sources(self) -> list[SourceRules]:
+        """Each of its detectors, and every rule it runs, in the order they list them."""
 
     @abstractmethod
     async def findings_of(self, content: ReviewContent) -> TakeFindings:
@@ -82,23 +82,24 @@ class ReviewFindings:
         """The findings of the take on screen, as the reader chose each rule's findings do."""
         return self._held.shown(await self._chosen())
 
-    async def rules(self) -> list[RuleStanding]:
-        """Every rule the review's detectors run, and what its findings do for the reader now."""
-        return _standing(self._source.rules, await self._chosen())
+    async def rules(self) -> list[SourceStanding]:
+        """Each of the review's detectors, and every rule it runs with what its findings do for the reader now."""
+        chosen = await self._chosen()
+        return [source.standing(chosen) for source in self._source.sources]
 
-    async def choose(self, rule: RuleId, choice: RuleChoice) -> list[RuleStanding]:
+    async def choose(self, rule: RuleId, choice: RuleChoice) -> list[SourceStanding]:
         """Keep what the reader chose a rule's findings do, for every review, and show the pages the findings again.
 
         Raises:
             UnknownRuleError: if none of the review's detectors runs the rule.
         """
-        if rule not in {known.id for known in self._source.rules}:
+        if rule not in {known.id for source in self._source.sources for known in source.rules}:
             msg = f"No rule {rule} is run in this review"
             raise UnknownRuleError(msg)
         async with self._showing:
             chosen = (await self._settings.change(RuleChosen(rule=rule, choice=choice))).rule_choices
             self._page.tell(FindingsChanged(findings=self._held.shown(chosen)))
-        return _standing(self._source.rules, chosen)
+        return [source.standing(chosen) for source in self._source.sources]
 
     def look_at(self, content: ReviewContent) -> None:
         """Begin reading a take for findings, in place of any take still being read, and tell the pages."""
@@ -140,11 +141,6 @@ class ReviewFindings:
     async def _chosen(self) -> dict[RuleId, RuleChoice]:
         """What the reader chose each rule's findings do, as their settings now say."""
         return (await self._settings.current()).rule_choices
-
-
-def _standing(rules: list[Rule], chosen: dict[RuleId, RuleChoice]) -> list[RuleStanding]:
-    """Each rule, and what its findings do for a reader who made these choices."""
-    return [RuleStanding(rule=rule, choice=choice_of(rule, chosen)) for rule in rules]
 
 
 def _log_failure(take: int, read: asyncio.Future[TakeFindings]) -> None:

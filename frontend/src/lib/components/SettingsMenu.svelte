@@ -57,10 +57,10 @@
 		setUpRules?.focus();
 	}
 	const rulesSaid = $derived.by(() => {
-		const standing = review.rules.standing;
-		if (standing.kind !== 'read') return RULES_UNREAD;
-		const sending = standing.value.filter((rule) => rule.choice === 'send').length;
-		return `${sending} of ${standing.value.length} send by themselves`;
+		if (review.rules.standing.kind !== 'read') return RULES_UNREAD;
+		const rules = review.rules.every;
+		const sending = rules.filter((rule) => rule.choice === 'send').length;
+		return `${sending} of ${rules.length} send by themselves`;
 	});
 
 	// The rules are read each time the pane opens: a choice is the reader's in every review, made in another too

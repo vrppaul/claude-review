@@ -73,8 +73,6 @@ class RuleStanding(Schema):
     """A rule the review's detectors run, and what its findings do for the reader now."""
 
     id: str
-    # The detector that runs it: `builtin`
-    source: str
     title: str
     # What it catches, in a line
     catches: str
@@ -84,22 +82,40 @@ class RuleStanding(Schema):
     def from_domain(cls, standing: rules.RuleStanding) -> Self:
         return cls(
             id=standing.rule.id,
-            source=standing.rule.source,
             title=standing.rule.title,
             catches=standing.rule.catches,
             choice=standing.choice,
         )
 
 
-class RulesStanding(Schema):
-    """Response for GET and PUT /api/rules — every rule the review's detectors run, in the order they list them, and
-    what each one's findings do for the reader now. A review of files or of a conversation runs none."""
+class SourceStanding(Schema):
+    """A detector of the review, and every rule it runs with what its findings do for the reader now."""
 
+    # What each of its rules' ids begins with: `builtin`
+    id: str
+    # What the reader knows it by: `Built in`
+    name: str
     rules: list[RuleStanding]
 
     @classmethod
-    def from_domain(cls, standing: list[rules.RuleStanding]) -> Self:
-        return cls(rules=[RuleStanding.from_domain(rule_standing) for rule_standing in standing])
+    def from_domain(cls, standing: rules.SourceStanding) -> Self:
+        return cls(
+            id=standing.source.id,
+            name=standing.source.name,
+            rules=[RuleStanding.from_domain(rule_standing) for rule_standing in standing.rules],
+        )
+
+
+class RulesStanding(Schema):
+    """Response for GET and PUT /api/rules — each of the review's detectors and every rule it runs, in the order they
+    list them, with what each one's findings do for the reader now. A review of files or of a conversation runs
+    none."""
+
+    sources: list[SourceStanding]
+
+    @classmethod
+    def from_domain(cls, standing: list[rules.SourceStanding]) -> Self:
+        return cls(sources=[SourceStanding.from_domain(source_standing) for source_standing in standing])
 
 
 class RuleChoiceRequest(Schema):

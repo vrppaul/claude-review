@@ -17,6 +17,7 @@ SOURCE_ENDS = "/"
 NAME_WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
 RULE_ID = rf"^{NAME_WORDS}{re.escape(SOURCE_ENDS)}{NAME_WORDS}$"
 RuleId = Annotated[str, Field(pattern=RULE_ID)]
+SourceId = Annotated[str, Field(pattern=rf"^{NAME_WORDS}$")]
 
 
 class RuleChoice(StrEnum):
@@ -43,10 +44,15 @@ class Rule(BaseModel):
     catches: str
     by_default: RuleChoice
 
-    @property
-    def source(self) -> str:
-        """Whose rule it is: the detector that runs it."""
-        return self.id.partition(SOURCE_ENDS)[0]
+
+class RuleSource(BaseModel):
+    """Whose rules they are: a detector, by the id each of its rules' ids begins with, and the name the reader knows
+    it by."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: SourceId
+    name: str
 
 
 class RuleStanding(BaseModel):
@@ -56,6 +62,30 @@ class RuleStanding(BaseModel):
 
     rule: Rule
     choice: RuleChoice
+
+
+class SourceStanding(BaseModel):
+    """A source, and each of its rules with what its findings do for this reader now."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source: RuleSource
+    rules: list[RuleStanding]
+
+
+class SourceRules(BaseModel):
+    """A source, and every rule it runs, as each says itself."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source: RuleSource
+    rules: list[Rule]
+
+    def standing(self, chosen: dict[RuleId, RuleChoice]) -> SourceStanding:
+        """The source's rules, each with what its findings do for a reader who made these choices."""
+        return SourceStanding(
+            source=self.source, rules=[RuleStanding(rule=rule, choice=choice_of(rule, chosen)) for rule in self.rules]
+        )
 
 
 def choice_of(rule: Rule, chosen: dict[RuleId, RuleChoice]) -> RuleChoice:
