@@ -326,6 +326,25 @@ class Review:
         """
         return await self._findings.choose(rule, choice)
 
+    async def choose_finding(self, fingerprint: str, *, goes: bool) -> None:
+        """Keep whether the reader chose a finding go with their next round, and show the pages the findings again.
+
+        Raises:
+            UnknownFindingError: if the take on screen holds no such finding.
+            FindingSentError: if a round sent it already.
+        """
+        await self._findings.choose_goes(fingerprint, goes=goes)
+        await self._keep()
+
+    async def call_finding_not_useful(self, fingerprint: str, *, not_useful: bool) -> None:
+        """Keep that the reader called a finding not useful, or took that back, and show the pages the findings again.
+
+        Raises:
+            UnknownFindingError: if the take on screen holds no such finding.
+        """
+        await self._findings.call_not_useful(fingerprint, not_useful=not_useful)
+        await self._keep()
+
     async def follow(self, anchors: list[Anchor]) -> list[Anchor]:
         """Where each anchor is in the content and the story as they now stand, or that what it was on is gone."""
         found = await self._anchors_reading(anchors)
@@ -343,7 +362,7 @@ class Review:
         kept = await self._record.opening()
         self._rounds.catch_up(kept.round)
         await self._source.open(self._rounds)
-        self._findings.go_on_from(kept.findings_sent)
+        self._findings.go_on_from(kept.findings)
         self._findings.look_at(self._source.content)
         self._tell_asking(
             await self._story.open(
@@ -533,16 +552,20 @@ class Review:
         self._check_threads(threads)
 
         number = self._rounds.current
+        findings = self._findings.send(number, chosen)
         result = self._formatter.format(
             self._hand_over(threads),
             body,
-            findings=self._findings.send(number, chosen),
+            findings=findings,
             round_number=number,
             anchors=self._anchors_of_the_diff,
         )
         # The reader's turn in the panel, whose id the agent's answer names, as an answer names a message
         sent = self._conversation.round_sent(
-            number=number, summary=(body or "").strip(), threads=[thread.thread_id for thread in threads]
+            number=number,
+            summary=(body or "").strip(),
+            threads=[thread.thread_id for thread in threads],
+            findings=len(findings),
         )
         self._tell_held(sent)
         submission = RoundSubmission(
@@ -696,8 +719,8 @@ class Review:
         log.info("story_stopped")
 
     async def _keep(self) -> None:
-        """Keep what the review would go on from if it were opened again now: its round, its story, and the findings
-        its rounds sent.
+        """Keep what the review would go on from if it were opened again now: its round, its story, and what the reader
+        chose for its findings and the rounds that sent them.
 
         Nothing once its reader finished it: it is forgotten as its serving
         ends, and a record written after would bring it back. However else
@@ -709,7 +732,7 @@ class Review:
                     round=self._rounds.current,
                     story=self._story.kept,
                     story_wanted=self._story.wanted,
-                    findings_sent=self._findings.sent,
+                    findings=self._findings.kept,
                 )
             )
 

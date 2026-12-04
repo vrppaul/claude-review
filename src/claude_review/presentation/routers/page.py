@@ -13,6 +13,7 @@ from claude_review.domain.exceptions import (
     FileNotInBaseError,
     FileNotInReviewError,
     FileUnreadableError,
+    FindingSentError,
     HandedWordsChangedError,
     ImageAlreadySentError,
     ImageRefusedError,
@@ -27,6 +28,7 @@ from claude_review.domain.exceptions import (
     ReviewEndedError,
     TakeNotWrittenError,
     UnknownBlobError,
+    UnknownFindingError,
     UnknownImageError,
     UnknownRuleError,
     UnknownVersionError,
@@ -60,7 +62,13 @@ from claude_review.presentation.schemas.content import (
     VersionsResponse,
     where_from_domain,
 )
-from claude_review.presentation.schemas.findings import RuleChoiceRequest, RulesStanding, TakeFindings
+from claude_review.presentation.schemas.findings import (
+    FindingGoesRequest,
+    FindingNotUsefulRequest,
+    RuleChoiceRequest,
+    RulesStanding,
+    TakeFindings,
+)
 from claude_review.presentation.schemas.line_history import BlameResponse, LineHistoryResponse
 from claude_review.presentation.schemas.story import StoryHeld, StoryResponse
 from claude_review.presentation.schemas.threads import (
@@ -399,6 +407,28 @@ async def choose_rule(request: RuleChoiceRequest, review: ReviewDep) -> RulesSta
     """Keep what the reader chose a rule's findings do, in this review and every later one, and push the findings
     shown as it now says."""
     return RulesStanding.from_domain(await review.choose_rule(request.rule, request.choice))
+
+
+@router.put(
+    "/findings/{fingerprint}/goes",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=refusals(UnknownFindingError, FindingSentError, takes=Takes.JSON_BODY),
+)
+async def choose_finding(fingerprint: SafeId, request: FindingGoesRequest, review: ReviewDep) -> None:
+    """Keep whether the reader chose a finding of the take on screen go with their next round, whatever its rule
+    says, and push the findings as they now stand. A finding a round sent is chosen for no more."""
+    await review.choose_finding(fingerprint, goes=request.goes)
+
+
+@router.put(
+    "/findings/{fingerprint}/not-useful",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses=refusals(UnknownFindingError, takes=Takes.JSON_BODY),
+)
+async def call_finding_not_useful(fingerprint: SafeId, request: FindingNotUsefulRequest, review: ReviewDep) -> None:
+    """Keep that the reader called a finding of the take on screen not useful in this review, or took that back, and
+    push the findings as they now stand: one not useful goes with no round."""
+    await review.call_finding_not_useful(fingerprint, not_useful=request.not_useful)
 
 
 @router.post("/anchors/follow", responses=refusals(takes=Takes.JSON_BODY))

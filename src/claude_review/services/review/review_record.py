@@ -61,5 +61,5 @@ class ReviewRecord:
             round=FIRST_ROUND,
             story=None,
             story_wanted=settings.story_writing is StoryWriting.AS_THE_REVIEW_OPENS,
-            findings_sent={},
+            findings={},
         )

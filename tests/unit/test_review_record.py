@@ -13,7 +13,7 @@ from claude_review.services.reader_record_service import ReaderRecordService
 from claude_review.services.review.review_record import ReviewRecord
 
 # A review in its first round, with no story told
-NOTHING_TOLD = KeptReview(round=FIRST_ROUND, story=None, story_wanted=False, findings_sent={})
+NOTHING_TOLD = KeptReview(round=FIRST_ROUND, story=None, story_wanted=False, findings={})
 
 
 class DiskFull[Record: BaseModel](RecordStore[Record]):

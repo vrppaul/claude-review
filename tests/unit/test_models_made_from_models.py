@@ -43,7 +43,7 @@ from claude_review.domain.models import (
 from claude_review.domain.story import CodeMovedOn, Chapter, KeptStory, LeftOut, Step, StepNow, StoryAsking
 from claude_review.presentation.schemas.records import GuideChange, SettingsChange
 from claude_review.services.code_names.found import FoundSoFar
-from claude_review.domain.findings import FindingsReading, TakeFindings
+from claude_review.domain.findings import FindingKept, FindingsReading, TakeFindings
 from claude_review.domain.rules import Rule, RuleChoice, RuleSource, SourceRules
 from claude_review.services.findings.builtin.rules import RuleHit
 from claude_review.services.findings.take_detection import Declared
@@ -159,7 +159,7 @@ ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=None, stopped=False)
 TAKEN_ASKING = StoryAsking(asked_at=ASKED_AT, taken_at=TAKEN_AT, stopped=False)
 # A round sent and waiting in the agent's inbox, which an agent takes a few seconds later
 ROUND_SENT = RoundInPanel(
-    said_id="round-1", number=2, summary="Names first.", at=ASKED_AT, threads=[], taken_at=None, ended=None
+    said_id="round-1", number=2, summary="Names first.", at=ASKED_AT, threads=[], findings=2, taken_at=None, ended=None
 )
 # A story kept as it was told, in the first round, and a round's work that moved the code on under it
 KEPT_STORY = KeptStory(told=TOLD_STORY, told_on="a tree written down", round=1, moved_on=None)
@@ -200,6 +200,8 @@ FOUND_IN_TAKE = TakeFindings(
     findings=[Declared(detection=DETECTION, rule=NESTED).found("0a1b2c3d4e5f6a7b-0")],
     failed=["fake"],
 )
+# What the review keeps of a finding, with everything it may keep: chosen, called not useful, sent
+FINDING_KEPT = FindingKept(goes=True, not_useful=True, sent_in_round=1)
 # A commit that changed some lines, as git wrote what it did to them, and the same read into hunks
 LINES_CHANGE_WRITTEN = LinesChangeWritten(
     commit=Commit(sha="0a1b2c3d", author="Test", at=ASKED_AT, summary="rework the middle"),
@@ -340,6 +342,30 @@ MADE = [
         source=FOUND_IN_TAKE,
         made=FOUND_IN_TAKE.shown({}, {}),
         replaced={"findings"},
+    ),
+    MadeFrom(
+        what="a finding kept, as the reader chose whether it goes",
+        source=FINDING_KEPT,
+        made=FINDING_KEPT.chosen(goes=False),
+        replaced={"goes"},
+    ),
+    MadeFrom(
+        what="a finding kept, as the reader called it not useful or took that back",
+        source=FINDING_KEPT,
+        made=FINDING_KEPT.called(not_useful=False),
+        replaced={"not_useful"},
+    ),
+    MadeFrom(
+        what="a finding kept, as sent with a round",
+        source=FINDING_KEPT,
+        made=FINDING_KEPT.sent_with(2),
+        replaced={"sent_in_round"},
+    ),
+    MadeFrom(
+        what="a finding, as a page is shown it by what the review keeps of it",
+        source=FINDING_KEPT,
+        made=FINDING_KEPT.shown(FOUND_IN_TAKE.findings[0], rule_sends=True),
+        replaced={"finding", "goes", "rule_sends"},
     ),
     MadeFrom(
         what="a source's rules, as a reader's choices make them stand",

@@ -32,6 +32,7 @@ RETAKE_ROUTE = "/api/retake"
 RULES_ROUTE = "/api/rules"
 FINDINGS_ROUTE = "/api/findings"
 SUBMIT_ROUTE = "/api/submit"
+CONVERSATION_ROUTE = "/api/conversation"
 FINDINGS_HEADING = "### Found by the rules on added lines"
 # The reader's choice that a function inside a function goes with their round by itself: no rule does until chosen
 SENT_BY_ITSELF = {"rule": NESTED_FUNCTION, "choice": "send"}
@@ -128,6 +129,46 @@ async def test_a_round_sends_the_findings_of_a_rule_the_reader_has_send_by_itsel
         sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
 
     assert sent["markdown"] == f"## Code Review Comments\n\nHave a look.\n\n{SENT_NESTED}"
+
+
+async def test_a_finding_the_reader_chose_to_send_goes_with_the_round_and_the_round_in_the_panel_counts_it(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    """No rule sends its findings until the reader chooses; one finding chosen goes all the same."""
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", "kept")
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        [inner] = until_the_findings_are_read(review_page)["findings"]
+        review_page.put(f"{FINDINGS_ROUTE}/{inner['fingerprint']}/goes", json={"goes": True})
+        sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
+        [round_in_panel] = review_page.get(CONVERSATION_ROUTE).json()["said"]
+
+    assert (sent["markdown"], round_in_panel["findings"]) == (
+        f"## Code Review Comments\n\nHave a look.\n\n{SENT_NESTED}",
+        1,
+    )
+
+
+async def test_a_finding_called_not_useful_is_pushed_so_and_goes_with_no_round(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", "kept")
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        [inner] = until_the_findings_are_read(review_page)["findings"]
+        review_page.put(RULES_ROUTE, json=SENT_BY_ITSELF)
+        with open_session(review_page) as socket:
+            review_page.put(f"{FINDINGS_ROUTE}/{inner['fingerprint']}/not-useful", json={"not_useful": True})
+            [pushed] = next_push(socket, FindingsPush).findings.findings
+        sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
+
+    assert ((pushed.not_useful, pushed.goes), FINDINGS_HEADING in sent["markdown"]) == ((True, False), False)
 
 
 async def test_a_round_sends_none_of_the_findings_of_a_rule_the_reader_turned_off_in_another_review(

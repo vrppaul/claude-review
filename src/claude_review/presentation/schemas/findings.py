@@ -2,7 +2,7 @@
 
 from typing import Self
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, StrictBool
 
 from claude_review.domain import findings, rules
 from claude_review.domain.findings import FindingsReading
@@ -12,7 +12,7 @@ from claude_review.presentation.schemas.base import Schema
 
 class Finding(Schema):
     """What one rule found on a line the change added, what the finding is known by across takes, whether it goes with
-    the reader's next round by itself, and the round it went with."""
+    the reader's next round, what the reader and its rule say of it, and the round it went with."""
 
     fingerprint: str
     # Whose rule and which: `builtin/nested-function`
@@ -26,7 +26,12 @@ class Finding(Schema):
     column: int
     words: str
     message: str
+    # As the reader chose, or as its rule says while they chose nothing; never once a round sent it
     goes: bool
+    # Its rule sends its findings with the round by itself
+    rule_sends: bool
+    # The reader called it not useful: it goes with no round, and the page draws it on no line
+    not_useful: bool
     # None while no round has sent it
     sent_in_round: int | None
 
@@ -43,6 +48,8 @@ class Finding(Schema):
             words=finding.words,
             message=finding.message,
             goes=shown.goes,
+            rule_sends=shown.rule_sends,
+            not_useful=shown.not_useful,
             sent_in_round=shown.sent_in_round,
         )
 
@@ -128,3 +135,21 @@ class RuleChoiceRequest(Schema):
 
     rule: RuleId
     choice: RuleChoice
+
+
+class FindingGoesRequest(Schema):
+    """Request body for PUT /api/findings/{fingerprint}/goes — whether the reader chose a finding go with their next
+    round, whatever its rule says."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    goes: StrictBool
+
+
+class FindingNotUsefulRequest(Schema):
+    """Request body for PUT /api/findings/{fingerprint}/not-useful — whether the reader called a finding not useful in
+    this review, or took that back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    not_useful: StrictBool

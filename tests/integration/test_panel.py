@@ -206,6 +206,7 @@ def test_a_round_sent_is_the_readers_turn_in_every_page_as_the_review_holds_it(r
         summary="Names first.",
         at=pushed.at,
         threads=[FIRST_THREAD_ID],
+        findings=0,
         taken_at=None,
         ended=None,
     )

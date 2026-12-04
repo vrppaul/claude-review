@@ -110,6 +110,14 @@ class UnknownRuleError(NotFoundError):
     """Raised when the reader chooses for a rule none of the review's detectors runs."""
 
 
+class UnknownFindingError(NotFoundError):
+    """Raised when the reader chooses for a finding the take on screen does not hold."""
+
+
+class FindingSentError(ConflictError):
+    """Raised when the reader chooses whether a finding goes with their round after a round sent it."""
+
+
 class BlobTooLargeError(TooLargeError):
     """Raised when a content is asked for whole that is longer than the page highlights in one go."""
 

@@ -453,6 +453,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/findings/{fingerprint}/goes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose Finding
+         * @description Keep whether the reader chose a finding of the take on screen go with their next round, whatever its rule
+         *     says, and push the findings as they now stand. A finding a round sent is chosen for no more.
+         */
+        put: operations["choose_finding_api_findings__fingerprint__goes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/findings/{fingerprint}/not-useful": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Call Finding Not Useful
+         * @description Keep that the reader called a finding of the take on screen not useful in this review, or took that back, and
+         *     push the findings as they now stand: one not useful goes with no round.
+         */
+        put: operations["call_finding_not_useful_api_findings__fingerprint__not_useful_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/anchors/follow": {
         parameters: {
             query?: never;
@@ -1486,7 +1528,7 @@ export interface components {
         /**
          * Finding
          * @description What one rule found on a line the change added, what the finding is known by across takes, whether it goes with
-         *     the reader's next round by itself, and the round it went with.
+         *     the reader's next round, what the reader and its rule say of it, and the round it went with.
          */
         Finding: {
             /** Fingerprint */
@@ -1507,8 +1549,30 @@ export interface components {
             message: string;
             /** Goes */
             goes: boolean;
+            /** Rule Sends */
+            rule_sends: boolean;
+            /** Not Useful */
+            not_useful: boolean;
             /** Sent In Round */
             sent_in_round: number | null;
+        };
+        /**
+         * FindingGoesRequest
+         * @description Request body for PUT /api/findings/{fingerprint}/goes — whether the reader chose a finding go with their next
+         *     round, whatever its rule says.
+         */
+        FindingGoesRequest: {
+            /** Goes */
+            goes: boolean;
+        };
+        /**
+         * FindingNotUsefulRequest
+         * @description Request body for PUT /api/findings/{fingerprint}/not-useful — whether the reader called a finding not useful in
+         *     this review, or took that back.
+         */
+        FindingNotUsefulRequest: {
+            /** Not Useful */
+            not_useful: boolean;
         };
         /**
          * FindingsReading
@@ -2342,6 +2406,8 @@ export interface components {
             at: number;
             /** Threads */
             threads: string[];
+            /** Findings */
+            findings: number;
             /** Taken At */
             taken_at: number | null;
             ended: components["schemas"]["RoundEnd"] | null;
@@ -4084,6 +4150,153 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RulesStanding"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    choose_finding_api_findings__fingerprint__goes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingGoesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    call_finding_not_useful_api_findings__fingerprint__not_useful_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingNotUsefulRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

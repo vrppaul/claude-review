@@ -17,7 +17,7 @@ from structlog.typing import EventDict
 
 import pytest
 
-from claude_review.domain.exceptions import UnknownRuleError
+from claude_review.domain.exceptions import FindingSentError, UnknownFindingError, UnknownRuleError
 from claude_review.domain.findings import Finding, FindingsReading, TakeFindings
 from claude_review.domain.interfaces import GitError
 from claude_review.domain.models import BlobsAt, ReaderSettings, TreeState
@@ -379,6 +379,93 @@ async def test_a_finding_a_round_sent_goes_with_the_next_round_no_more() -> None
     sent = held.findings.send(SECOND_ROUND_SENT, NONE_CHOSEN)
 
     assert sent == []
+
+
+def chosen_in(told: FindingsChanged) -> list[tuple[str, bool, bool, bool]]:
+    """Each finding the pages were last told, by its rule: whether it goes, whether its rule sends it by itself, and
+    whether the reader called it not useful."""
+    return [(shown.finding.rule.id, shown.goes, shown.rule_sends, shown.not_useful) for shown in told.findings.findings]
+
+
+async def every_rule_found(held: FindingsOfTheTest) -> None:
+    """The review opened on a take each rule found one thing in, read."""
+    held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
+
+
+async def test_a_finding_the_reader_chose_to_send_goes_with_the_round_though_its_rule_only_shows_it() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    await every_rule_found(held)
+
+    await held.findings.choose_goes(finding_of(PASSES_ON, 2).fingerprint, goes=True)
+    sent = held.findings.send(FIRST_ROUND_SENT, NONE_CHOSEN)
+
+    assert [finding.rule.id for finding in sent] == [NESTED.id, PASSES_ON.id, SHORT_NAME.id]
+
+
+async def test_a_finding_the_reader_kept_back_stays_out_of_the_round_its_rule_sends_it_with() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    await every_rule_found(held)
+
+    await held.findings.choose_goes(finding_of(NESTED, 1).fingerprint, goes=False)
+
+    assert chosen_in(held.page.told[-1]) == [
+        (NESTED.id, False, True, False),
+        (PASSES_ON.id, False, False, False),
+        (SHORT_NAME.id, True, True, False),
+    ]
+
+
+async def test_a_finding_called_not_useful_goes_with_no_round_until_the_reader_takes_that_back() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    await every_rule_found(held)
+    nested = finding_of(NESTED, 1).fingerprint
+
+    await held.findings.call_not_useful(nested, not_useful=True)
+    called = chosen_in(held.page.told[-1])[0]
+    await held.findings.call_not_useful(nested, not_useful=False)
+    taken_back = chosen_in(held.page.told[-1])[0]
+
+    assert (called, taken_back) == ((NESTED.id, False, True, True), (NESTED.id, True, True, False))
+
+
+async def test_choosing_for_a_finding_the_take_on_screen_does_not_hold_is_refused() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    await every_rule_found(held)
+
+    with pytest.raises(UnknownFindingError):
+        await held.findings.choose_goes("no-such-fingerprint", goes=True)
+
+
+async def test_choosing_whether_a_finding_a_round_sent_goes_is_refused() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    await every_rule_found(held)
+    held.findings.send(FIRST_ROUND_SENT, NONE_CHOSEN)
+
+    with pytest.raises(FindingSentError):
+        await held.findings.choose_goes(finding_of(NESTED, 1).fingerprint, goes=False)
+
+
+async def test_a_finding_a_round_sent_while_a_choice_for_it_waited_stays_sent_and_the_choice_is_refused() -> None:
+    """A choice waits while a rule chosen before it waits on the reader's settings; the round goes meanwhile."""
+    held = FindingsOfTheTest(SettingsReadHeld())
+    await every_rule_found(held)
+    held.settings.hold_the_next_read()
+    rule_chosen = asyncio.create_task(held.findings.choose(PASSES_ON.id, RuleChoice.SHOW))
+    async with asyncio.timeout(SETTLE_SECONDS):
+        await held.settings.read_held.wait()
+    finding_chosen = asyncio.create_task(held.findings.choose_goes(finding_of(NESTED, 1).fingerprint, goes=True))
+    await asyncio.sleep(0)
+
+    held.findings.send(FIRST_ROUND_SENT, NONE_CHOSEN)
+    held.settings.let_go()
+    await rule_chosen
+
+    with pytest.raises(FindingSentError):
+        await finding_chosen
+    [nested, _, _] = (await held.findings.shown()).findings
+    assert nested.sent_in_round == FIRST_ROUND_SENT
 
 
 async def test_choosing_for_a_rule_the_review_does_not_run_is_refused() -> None:

@@ -230,7 +230,7 @@ export interface components {
         /**
          * Finding
          * @description What one rule found on a line the change added, what the finding is known by across takes, whether it goes with
-         *     the reader's next round by itself, and the round it went with.
+         *     the reader's next round, what the reader and its rule say of it, and the round it went with.
          */
         Finding: {
             /** Fingerprint */
@@ -251,6 +251,10 @@ export interface components {
             message: string;
             /** Goes */
             goes: boolean;
+            /** Rule Sends */
+            rule_sends: boolean;
+            /** Not Useful */
+            not_useful: boolean;
             /** Sent In Round */
             sent_in_round: number | null;
         };
@@ -511,6 +515,8 @@ export interface components {
             at: number;
             /** Threads */
             threads: string[];
+            /** Findings */
+            findings: number;
             /** Taken At */
             taken_at: number | null;
             ended: components["schemas"]["RoundEnd"] | null;
