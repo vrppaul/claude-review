@@ -1,0 +1,177 @@
+/*
+ * A story's diagram under its overview, fitted to the column: mermaid draws
+ * it at its own size, and it is scaled down to the width it has, never up.
+ * Opened large, it is drawn at its own size.
+ */
+.cr-diagram-fitted > svg {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+/* A chapter's number on the bar it is read under: quieter than its title, at the size of the line it is on */
+.cr-chapter-number {
+	color: var(--cr-muted);
+	font-weight: var(--font-weight-normal);
+	font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A story's contents: its parts down an axis, each a node on it, and under
+ * a chapter the files it tells. An entry holds its stretch of the axis: a
+ * line through the middle of its node, from the first entry's node to the
+ * last one's, and none where there is one entry alone. The node stands at
+ * the start of the entry's row (lib/ui Row), the row's room in from its
+ * edge, as high as the row's middle.
+ */
+.cr-contents-entry {
+	position: relative;
+	padding-bottom: --spacing(3);
+}
+.cr-contents-entry::before {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	left: calc(var(--cr-list-row-room) + var(--cr-contents-node) / 2);
+	width: var(--cr-line);
+	background: var(--cr-axis);
+}
+.cr-contents-entry:first-child::before {
+	top: calc(var(--cr-list-row-height) / 2);
+}
+.cr-contents-entry:last-child::before {
+	bottom: auto;
+	height: calc(var(--cr-list-row-height) / 2);
+}
+.cr-contents-entry:only-child::before {
+	content: none;
+}
+/* The stretch of the axis of a part read through, in the colour of what is done */
+.cr-contents-entry-read::before {
+	background: var(--cr-done-border);
+}
+/*
+ * A node: a ring on the column's ground, round a chapter's number, at a
+ * mark's size so two digits fit it, or the overview's dot. Placed, so it is
+ * drawn over the axis
+ */
+.cr-contents-node {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--cr-contents-node);
+	height: var(--cr-contents-node);
+	border: var(--cr-line) solid var(--cr-node-edge);
+	/* A ring, whatever its size */
+	border-radius: 50%;
+	background: var(--cr-ground-column);
+	color: var(--cr-faint);
+	font-size: var(--text-2xs);
+	font-variant-numeric: tabular-nums;
+}
+/*
+ * The node of a part read through: a check in the colour of what is done,
+ * on its tint laid over the column's ground, which still hides the axis.
+ * Written before the rule of the part being read: a part read through and
+ * read again keeps the reader's ring, and its check is in their colour
+ */
+.cr-contents-node-read {
+	border-color: var(--cr-done-border);
+	background-image: linear-gradient(var(--cr-done-tint), var(--cr-done-tint));
+	color: var(--cr-done);
+}
+/*
+ * The node of a chapter a round changed code of after the story was told:
+ * its number ringed in the warning's colour. Written before the rule of the
+ * part being read, which keeps the reader's ring
+ */
+.cr-contents-node-changed {
+	border-color: var(--color-warning);
+	color: var(--color-warning);
+}
+/* The node of the part being read, in the reader's own mark */
+.cr-contents-node-current {
+	border-color: var(--cr-mark);
+	color: var(--cr-mark-text);
+	box-shadow: var(--cr-shadow-current-node);
+}
+/*
+ * What is set in as far as an entry's title: the files under a chapter, and
+ * under the entries what the story leaves out and housekeeping
+ */
+.cr-contents-set-in {
+	margin-left: var(--cr-contents-indent);
+}
+
+/* The room either side of a story in its area, as wide as the area: the story's, and that of the bar over it */
+.cr-story-gutter {
+	padding-inline: var(--cr-story-gutter);
+}
+/* What of a story is drawn as the files draw it, across the whole area: through the gutter, to its edges */
+.cr-story-bleed {
+	margin-inline: calc(-1 * var(--cr-story-gutter));
+}
+/*
+ * Where a story will be, while there is none to read: what the reader waits
+ * on stands in the middle of the story's area, both ways. The room is as
+ * tall as the area at least, so the middle is the middle of what is seen,
+ * and the area scrolls only where the words are taller than it.
+ */
+.cr-story-waiting-room {
+	box-sizing: border-box;
+	min-height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: --spacing(8) --spacing(4);
+}
+/* What the reader waits on: one narrow column of words, facts and what can be done meanwhile */
+.cr-story-waiting {
+	width: var(--cr-story-waiting-width);
+	max-width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: --spacing(6);
+	font-size: var(--text-sm);
+	line-height: var(--text-sm--line-height);
+}
+/* A fact of a story on its way, a row of its card: a mark, what happened, and when */
+.cr-wait-fact {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: --spacing(2);
+	align-items: center;
+}
+.cr-wait-when {
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+/* What has happened has its moment past, so its time steps back; what is waited for has its count read now */
+.cr-wait-fact-happened .cr-wait-when {
+	color: var(--cr-faint);
+}
+/*
+ * Where the bar a chapter is read under stands: a slot kept at the top of
+ * the story's area whichever way that scrolls. It is as tall as the bar it
+ * holds, and with none, of no height.
+ */
+.cr-chapter-bar-slot {
+	top: 0;
+	left: 0;
+	z-index: var(--cr-layer-over-headers);
+}
+/*
+ * The room the bar (lib/ui Bar, a chapter's) fills: as tall as the room the
+ * story's area lays out round under it (--cr-top-room, below), and none of
+ * the story's, which never moves as the bar comes and goes: its foot is
+ * drawn back up by its own height, and the slot's with it
+ */
+.cr-chapter-bar-room {
+	height: var(--cr-chapter-bar-height);
+	margin-bottom: calc(-1 * var(--cr-chapter-bar-height));
+}
+/* A chapter is read under its bar: the headers of its pieces stick under the bar, and a step gone to lands under it */
+.cr-story-chapter {
+	--cr-top-room: var(--cr-chapter-bar-height);
+}

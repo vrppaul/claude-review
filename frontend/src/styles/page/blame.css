@@ -1,0 +1,88 @@
+/*
+ * Who changed each line last (BlameLabel), a column before the numbers: on
+ * the reading ground, a hairline at its right edge and above each run's
+ * first row but a hunk's first. A run's label is one cell down all its rows,
+ * so the pointer, the keyboard and its open history light the whole run; it
+ * says the commit's age and summary, in small words of the page's face, on
+ * the run's first line. In a narrow window it keeps the age alone; the
+ * summary stays on the pointer and in the pane.
+ */
+.cr-blame-column {
+	width: var(--cr-blame-width);
+}
+/*
+ * On the reading ground whatever row it starts on: a run spans rows of other
+ * changes, whose tint stays theirs. Its hairline on the right drawn inside it,
+ * never as a border: a border gives way to a row's wider edge beside it
+ * wherever the two meet
+ */
+.cr-blame-cell {
+	position: relative;
+	background-color: var(--cr-ground-reading);
+	box-shadow: var(--cr-shadow-hairline-end);
+	font-family: var(--font-sans);
+}
+.cr-blame-cell-ruled-off {
+	border-top: var(--cr-line) solid var(--color-base-300);
+}
+.cr-blame-label {
+	position: absolute;
+	/* Short of the column's hairline, which its light would cover */
+	inset: 0 var(--cr-line) 0 0;
+	display: flex;
+	align-items: flex-start;
+	/* Its words centred on the run's first line, however many lines it spans, the column's room either side */
+	padding-block-start: calc((var(--cr-row-height) - var(--text-2xs--line-height)) / 2);
+	padding-inline: var(--cr-blame-room);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+	text-align: start;
+	white-space: nowrap;
+}
+.cr-blame-words {
+	display: flex;
+	min-width: 0;
+	gap: --spacing(1);
+	align-items: center;
+}
+/* Its history open: the run the reader is at, a band as a row they are at is, its words in ink */
+.cr-blame-label[aria-expanded='true'] {
+	background-color: var(--cr-selected);
+}
+.cr-blame-label[aria-expanded='true'] :is(.cr-blame-age, .cr-blame-summary) {
+	color: var(--color-base-content);
+}
+.cr-blame-label:focus-visible {
+	outline-offset: calc(-1 * var(--cr-focus-ring-width));
+}
+.cr-blame-age {
+	flex-shrink: 0;
+	width: var(--cr-blame-age-width);
+	color: var(--cr-faint);
+	font-variant-numeric: tabular-nums;
+}
+.cr-blame-summary {
+	overflow: hidden;
+	color: var(--cr-muted);
+	text-overflow: ellipsis;
+}
+@media (width < theme(--breakpoint-cr-blame-age-alone)) {
+	.cr-blame-column {
+		width: var(--cr-blame-width-age-alone);
+	}
+	.cr-blame-summary {
+		display: none;
+	}
+}
+
+/*
+ * A commit's message in the history of a run of lines (LineHistory): folded
+ * to its first lines, so what the commit did to the lines stays in sight
+ * under it
+ */
+.cr-message-folded {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--cr-message-folded-lines);
+}

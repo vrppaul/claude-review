@@ -1,0 +1,247 @@
+/*
+ * Off-screen lines are left undrawn. Unlike a virtual list this keeps every
+ * row in the document, so find-in-page, anchors and text selection across
+ * files all still work. What is left undrawn is a file's lines alone, whose
+ * room is counted from the heights their own rules set; its header, and
+ * words a view says above it, a step's reason, are drawn always.
+ */
+.cr-file-lines {
+	/* What its lines take up, drawn: as many rows, hunks, bars and hunk headers as its section counts */
+	--cr-lines-room: calc(
+		var(--cr-rows) * var(--cr-row-height) + var(--cr-hunks) * var(--cr-hunk-rule) + var(--cr-gaps) *
+			var(--cr-gap-height) + var(--cr-hunk-headers) * var(--cr-hunk-header-height)
+	);
+	content-visibility: auto;
+	contain-intrinsic-size: auto var(--cr-lines-room);
+	/* The room its code has, which a line's tag of what was found on it reads (lib/ui LineTag) */
+	container: code-area / inline-size;
+}
+/* Where a file's lines go before they are built, as tall as they will be */
+.cr-file-placeholder {
+	height: var(--cr-lines-room);
+}
+/* A hunk of lines, ruled off from the next: the rule its room is counted with */
+.cr-hunk {
+	border-bottom: var(--cr-hunk-rule) solid var(--color-base-300);
+}
+/*
+ * Over a hunk, where it says so, where in the file it stands: read whole,
+ * so a line wider than the diff wraps, anywhere in a name if it must. One
+ * line stands as tall as a header is counted; one that wraps takes more,
+ * and its room is counted as one line's, the least it takes.
+ */
+.cr-hunk-header {
+	display: flex;
+	align-items: center;
+	min-height: var(--cr-hunk-header-height);
+	padding: --spacing(1) --spacing(4);
+	border-block: var(--cr-hunk-rule) solid var(--color-base-300);
+	overflow-wrap: anywhere;
+}
+/* The bar for lines the diff left out, and the ways to show them: one line, as tall as it is counted */
+.cr-hunk-gap {
+	display: flex;
+	align-items: stretch;
+	height: var(--cr-gap-height);
+	border-block: var(--cr-hunk-rule) solid var(--color-base-300);
+}
+
+/*
+ * Diff rows.
+ *
+ * A changed row is marked at its left edge and tinted only faintly, rather
+ * than washed with colour across its width. Highlighted code sits on top of
+ * these, and a saturated field underneath drags every token towards it.
+ * Unchanged rows carry a transparent edge of the same width so nothing
+ * shifts sideways between them.
+ */
+.cr-code {
+	font-size: var(--cr-code-size);
+	line-height: var(--cr-code-leading);
+}
+
+/*
+ * A row's edge, coloured by the change on its line, on the line's own first
+ * cell: past who changed each line last where that is shown, whose run's
+ * cell spans rows of other changes
+ */
+.cr-row > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
+	border-left: var(--cr-line-strong) solid transparent;
+}
+.cr-row-add {
+	background: var(--cr-add-tint);
+}
+.cr-row-add > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
+	border-left-color: var(--cr-add);
+}
+.cr-row-del {
+	background: var(--cr-del-tint);
+}
+.cr-row-del > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
+	border-left-color: var(--cr-del);
+}
+/* What the reader marked outranks the change underneath it: it is their own mark */
+.cr-row-marked {
+	background: var(--cr-marked);
+}
+.cr-row-marked > :is(td:first-child:not(.cr-blame-cell), .cr-blame-cell + td) {
+	border-left-color: var(--cr-marked-edge);
+}
+
+.cr-gutter {
+	color: var(--cr-gutter-fg);
+	font-variant-numeric: tabular-nums;
+	/* A wrapped line's number belongs beside its first visual line, not
+     floating in the middle of however many lines it took */
+	vertical-align: top;
+}
+.cr-sign {
+	vertical-align: top;
+}
+/* The rule at the row's edge can be light; the glyphs beside it are text.
+   A split row tints each side's gutter cell itself, so there the gutter
+   carries the change class rather than sitting inside it. */
+.cr-row-add .cr-gutter,
+.cr-row-add .cr-sign,
+.cr-gutter.cr-cell-add {
+	color: var(--cr-add-text);
+}
+.cr-row-del .cr-gutter,
+.cr-row-del .cr-sign,
+.cr-gutter.cr-cell-del {
+	color: var(--cr-del-text);
+}
+.cr-row-marked .cr-gutter,
+.cr-row-marked .cr-sign,
+.cr-gutter.cr-cell-marked {
+	color: var(--cr-mark-text);
+}
+
+/*
+ * Code wraps at word boundaries, and only breaks inside a word when a single
+ * token is wider than the column. Breaking at any character, which is what
+ * the two-column layouts used to do, splits identifiers mid-word.
+ */
+.cr-code-cell {
+	overflow-wrap: anywhere;
+	word-break: normal;
+}
+
+/*
+ * What actually differs inside a replaced line. The colour is set on the row
+ * so selection, which changes the row's background, does not take the marking
+ * with it — while you write about a line you can still see what changed on it.
+ *
+ * The band is painted shorter than the line box on purpose: filling it would
+ * make the marks on consecutive rows touch and read as one solid block.
+ */
+.cr-row-add,
+.cr-cell-add,
+.cr-side-add {
+	--cr-word-bg: var(--cr-add-word);
+}
+.cr-row-del,
+.cr-cell-del,
+.cr-side-del {
+	--cr-word-bg: var(--cr-del-word);
+}
+.cr-word {
+	background: linear-gradient(var(--cr-word-bg), var(--cr-word-bg)) center / 100% var(--cr-word-band) no-repeat;
+	/* Half a field's corner: a band one character wide stays a band, not a capsule */
+	border-radius: calc(var(--radius-field) / 2);
+	/* A mark that wraps keeps its shape on both lines */
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+/*
+ * A place a name stands in a file (PlaceLine), a row of the frame's lines
+ * (lib/ui CodeFrameLines): its line drawn by the rules of a diff's line
+ * above, on one line of its own cut where the room ends; its number and the
+ * way to it as wide as they are
+ */
+.cr-place-number {
+	width: 0;
+	padding-inline: --spacing(3) --spacing(2);
+	text-align: end;
+	white-space: nowrap;
+	user-select: none;
+}
+.cr-place-code {
+	width: 100%;
+	max-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: pre;
+}
+.cr-place-act {
+	width: 0;
+	padding-inline: --spacing(3);
+	font-family: var(--font-sans);
+	font-size: var(--text-xs);
+	text-align: end;
+	white-space: nowrap;
+}
+/*
+ * A place where places are chosen, in the window of a name: pressed anywhere on its row, lit under the pointer; the
+ * one chosen lit as the row the reader is at, but a line the change wrote, which keeps the change's tint alone, as
+ * the board draws it
+ */
+.cr-place-choosable {
+	cursor: pointer;
+}
+.cr-place-choosable:hover {
+	background-image: linear-gradient(var(--cr-hover), var(--cr-hover));
+}
+.cr-place-chosen:not(.cr-row-add),
+.cr-place-chosen:not(.cr-row-add):hover {
+	background-image: linear-gradient(var(--cr-selected), var(--cr-selected));
+}
+
+/*
+ * The code round a place chosen, beside the places: each line whole on its line, the column cut at its edge; the
+ * place's line, where the change did not write it, lit as the line the reader is at
+ */
+.cr-run-code {
+	padding-inline-end: --spacing(3);
+}
+.cr-row-at {
+	background: var(--cr-selected);
+}
+
+/*
+ * Split layout. Each side of a row carries its own change, so the tint and
+ * the edge are set per cell rather than per row.
+ */
+.cr-cell-add {
+	background: var(--cr-add-tint);
+}
+.cr-cell-del {
+	background: var(--cr-del-tint);
+}
+.cr-cell-marked {
+	background: var(--cr-marked);
+}
+.cr-edge {
+	border-left: var(--cr-line-strong) solid transparent;
+}
+.cr-edge-add {
+	border-left-color: var(--cr-add);
+}
+.cr-edge-del {
+	border-left-color: var(--cr-del);
+}
+.cr-edge-marked {
+	border-left-color: var(--cr-marked-edge);
+}
+/* An absent side of a replacement: nothing was there, and it is not a gap */
+.cr-cell-absent {
+	background: repeating-linear-gradient(
+		45deg,
+		transparent,
+		transparent calc(var(--cr-absent-hatch) - var(--cr-line)),
+		var(--color-base-300) calc(var(--cr-absent-hatch) - var(--cr-line)),
+		var(--color-base-300) var(--cr-absent-hatch)
+	);
+	opacity: var(--cr-absent-strength);
+}

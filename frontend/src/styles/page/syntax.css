@@ -1,0 +1,64 @@
+/*
+ * Syntax colors come from the palette in tokens.css rather than a vendored
+ * theme, so both themes stay in step and neither borrows green or red from
+ * the diff.
+ */
+.hljs {
+	background: transparent;
+	color: var(--cr-syn-variable);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section {
+	color: var(--cr-syn-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-quote,
+.hljs-addition {
+	color: var(--cr-syn-string);
+}
+.hljs-comment,
+.hljs-doctag {
+	color: var(--cr-syn-comment);
+	font-style: italic;
+}
+.hljs-number,
+.hljs-bullet {
+	color: var(--cr-syn-number);
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title,
+.hljs-tag {
+	color: var(--cr-syn-type);
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_,
+.hljs-name {
+	color: var(--cr-syn-function);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params,
+.hljs-property {
+	color: var(--cr-syn-variable);
+}
+.hljs-meta,
+.hljs-meta .hljs-keyword,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-deletion {
+	color: var(--cr-syn-meta);
+}
+.hljs-emphasis {
+	font-style: italic;
+}
+.hljs-strong {
+	font-weight: var(--font-weight-semibold);
+}

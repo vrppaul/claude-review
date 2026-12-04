@@ -195,7 +195,7 @@ tests. Remove items when done — don't check them off.
 - [ ] `fix(ui)`: the story's title, lent the keyboard where what was said
       under its round goes with no act in its place (the story told again,
       or asked for with no agent attached), draws its ring `--spacing(2)`
-      off it (`.cr-lent-keyboard`, `main.css`), and the ring's lower edge
+      off it (`.cr-lent-keyboard`, `styles/page/words.css`), and the ring's lower edge
       strikes through the round, which stands `--spacing(0.5)` under the
       title.
       Seen in a browser, in both themes.
@@ -400,14 +400,15 @@ of it is built yet.
       colour `tokens.css` never wrote); a mark whose corner and ground are
       split over two strings, or over a class and a stylesheet rule; a role
       or an element in a spread of attributes; a mark, a question or a
-      heading drawn by `main.css` or by utilities; a round drawing of
-      `main.css`, an avatar drawn there anew as much as a story's nodes;
-      the story contents' axis laid out in `main.css` from Row's tokens;
+      heading drawn by a stylesheet of `styles/page/` or by utilities; a
+      round drawing of one, an avatar drawn there anew as much as a story's
+      nodes; the story contents' axis laid out in `styles/page/story.css`
+      from Row's tokens;
       utilities held in a script's string and handed to `class={…}`, which
       no gate of a class list reads; a list's or a view's "nothing here"
       drawn by hand rather than with `EmptyNote`, muted words with room
       round them that no pattern tells from other words; a tour's name in
-      a spread of attributes; a bar drawn by a rule of `main.css`, its
+      a spread of attributes; a bar drawn by a rule of `styles/page/`, its
       raised ground and its rule across in one rule, which no stylesheet
       gate reads as a pair; a selector of another stylesheet reading the
       library's classes or the kept-in-sight role by a part of an

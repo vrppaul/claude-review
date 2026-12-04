@@ -1,0 +1,41 @@
+/*
+ * The review's columns on a screen of any width: the side column, the
+ * diff, the panel. The side column and the panel give up their width to
+ * the diff, which never goes below the width it reads at; where even their
+ * least leaves it less, each lies over the diff, lifted off it, until the
+ * reader puts it away. A screen narrower than the diff's least width still
+ * shows it whole.
+ */
+.cr-columns {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+/*
+ * What scrolls on the page — the side column, the panel's conversation, a
+ * pane's list, and the reading area below — is the box its contents are
+ * placed in.
+ * Words kept for a screen reader are taken out of the flow; in a scroller
+ * that is not their box they would stay where they were first put while the
+ * rest scrolled: far down a page that grew to hold them, scrolled itself,
+ * and lost its header at the next jump.
+ */
+.cr-scroller {
+	position: relative;
+	/* stylelint-disable-next-line declaration-property-value-disallowed-list -- the scroller, the box of what it holds */
+	overflow-y: auto;
+}
+/*
+ * The reading area scrolls both ways, and is the box of what is read in it for the same reason. It is
+ * never squeezed below the width it reads at; on a screen narrower than that it takes what the row leaves
+ * beside the rails of the two columns put away, which stand in the row at every width: measured against
+ * the whole row, it would push the page that much wider than the screen
+ */
+.cr-diff-area {
+	position: relative;
+	flex: 1;
+	min-width: min(var(--cr-diff-least-width), 100% - var(--cr-both-rails-width));
+	/* stylelint-disable-next-line declaration-property-value-disallowed-list -- the reading area, the box of what is read */
+	overflow: auto;
+}

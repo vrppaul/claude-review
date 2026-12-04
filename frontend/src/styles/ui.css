@@ -2875,7 +2875,10 @@
 .cr-ui-dot-breathing:nth-of-type(3) {
 	animation-delay: calc(2 * var(--cr-breath-turn));
 }
-/* A breath: faint, whole, and faint again; what a story's sketch shows written first breathes by it too (main.css) */
+/*
+ * A breath: faint, whole, and faint again; what a story's sketch shows written first breathes by it too
+ * (page/sketches.css)
+ */
 @keyframes cr-breathe {
 	0%,
 	100% {

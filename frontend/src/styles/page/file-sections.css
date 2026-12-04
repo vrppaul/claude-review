@@ -1,0 +1,59 @@
+/*
+ * A file's path on its bar (FilePath), on one line: where the bar is too
+ * short for it, where it was and its folders are cut, each where its room
+ * ends, and the arrow and its name stay whole; the whole path is on the
+ * pointer
+ */
+.cr-file-path {
+	display: flex;
+	min-width: 0;
+	white-space: pre;
+}
+.cr-file-path-cut {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.cr-file-path-whole {
+	flex: none;
+}
+
+/* A section the reader is taken to lands under what stands over the area too, not behind it */
+.cr-lines-section {
+	scroll-margin-top: var(--cr-top-room, 0);
+}
+
+/* A gap between hunks is a control, not a caption */
+.cr-expand {
+	color: var(--cr-control-text);
+}
+.cr-expand:disabled {
+	color: var(--cr-faint);
+}
+
+/*
+ * A file says "here" when the agent brings the reader to it — by showing it,
+ * or by naming it in what it said — in the agent's colour: the reader did not
+ * choose to be here.
+ *
+ * Drawn as an outline rather than a wash: the file header is opaque and
+ * every changed row paints its own background, so a tint underneath them
+ * was invisible exactly where the eye lands. An outline is painted after
+ * every descendant, and pulled inside the edge so the scroll container
+ * cannot clip it.
+ */
+.cr-marked {
+	outline: var(--cr-line-strong) solid transparent;
+	outline-offset: calc(-1 * var(--cr-line-strong));
+	animation: cr-mark-file var(--cr-arrival) ease-out 1;
+}
+@keyframes cr-mark-file {
+	0%,
+	35% {
+		outline-color: var(--cr-agent);
+		background: var(--cr-agent-tint);
+	}
+	100% {
+		outline-color: transparent;
+		background: transparent;
+	}
+}

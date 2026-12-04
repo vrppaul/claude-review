@@ -365,8 +365,8 @@ const NO_NOTICES_OF_THEIR_OWN = [
 // badges at two sizes, at the box's corner where a tag had the field's; drew its chips by hand, the cross that
 // takes one out of a message a button of its own beside them; its dots as a glyph, as circles of 6 px and of 5,
 // one of utilities in the tree and one of its own in a story's contents; its keys as a `kbd` of its own and as
-// bare words; and the release the news is of as a chip of main.css, at 12 px beside tags of 11. The classes it drew
-// them with are refused in a class list and in any string a component holds
+// bare words; and the release the news is of as a chip of its own stylesheet, at 12 px beside tags of 11. The
+// classes it drew them with are refused in a class list and in any string a component holds
 const DRAWN_AS_A_MARK =
 	'Draw a tag, a count, a chip, a dot or a key with lib/ui (Tag, Count, Chip, Dot, Key), not with classes of its own.';
 // The classes the page drew its marks with
@@ -376,7 +376,8 @@ const A_MARK_OF_ITS_OWN =
 // by a utility — `rounded-full` on any side or corner, or any radius written in place, `rounded-[100%]` as much as
 // `rounded-[999px]` — is refused outside the library, behind any variants. Nothing in markup is made round by a
 // utility now, and a thread's avatars are the library's (Avatar). The page's own round drawings — a story's nodes,
-// the cross on the news card's drawing of a pasted image — are drawn by main.css, which no rule here reads
+// the cross on the news card's drawing of a pasted image — are drawn by styles/page/story.css and
+// styles/page/guide.css, which no rule here reads
 const A_ROUND_CORNER = '/(^|\\s)([^\\s:]+:)*rounded(-[a-z]{1,2})?-(full|\\[[^\\]\\s]*\\])(\\s|$)/';
 // A mark drawn anew need not be round: a corner made round at any radius on a ground laid by a utility is one,
 // `h-1.5 w-1.5 rounded bg-(--cr-unread)` a dot and `rounded bg-(--cr-mark) px-1.5 font-semibold` a count. So a
@@ -528,13 +529,13 @@ const ONE_ROW_OF_ACTIONS = [
 ];
 // A field is drawn by the library (Field, Filter, Checkbox), and nothing outside it draws one: the page drew its
 // three fields to write in two ways, with DaisyUI's textarea and with utilities of their own, its two filters on
-// two grounds, the field a reply is begun in as a button of main.css, and its checkboxes as DaisyUI's and as a
-// chip of main.css
+// two grounds, the field a reply is begun in as a button of its own stylesheet, and its checkboxes as DaisyUI's and
+// as a chip of that stylesheet
 const DRAWN_AS_A_FIELD = 'Draw a field with lib/ui (Field, Filter, Checkbox), not with an element of its own.';
 const FIELD_IN_THE_LIBRARY = { elements: ['input', 'textarea', 'select'], message: DRAWN_AS_A_FIELD };
 // An image and a link are drawn by the library too: an image pasted into what is said as a Thumbnail, which opens
 // it at its full size where it does; a picture of what is new as a Picture; a link as a Link. The page drew its
-// thumbnails, the link round one and the news's picture as elements of its own, styled by main.css
+// thumbnails, the link round one and the news's picture as elements of its own, styled by its own stylesheet
 const IMAGE_IN_THE_LIBRARY = {
 	elements: ['img'],
 	message: 'Draw an image with lib/ui Thumbnail or Picture, not with an element of its own.'

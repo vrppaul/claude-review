@@ -1,0 +1,21 @@
+/*
+ * A line number is a control: leaving a comment must not need a mouse. The
+ * button fills its cell so the target is the whole gutter, not the digits.
+ */
+.cr-gutter-button {
+	display: block;
+	width: 100%;
+	padding: 0 --spacing(2);
+	color: inherit;
+	text-align: right;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+/*
+ * The keyboard's ring inside it: outside, the scroller's edge and a frame of
+ * a story's code, which cut what reaches past them, would cut the ring of a
+ * first or last line
+ */
+.cr-gutter-button:focus-visible {
+	outline-offset: calc(-1 * var(--cr-focus-ring-width));
+}

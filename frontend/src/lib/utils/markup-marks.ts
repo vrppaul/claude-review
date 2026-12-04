@@ -1,7 +1,7 @@
 /**
  * Marks laid over stretches of a line of code already highlighted: what
  * changed inside a replaced line, a name the reader asked about. A mark is a
- * span of a class main.css draws, laid into the markup, so the line keeps its
+ * span of a class a stylesheet draws, laid into the markup, so the line keeps its
  * highlighting under it.
  */
 

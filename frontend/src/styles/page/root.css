@@ -1,0 +1,21 @@
+/*
+ * The page's ground and words, in the theme it is read in, and the bar every
+ * box of it is scrolled by, on no ground of its own
+ */
+:root {
+	background-color: var(--cr-ground-reading);
+	color: var(--color-base-content);
+	scrollbar-color: var(--cr-scrollbar) transparent;
+	/* A height may ease to and from what its content makes it, as a folder unfolding in the tree does */
+	interpolate-size: allow-keywords;
+}
+
+/*
+ * The page itself never scrolls, not even to a field taking the keyboard in a
+ * pane not fitted yet. The window would take either one's overflow as hidden,
+ * which still scrolls: the body clips, and the root keeps that from the window
+ */
+:root,
+body {
+	overflow: clip;
+}

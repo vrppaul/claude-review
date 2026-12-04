@@ -1,0 +1,278 @@
+/*
+ * A story, sketched (StorySketch.svelte): its contents on the left, on
+ * their axis, and on the right the page — the overview's three cards, a
+ * chapter's head, a step's code in a frame headed by its reason. Each part
+ * is painted by what it is, in the colour it has in a story told, as board
+ * StoryOptIn draws it. Send feedback sketched (FeedbackSketch.svelte) the
+ * same way, as board Feedback draws it: Help's ways, and the card it opens.
+ * A name looked up (NameLookupSketch.svelte) is drawn in the code's own
+ * words instead, below.
+ */
+.cr-sketch {
+	--cr-sketch-ground: var(--cr-ground-reading);
+	/* A line of words; the titles of the chapters not being read stand fainter */
+	--cr-sketch-words: var(--cr-gutter-fg);
+	--cr-sketch-faded: 0.6;
+	/* The title of a chapter: the one being read in the contents, the one on the page */
+	--cr-sketch-strong: var(--color-base-content);
+	/*
+	 * The overview's cards, each as the page grounds and edges it, its mark's
+	 * tile on its colour's chip: the task the reader's, what was done the
+	 * agent's, the doubt the warning's at the tint, the one to look at. The
+	 * doubt's tint is a notice's, which only the library lays: here it draws
+	 * the card the library lays, so the rule that keeps it the library's
+	 * cannot tell the two apart
+	 */
+	--cr-sketch-task-ground: var(--cr-mark-wash);
+	--cr-sketch-task-edge: var(--cr-mark-border);
+	--cr-sketch-task-tile: var(--cr-mark-chip);
+	--cr-sketch-done-ground: var(--cr-agent-wash);
+	--cr-sketch-done-edge: var(--cr-agent-border);
+	--cr-sketch-done-tile: var(--cr-agent-chip);
+	/* stylelint-disable-next-line declaration-property-value-disallowed-list -- the Doubt card drawn, not a notice */
+	--cr-sketch-doubt-ground: var(--cr-warning-tint);
+	--cr-sketch-doubt-edge: var(--cr-warning-border);
+	--cr-sketch-doubt-tile: var(--cr-warning-chip);
+	/* A chapter's number, its counts' chip and the agent's avatar heading a step's code, and the frame round it */
+	--cr-sketch-number: var(--cr-agent);
+	--cr-sketch-agent-chip: var(--cr-agent-chip);
+	--cr-sketch-frame: var(--cr-pane-edge);
+	/* The chapter being read, ringed; and Help's way lit, the part pointed at on the reader's chip */
+	--cr-sketch-current-edge: var(--cr-mark);
+	--cr-sketch-current-ring: var(--cr-mark-chip);
+	/* The feedback card's promise of what goes, in ink, and its acts: one edged in the reader's colour, the main filled */
+	--cr-sketch-promise: var(--cr-ink-tint);
+	--cr-sketch-act-edge: var(--cr-mark-border);
+	--cr-sketch-main-act: var(--cr-control-fill);
+	/* A file's status, its letter shrunk to a dot */
+	--cr-sketch-added-dot: var(--cr-add-text);
+	--cr-sketch-modified-dot: var(--cr-status-modified);
+	/* The lines a step's code added */
+	--cr-sketch-added-edge: var(--cr-add);
+	--cr-sketch-added-tint: var(--cr-add-tint);
+	/* What the agent writes first, as it stands in a story told: the first chapter, read, and the task */
+	--cr-sketch-read-fill: var(--cr-done-tint);
+	--cr-sketch-written-edge: var(--cr-done-border);
+	--cr-sketch-written-ring: none;
+	--cr-sketch-written-title: var(--cr-sketch-words);
+	--cr-sketch-written-task: var(--cr-sketch-strong);
+	display: flex;
+	gap: --spacing(3);
+	padding: --spacing(3);
+	border: var(--cr-line) solid var(--color-base-300);
+	border-radius: var(--radius-box);
+	background: var(--cr-sketch-ground);
+}
+/*
+ * While the story is being written: nothing of it is there yet, so the
+ * sketch is greyed whole, its cards edged and their tiles grounded in the
+ * grey of what is not there, and what the agent writes first, the task
+ * and the first chapter, stands in its colour, breathing as its dots do
+ * (.cr-sketch-writing). It is awaited on the reading ground, so it is laid
+ * a step off it, as a card on the page is
+ */
+.cr-sketch-waiting {
+	--cr-sketch-ground: var(--cr-ground-card);
+	--cr-sketch-words: var(--cr-node-edge);
+	--cr-sketch-faded: 1;
+	--cr-sketch-strong: var(--cr-node-edge);
+	--cr-sketch-task-ground: none;
+	--cr-sketch-task-edge: var(--cr-node-edge);
+	--cr-sketch-task-tile: var(--color-base-300);
+	--cr-sketch-done-ground: none;
+	--cr-sketch-done-edge: var(--cr-node-edge);
+	--cr-sketch-done-tile: var(--color-base-300);
+	--cr-sketch-doubt-ground: none;
+	--cr-sketch-doubt-edge: var(--cr-node-edge);
+	--cr-sketch-doubt-tile: var(--color-base-300);
+	--cr-sketch-number: var(--cr-node-edge);
+	--cr-sketch-agent-chip: var(--color-base-300);
+	--cr-sketch-frame: var(--color-base-300);
+	--cr-sketch-current-edge: var(--cr-node-edge);
+	--cr-sketch-current-ring: none;
+	--cr-sketch-added-dot: var(--cr-node-edge);
+	--cr-sketch-modified-dot: var(--cr-node-edge);
+	--cr-sketch-added-edge: var(--color-base-300);
+	--cr-sketch-added-tint: var(--color-base-300);
+	--cr-sketch-read-fill: none;
+	--cr-sketch-written-edge: var(--cr-agent);
+	--cr-sketch-written-ring: var(--cr-agent-chip);
+	--cr-sketch-written-title: var(--cr-agent);
+	--cr-sketch-written-task: var(--cr-agent);
+}
+/*
+ * What the agent writes first in a story's sketch (.cr-sketch-waiting)
+ * breathes while it writes it, as the library's dots of a turn on its way
+ * do. One class, so asking the system for less motion stills it
+ */
+.cr-sketch-writing {
+	animation: cr-breathe var(--cr-breath) ease-in-out infinite;
+}
+/*
+ * A name looked up, sketched in the code's own face and marks: the line it
+ * is pressed in, the gesture's keys at its end, and the pane of its places
+ * under it, as far below as the pane's arrow is tall, the arrow at the name
+ */
+.cr-name-sketch {
+	--cr-name-sketch-arrow: --spacing(1.5);
+	--cr-name-sketch-name-room: --spacing(0.5);
+
+	flex-direction: column;
+	gap: var(--cr-name-sketch-arrow);
+	color: var(--cr-muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+	white-space: nowrap;
+}
+.cr-name-sketch-line {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: --spacing(3);
+}
+/* The name, wherever it stands, on the reader's chip as the page marks it; the one pressed edged too */
+.cr-name-sketch-name {
+	position: relative;
+	padding: 0 var(--cr-name-sketch-name-room);
+	border-radius: var(--radius-field);
+	background: var(--cr-mark-chip);
+	color: var(--cr-mark-text);
+}
+.cr-name-sketch-pressed {
+	outline: var(--cr-line) solid var(--cr-mark-border);
+}
+/* The pointer that pressed it, resting on the name's end, edged in the ground so it stands off the chip */
+.cr-name-sketch-pointer {
+	position: absolute;
+	top: 50%;
+	right: calc(-1 * var(--cr-name-sketch-arrow));
+	overflow: visible;
+	fill: var(--color-base-content);
+	stroke: var(--cr-sketch-ground);
+}
+/* Its pane's arrow at the middle of the name pressed */
+.cr-name-sketch .cr-sketch-pane {
+	--cr-sketch-arrow-from: calc(
+		var(--cr-name-sketch-name-from) + var(--cr-name-sketch-name-room) + var(--cr-name-sketch-name-length) / 2 -
+			var(--cr-name-sketch-arrow)
+	);
+}
+.cr-name-sketch-file {
+	color: var(--cr-faint);
+}
+
+/*
+ * A pane a sketch opens (SketchPane.svelte), on a pane's ground and edge, a
+ * hairline between its rows, its arrow out of its top edge where the sketch
+ * says (--cr-sketch-arrow-from): on its ground over the edge, the edge
+ * carried on
+ */
+.cr-sketch-pane {
+	position: relative;
+	border: var(--cr-line) solid var(--cr-pane-edge);
+	border-radius: var(--radius-box);
+	background: var(--color-base-200);
+}
+.cr-sketch-pane-row {
+	display: flex;
+	justify-content: space-between;
+	gap: --spacing(3);
+	padding: --spacing(1) --spacing(2);
+}
+.cr-sketch-pane-row + .cr-sketch-pane-row {
+	border-top: var(--cr-line) solid var(--cr-pane-edge);
+}
+.cr-sketch-pane-arrow {
+	position: absolute;
+	bottom: 100%;
+	left: var(--cr-sketch-arrow-from);
+	margin-bottom: calc(-1 * var(--cr-line));
+	overflow: visible;
+}
+.cr-sketch-pane-arrow-ground {
+	fill: var(--color-base-200);
+}
+.cr-sketch-pane-arrow-edge {
+	fill: none;
+	stroke: var(--cr-pane-edge);
+}
+
+/*
+ * Who changed each line last, sketched (BlameSketch.svelte) as the page
+ * draws it: a column before the lines' numbers, a run of lines one commit
+ * wrote as one band, open, its words in ink; the history of those lines in
+ * the pane under it, the arrow at the run's words, a change's lines tinted
+ * as the diff tints them
+ */
+.cr-blame-sketch {
+	--cr-sketch-arrow-from: --spacing(6);
+
+	flex-direction: column;
+	gap: --spacing(1.5);
+	font-size: var(--text-2xs);
+	line-height: var(--text-2xs--line-height);
+	white-space: nowrap;
+}
+.cr-blame-sketch-lines {
+	display: grid;
+	grid-template-columns: max-content max-content minmax(0, 1fr);
+	overflow: hidden;
+	color: var(--cr-muted);
+}
+.cr-blame-sketch-run {
+	display: flex;
+	grid-row: span var(--cr-blame-sketch-rows);
+	gap: --spacing(1);
+	padding: 0 --spacing(2);
+	border-right: var(--cr-line) solid var(--color-base-300);
+	font-family: var(--font-sans);
+}
+.cr-blame-sketch-ruled-off {
+	border-top: var(--cr-line) solid var(--color-base-300);
+}
+.cr-blame-sketch-open {
+	background: var(--cr-selected);
+	color: var(--color-base-content);
+}
+.cr-blame-sketch-age {
+	color: var(--cr-faint);
+}
+.cr-blame-sketch-open .cr-blame-sketch-age {
+	color: inherit;
+}
+.cr-blame-sketch-number {
+	padding: 0 --spacing(2);
+	color: var(--cr-gutter-fg);
+	font-family: var(--font-mono);
+	text-align: right;
+}
+/* Code keeps its spaces, its indent among them */
+.cr-blame-sketch-code {
+	overflow: hidden;
+	font-family: var(--font-mono);
+	text-overflow: ellipsis;
+	white-space: pre;
+}
+.cr-blame-sketch-heading {
+	color: var(--color-base-content);
+	font-family: var(--font-sans);
+	font-weight: var(--font-weight-semibold);
+}
+.cr-blame-sketch-commit {
+	flex-direction: column;
+	font-family: var(--font-sans);
+}
+.cr-blame-sketch-change {
+	padding: 0 --spacing(2);
+	font-family: var(--font-mono);
+	white-space: pre;
+}
+.cr-blame-sketch-added {
+	background: var(--cr-add-tint);
+	color: var(--cr-add-text);
+}
+.cr-blame-sketch-removed {
+	background: var(--cr-del-tint);
+	color: var(--cr-del-text);
+}

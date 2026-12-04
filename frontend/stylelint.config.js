@@ -8,7 +8,7 @@ const A_LAYER = ['/^var\\(--cr-layer-[a-z-]+\\)$/'];
 const A_SHADOW = ['/^var\\(--cr-shadow-[a-z-]+\\)$/', 'none'];
 // The tints a notice's tones stand on, the warning's and the reader's, are laid by the library alone (lib/ui
 // NoticeBar, Callout's warning, a washed Card in the warning's tone): a rule of another stylesheet naming one draws a
-// notice its own way, as main.css's .cr-warning-bar drew the bar saying the review cannot be reached beside the
+// notice its own way, as the page's own .cr-warning-bar drew the bar saying the review cannot be reached beside the
 // library's
 const A_NOTICE_TINT = ['/var\\(--cr-(warning|mark)-tint\\)/'];
 // The colour of what fails is the library's alone (lib/ui Failure, and a Button and an Icon of tone danger), as

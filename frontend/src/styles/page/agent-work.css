@@ -1,0 +1,42 @@
+/*
+ * What the agent is doing, while it does it: what heads its checklist of
+ * the work, so in ink and bold, over the steps it lists.
+ */
+.cr-progress {
+	color: var(--color-base-content);
+	font-weight: var(--font-weight-semibold);
+	margin: 0;
+}
+
+/*
+ * The steps of a piece of the agent's work, a checklist under the line that
+ * heads it: each says for itself whether it is still running or done, by
+ * its mark, so three subagents read as three steps rather than as a
+ * sentence about three subagents.
+ */
+.cr-branches {
+	margin: --spacing(0.5) 0 0;
+	padding: 0;
+	list-style: none;
+}
+.cr-branch {
+	display: flex;
+	align-items: baseline;
+	gap: --spacing(1.5);
+	padding-block: --spacing(0.5);
+	font-size: var(--text-xs);
+	line-height: var(--text-xs--line-height);
+	color: var(--cr-muted);
+}
+/* What says whether a branch still runs: as tall as an icon at the size of its words */
+.cr-branch-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--text-xs);
+	height: var(--text-xs);
+	flex-shrink: 0;
+}
+.cr-branch-done {
+	color: var(--cr-faint);
+}

@@ -27,7 +27,7 @@ interface WordRanges {
 // fall between
 const TOKENS = /\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/gu;
 
-// The mark a changed stretch is drawn in (main.css)
+// The mark a changed stretch is drawn in (styles/page/diff-rows.css)
 const CHANGED_WORD = 'cr-word';
 
 /**

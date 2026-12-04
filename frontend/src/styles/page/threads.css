@@ -1,0 +1,55 @@
+/*
+ * Where a thread hangs, however it is drawn: a little under what it is
+ * about, with room for the tail of its card to reach up to it, and in from
+ * each side of it.
+ */
+.cr-thread-hang {
+	padding: var(--cr-thread-hang-above) var(--cr-thread-inset) var(--cr-thread-hang-below);
+}
+
+/* Which side of the diff a thread hangs on, in the diff's own signs */
+.cr-sign-del {
+	color: var(--cr-del-text);
+	margin-right: --spacing(1);
+}
+.cr-sign-add {
+	color: var(--cr-add-text);
+	margin-right: --spacing(1);
+}
+
+/*
+ * A suggestion is a change, so it is shown as one: what it takes away and
+ * what it puts there, marked the way the diff marks them, between the lines
+ * it keeps.
+ */
+/* A line wider than the thread scrolls inside the block, which clips it to its rounded corners */
+.cr-suggestion {
+	display: block;
+	border: var(--cr-line) solid var(--color-base-300);
+	border-radius: var(--radius-box);
+	overflow-x: auto;
+}
+.cr-sugg-row {
+	display: block;
+	font-family: var(--font-mono);
+	font-size: var(--cr-code-size);
+	line-height: var(--cr-code-leading);
+	white-space: pre-wrap;
+	padding: 0 --spacing(2);
+	border-left: var(--cr-line-strong) solid transparent;
+}
+.cr-sugg-sign {
+	display: inline-block;
+	width: var(--cr-sign-width);
+	margin-right: var(--cr-sign-gap);
+}
+.cr-sugg-del {
+	background: var(--cr-del-tint);
+	border-left-color: var(--cr-del);
+	color: var(--cr-del-text);
+}
+.cr-sugg-add {
+	background: var(--cr-add-tint);
+	border-left-color: var(--cr-add);
+	color: var(--cr-add-text);
+}
