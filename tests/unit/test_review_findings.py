@@ -64,6 +64,10 @@ SHORT_NAME = Rule(
 EVERY_RULE = [NESTED, PASSES_ON, SHORT_NAME]
 # What a reader who never chose is shown
 NONE_CHOSEN = {}
+# What a review no round sent findings in holds
+NONE_SENT = {}
+FIRST_ROUND_SENT = 1
+SECOND_ROUND_SENT = 2
 
 
 def found_in(take: int) -> TakeFindings:
@@ -159,13 +163,19 @@ async def until_reading(findings: ReviewFindings, reading: FindingsReading) -> N
     """Return once the take looked at last has got so far, the loop turned as often as that takes, failing the test
     where it never does."""
     async with asyncio.timeout(SETTLE_SECONDS):
-        while (await findings.shown()).reading is not reading:
+        while findings.shown().reading is not reading:
             await asyncio.sleep(0)
 
 
 def sent_by_rule(told: FindingsChanged) -> list[tuple[str, bool]]:
-    """Each finding the pages were last told, by its rule, and whether its rule sends it by itself."""
-    return [(shown.finding.rule.id, shown.sends) for shown in told.findings.findings]
+    """Each finding the pages were last told, by its rule, and whether it goes with the next round by itself."""
+    return [(shown.finding.rule.id, shown.goes) for shown in told.findings.findings]
+
+
+def sent_in(told: FindingsChanged) -> list[tuple[str, bool, int | None]]:
+    """Each finding the pages were last told, by its rule, whether it goes with the next round, and the round it went
+    with."""
+    return [(shown.finding.rule.id, shown.goes, shown.sent_in_round) for shown in told.findings.findings]
 
 
 async def test_the_pages_are_told_a_take_is_being_read_and_then_what_was_found() -> None:
@@ -176,8 +186,8 @@ async def test_the_pages_are_told_a_take_is_being_read_and_then_what_was_found()
     await until_reading(held.findings, FindingsReading.READ)
 
     assert held.page.told == [
-        FindingsChanged(findings=TakeFindings.detecting(OPENED.take).shown(NONE_CHOSEN)),
-        FindingsChanged(findings=found_in(OPENED.take).shown(NONE_CHOSEN)),
+        FindingsChanged(findings=TakeFindings.detecting(OPENED.take).shown(NONE_CHOSEN, NONE_SENT)),
+        FindingsChanged(findings=found_in(OPENED.take).shown(NONE_CHOSEN, NONE_SENT)),
     ]
 
 
@@ -193,9 +203,9 @@ async def test_a_later_take_takes_the_place_of_one_still_being_read() -> None:
     held.source.answers[RETAKEN.take].set_result(found_in(RETAKEN.take))
     await until_reading(held.findings, FindingsReading.READ)
 
-    assert (await held.findings.shown(), held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
-        found_in(RETAKEN.take).shown(NONE_CHOSEN),
-        FindingsChanged(findings=found_in(RETAKEN.take).shown(NONE_CHOSEN)),
+    assert (held.findings.shown(), held.page.told[-1], held.source.answers[OPENED.take].cancelled()) == (
+        found_in(RETAKEN.take).shown(NONE_CHOSEN, NONE_SENT),
+        FindingsChanged(findings=found_in(RETAKEN.take).shown(NONE_CHOSEN, NONE_SENT)),
         True,
     )
 
@@ -207,7 +217,9 @@ async def test_a_take_whose_reading_failed_is_told_unread() -> None:
     held.source.answers[OPENED.take].set_exception(ValueError("a detector's own fault"))
     await until_reading(held.findings, FindingsReading.UNREAD)
 
-    assert held.page.told[-1] == FindingsChanged(findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN))
+    assert held.page.told[-1] == FindingsChanged(
+        findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN, NONE_SENT)
+    )
 
 
 class SourceRetakenAsItFails(SourceOfTheTest):
@@ -251,10 +263,10 @@ async def test_a_failed_reading_a_later_take_replaced_is_logged_and_the_later_ta
     await asyncio.sleep(0)
 
     assert (
-        await findings.shown(),
-        FindingsChanged(findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN)) in page.told,
+        findings.shown(),
+        FindingsChanged(findings=TakeFindings.unread(OPENED.take).shown(NONE_CHOSEN, NONE_SENT)) in page.told,
     ) == (
-        found_in(RETAKEN.take).shown(NONE_CHOSEN),
+        found_in(RETAKEN.take).shown(NONE_CHOSEN, NONE_SENT),
         False,
     )
     assert [(entry["event"], entry["log_level"], entry["take"]) for entry in logged] == [
@@ -337,6 +349,36 @@ async def test_a_rule_chosen_anew_is_kept_for_the_reader_and_the_pages_are_shown
     )
 
 
+async def test_a_round_sends_the_findings_the_pages_were_shown_go_with_it_and_shows_the_pages_they_went() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
+
+    sent = held.findings.send(FIRST_ROUND_SENT)
+
+    assert ([finding.rule.id for finding in sent], sent_in(held.page.told[-1])) == (
+        [NESTED.id, SHORT_NAME.id],
+        [
+            (NESTED.id, False, FIRST_ROUND_SENT),
+            (PASSES_ON.id, False, None),
+            (SHORT_NAME.id, False, FIRST_ROUND_SENT),
+        ],
+    )
+
+
+async def test_a_finding_a_round_sent_goes_with_the_next_round_no_more() -> None:
+    held = FindingsOfTheTest(SettingsReadHeld())
+    held.findings.look_at(OPENED)
+    held.source.answers[OPENED.take].set_result(found_by_every_rule(OPENED.take))
+    await until_reading(held.findings, FindingsReading.READ)
+    held.findings.send(FIRST_ROUND_SENT)
+
+    sent = held.findings.send(SECOND_ROUND_SENT)
+
+    assert sent == []
+
+
 async def test_choosing_for_a_rule_the_review_does_not_run_is_refused() -> None:
     held = FindingsOfTheTest(SettingsReadHeld())
 
@@ -395,6 +437,6 @@ async def test_the_findings_asked_for_once_a_later_take_is_looked_at_are_of_that
     await until_reading(held.findings, FindingsReading.READ)
 
     held.findings.look_at(RETAKEN)
-    shown = await held.findings.shown()
+    shown = held.findings.shown()
 
     assert (shown.take, shown.reading) == (RETAKEN.take, FindingsReading.DETECTING)

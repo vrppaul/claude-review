@@ -35,8 +35,11 @@ def _formatted(
     round_number: int = FIRST_ROUND,
     mode: ReviewMode = ReviewMode.DIFF,
 ) -> ReviewResult:
-    """The round as the agent reads it: a diff review, no summary, and the first round, unless a test says otherwise."""
-    return RoundFormatter.for_mode(mode).format(threads, body, round_number=round_number, anchors=NO_CONTENT)
+    """The round as the agent reads it: a diff review, no summary, no findings, and the first round, unless a test says
+    otherwise."""
+    return RoundFormatter.for_mode(mode).format(
+        threads, body, findings=[], round_number=round_number, anchors=NO_CONTENT
+    )
 
 
 def test_a_comment_is_filed_under_its_file_and_line() -> None:

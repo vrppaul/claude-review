@@ -58,5 +58,8 @@ class ReviewRecord:
         """What a review opened for the first time goes on from: its first round, no story, and the reader's choice."""
         settings = await self._settings.current()
         return KeptReview(
-            round=FIRST_ROUND, story=None, story_wanted=settings.story_writing is StoryWriting.AS_THE_REVIEW_OPENS
+            round=FIRST_ROUND,
+            story=None,
+            story_wanted=settings.story_writing is StoryWriting.AS_THE_REVIEW_OPENS,
+            findings_sent={},
         )

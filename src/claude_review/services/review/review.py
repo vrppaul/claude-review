@@ -309,10 +309,10 @@ class Review:
         """How some lines of a file of the change came to be, as the review's base holds them, newest change first."""
         return await self._source.line_history(path, lines)
 
-    async def findings_shown(self) -> FindingsShown:
-        """The findings on the lines the latest take added, as far as their reading has got, as the reader chose
-        each rule's findings do."""
-        return await self._findings.shown()
+    def findings_shown(self) -> FindingsShown:
+        """The findings on the lines the latest take added, as far as their reading has got, as the pages were last
+        shown them."""
+        return self._findings.shown()
 
     async def rules(self) -> list[SourceStanding]:
         """Each of the review's detectors, and every rule it runs with what its findings do for the reader now."""
@@ -343,6 +343,7 @@ class Review:
         kept = await self._record.opening()
         self._rounds.catch_up(kept.round)
         await self._source.open(self._rounds)
+        self._findings.go_on_from(kept.findings_sent)
         self._findings.look_at(self._source.content)
         self._tell_asking(
             await self._story.open(
@@ -532,6 +533,7 @@ class Review:
         result = self._formatter.format(
             self._hand_over(threads),
             body,
+            findings=self._findings.send(number),
             round_number=number,
             anchors=self._anchors_of_the_diff,
         )
@@ -691,7 +693,8 @@ class Review:
         log.info("story_stopped")
 
     async def _keep(self) -> None:
-        """Keep what the review would go on from if it were opened again now: its round, and its story.
+        """Keep what the review would go on from if it were opened again now: its round, its story, and the findings
+        its rounds sent.
 
         Nothing once its reader finished it: it is forgotten as its serving
         ends, and a record written after would bring it back. However else
@@ -699,7 +702,12 @@ class Review:
         """
         if self._lifetime.reason is not EndReason.FINISHED:
             await self._record.keep(
-                KeptReview(round=self._rounds.current, story=self._story.kept, story_wanted=self._story.wanted)
+                KeptReview(
+                    round=self._rounds.current,
+                    story=self._story.kept,
+                    story_wanted=self._story.wanted,
+                    findings_sent=self._findings.sent,
+                )
             )
 
     def _check_threads(self, threads: list[ThreadDraft]) -> None:

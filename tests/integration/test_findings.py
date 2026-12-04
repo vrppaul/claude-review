@@ -7,6 +7,7 @@ time they change. These run on git, over the review's own detectors.
 
 from pathlib import Path
 
+from claude_review.domain.models import FIRST_ROUND
 from claude_review.presentation.schemas.pushes import FindingsPush
 from tests.helpers import (
     ReviewFactory,
@@ -28,6 +29,15 @@ NESTED_FUNCTION = "builtin/nested-function"
 RETAKE_ROUTE = "/api/retake"
 RULES_ROUTE = "/api/rules"
 FINDINGS_ROUTE = "/api/findings"
+SUBMIT_ROUTE = "/api/submit"
+FINDINGS_HEADING = "### Found by the rules on added lines"
+# The rule broken where the change added `inner`, as a round sends it last
+SENT_NESTED = (
+    "### Found by the rules on added lines\n\n"
+    "#### Function inside a function — `builtin/nested-function`\n\n"
+    "A helper defined in the body of another function\n\n"
+    "- `src/outer.py`:7 — `inner` is defined inside another function\n"
+)
 
 
 async def test_the_findings_are_served_of_the_lines_the_take_on_screen_added(
@@ -92,8 +102,46 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
 
     assert (
         [rule["choice"] for rule in rules["sources"][0]["rules"]],
-        [found["sends"] for found in findings["findings"]],
+        [found["goes"] for found in findings["findings"]],
     ) == (
         ["show"],
         [False, False],
+    )
+
+
+async def test_a_round_sends_the_findings_its_rules_send_by_themselves_after_what_the_reader_wrote(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    """Each rule broken is said once, with what it catches, then every place it was broken."""
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", "kept")
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+
+    with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
+        until_the_findings_are_read(review_page)
+        sent = review_page.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False}).json()
+
+    assert sent["markdown"] == f"## Code Review Comments\n\nHave a look.\n\n{SENT_NESTED}"
+
+
+async def test_a_review_opened_again_before_it_is_finished_sends_none_of_the_findings_its_rounds_sent(
+    tmp_git_repo: Path, reviews: ReviewFactory
+) -> None:
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED})
+    git(tmp_git_repo, "add", ".")
+    git(tmp_git_repo, "commit", "-m", "kept")
+    write_files(tmp_git_repo, {OUTER: KEPT_NESTED + ADDED_NESTED})
+    opening = await repository_opening(tmp_git_repo)
+    with page_client(reviews.app(opening)) as before:
+        until_the_findings_are_read(before)
+        before.post(SUBMIT_ROUTE, json={"threads": [], "body": "Have a look.", "end": False})
+
+    with page_client(reviews.app(opening)) as again:
+        findings = until_the_findings_are_read(again)
+        sent = again.post(SUBMIT_ROUTE, json={"threads": [], "body": "Once more.", "end": False}).json()
+
+    assert (FINDINGS_HEADING in sent["markdown"], [found["sent_in_round"] for found in findings["findings"]]) == (
+        False,
+        [FIRST_ROUND],
     )

@@ -18,7 +18,7 @@
 
 	let tag = $state<HTMLButtonElement>();
 	const rules = $derived(rulesBroken(found));
-	const goes = $derived(found.filter((finding) => finding.sends).length);
+	const goes = $derived(found.filter((finding) => finding.goes).length);
 	const said = $derived(saidOf(rules, found.length, goes));
 
 	// It announces itself to the drawing, which opens the card by it however the line was pressed

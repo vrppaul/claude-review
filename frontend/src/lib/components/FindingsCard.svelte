@@ -26,7 +26,9 @@
 	const ONE_RULE = { whose: 'Its rule', sends: 'sends', shows: 'shows' };
 	const MORE_RULES = { whose: 'Their rules', sends: 'send', shows: 'show' };
 
-	const goes = $derived(found.filter((finding) => finding.sends).length);
+	const goes = $derived(found.filter((finding) => finding.goes).length);
+	// The round each finding a round sent went with
+	const sentIn = $derived(found.flatMap((finding) => (finding.sent_in_round === null ? [] : [finding.sent_in_round])));
 	// One rule broken, however often, is named; more are counted
 	const rules = $derived(rulesBroken(found));
 	const heading = $derived(rules.length === 1 ? rules[0] : `${rules.length} rules broken on this line`);
@@ -44,6 +46,12 @@
 		review.settingsPane.showRules(pointed);
 	}
 
+	/** Which round sent what was found, in words, once one did: the latest, where rounds sent it at different times. */
+	function sentSaid(count: number, rounds: readonly number[]): string {
+		const sent = rounds.length === count ? 'Sent' : `${rounds.length} of ${count} sent`;
+		return `${sent} with round ${Math.max(...rounds)}`;
+	}
+
 	/** How many of what was found go with the reader's round by the rules that found them, in words. */
 	function goingSaid(rulesCount: number, count: number, byThemselves: number): string {
 		const rule = rulesCount === 1 ? ONE_RULE : MORE_RULES;
@@ -57,7 +65,9 @@
 <!-- Under the card's head, held while what the rules found scrolls under it: how many go with the reader's round -->
 {#snippet goingWithTheRound()}
 	<Icon name="round" size="xs" />
-	<span class="min-w-0 flex-1">{goingSaid(rules.length, found.length, goes)}</span>
+	<span class="min-w-0 flex-1">
+		{sentIn.length === 0 ? goingSaid(rules.length, found.length, goes) : sentSaid(found.length, sentIn)}
+	</span>
 	<Button tone="quiet" size="xs" testId="finding-set-up-rules" onclick={toRules}>Set up rules</Button>
 {/snippet}
 
@@ -80,7 +90,7 @@
 				{#if rules.length > 1}
 					<div class="flex items-center justify-between gap-2">
 						<Heading tag="h3" heads="list" testId="finding-rule">{finding.title}</Heading>
-						{#if finding.sends}
+						{#if finding.goes}
 							<Tag tone="reader" title="Its rule sends it with your round" testId="finding-auto">Auto</Tag>
 						{/if}
 					</div>

@@ -13,7 +13,8 @@ export function finding(given: Partial<Finding> = {}): Finding {
 		column: 8,
 		words: 'inner',
 		message: '`inner` is defined inside another function',
-		sends: true,
+		goes: true,
+		sent_in_round: null,
 		...given
 	};
 }

@@ -11,6 +11,7 @@ its own way; the round around them is the same.
 from abc import ABC, abstractmethod
 from typing import Self, assert_never, override
 
+from claude_review.domain.findings import Finding
 from claude_review.domain.models import (
     FIRST_ROUND,
     LineAnchor,
@@ -20,22 +21,28 @@ from claude_review.domain.models import (
     Thread,
     says_nothing,
 )
+from claude_review.domain.rules import Rule
 from claude_review.services.anchor_service import AnchorService
-from claude_review.services.markdown_code import code_block
+from claude_review.services.markdown_code import code_block, code_span
 from claude_review.services.place_words import place_in_markdown
 from claude_review.services.thread_markdown import blockquote, format_conversation, thread_tags
 
 # What a round is headed as, by what the agent has in front of it
 FILES_ROUND_TITLE = "Code Review Comments"
 CONVERSATION_ROUND_TITLE = "Transcript Review"
-# Markdown's marks for a round's heading and for each thread's
+# Markdown's marks for a round's heading, for each thread's, and for each rule's among the findings
 ROUND_HEADING = "##"
 THREAD_HEADING = "###"
+RULE_HEADING = "####"
+# What the findings a round sends are headed as: the name Settings gives their rules
+FINDINGS_TITLE = "Found by the rules on added lines"
 # What sets an aside — a round's number, a thread's tags — apart from what it is said of
 ASIDE = " — "
 TAG_SEPARATOR = ", "
 # Markdown's mark for words set apart, as a thread's tags are when no heading carries them
 EMPHASIS = "_"
+# Markdown's mark for an item of a list, as each place a rule was broken is
+LIST_ITEM = "- "
 # What a round is called after its title, once there has been more than one
 ROUND_NUMBERED = "round {number}"
 # What a thread whose lines have moved says above the lines it was written against
@@ -124,23 +131,31 @@ class RoundFormatter:
         return cls(LEADS[mode])
 
     def format(
-        self, threads: list[Thread], body: str | None, *, round_number: int, anchors: AnchorService
+        self,
+        threads: list[Thread],
+        body: str | None,
+        *,
+        findings: list[Finding],
+        round_number: int,
+        anchors: AnchorService,
     ) -> ReviewResult:
-        """The round as Markdown: the summary, when there is one, before the threads.
+        """The round as Markdown: the summary, when there is one, then the threads, and the findings it sends last.
 
         `anchors` are the take of the content the threads were written on.
         A summary of nothing but whitespace is no summary; a round with
-        neither is empty, and says nothing.
+        none of the three is empty, and says nothing.
         """
         summary = None if body is None or says_nothing(body) else body
         count = len(threads) + (1 if summary else 0)
-        if count == 0:
+        if count == 0 and not findings:
             return ReviewResult(markdown="", comment_count=0)
 
         parts = [self._heading(round_number) + LINE_END]
         if summary:
             parts.append(summary + LINE_END)
         parts.extend(self._thread(thread, anchors) for thread in threads)
+        if findings:
+            parts.append(_findings(findings))
         return ReviewResult(markdown=LINE_END.join(parts), comment_count=count)
 
     def _heading(self, round_number: int) -> str:
@@ -154,6 +169,23 @@ class RoundFormatter:
 
     def _thread(self, thread: Thread, anchors: AnchorService) -> str:
         return LINE_END.join([*self._lead.lead(thread, anchors), *format_conversation(thread)]) + LINE_END
+
+
+def _findings(findings: list[Finding]) -> str:
+    """The findings a round sends, under a heading of their own: each rule broken once, what it catches, then every
+    place it was broken, each with what its detector said there."""
+    by_rule: dict[Rule, list[Finding]] = {}
+    for finding in findings:
+        by_rule.setdefault(finding.rule, []).append(finding)
+    rules = [_rule_broken(rule, broken) for rule, broken in by_rule.items()]
+    return LINE_END.join([f"{THREAD_HEADING} {FINDINGS_TITLE}{LINE_END}", *rules])
+
+
+def _rule_broken(rule: Rule, findings: list[Finding]) -> str:
+    """One rule, what it catches, and each place its findings say it was broken."""
+    places = [f"{LIST_ITEM}{code_span(finding.path)}:{finding.line}{ASIDE}{finding.message}" for finding in findings]
+    heading = f"{RULE_HEADING} {rule.title}{ASIDE}{code_span(rule.id)}"
+    return LINE_END.join([heading + LINE_END, rule.catches + LINE_END, *places]) + LINE_END
 
 
 def _lines_moved(anchor: LineAnchor) -> list[str]:

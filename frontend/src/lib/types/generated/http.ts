@@ -1485,8 +1485,8 @@ export interface components {
         };
         /**
          * Finding
-         * @description What one rule found on a line the change added, what the finding is known by across takes, and whether its rule
-         *     sends it with the reader's round by itself.
+         * @description What one rule found on a line the change added, what the finding is known by across takes, whether it goes with
+         *     the reader's next round by itself, and the round it went with.
          */
         Finding: {
             /** Fingerprint */
@@ -1505,8 +1505,10 @@ export interface components {
             words: string;
             /** Message */
             message: string;
-            /** Sends */
-            sends: boolean;
+            /** Goes */
+            goes: boolean;
+            /** Sent In Round */
+            sent_in_round: number | null;
         };
         /**
          * FindingsReading

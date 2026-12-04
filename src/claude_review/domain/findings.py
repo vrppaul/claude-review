@@ -11,7 +11,7 @@ from enum import StrEnum, auto
 from pydantic import BaseModel, ConfigDict, Field
 
 from claude_review.domain.code_names import FIRST_COLUMN
-from claude_review.domain.models import FIRST_LINE, FilePath
+from claude_review.domain.models import FIRST_LINE, FIRST_ROUND, FilePath
 from claude_review.domain.rules import Rule, RuleChoice, RuleId, SourceId, choice_of
 
 
@@ -42,12 +42,15 @@ class Finding(BaseModel):
 
 
 class FindingShown(BaseModel):
-    """A finding as a page is shown it: the finding, and whether its rule sends it with the reader's round by itself."""
+    """A finding as a page is shown it: the finding, whether it goes with the reader's next round by itself, and the
+    round it went with."""
 
     model_config = ConfigDict(frozen=True)
 
     finding: Finding
-    sends: bool
+    goes: bool
+    # None while no round has sent it
+    sent_in_round: int | None = Field(ge=FIRST_ROUND)
 
 
 class Detection(BaseModel):
@@ -107,14 +110,21 @@ class TakeFindings(BaseModel):
         """A take of no repository's code: nothing in it is looked for, so nothing is found."""
         return cls(take=take, reading=FindingsReading.READ, findings=[], failed=[])
 
-    def shown(self, chosen: dict[RuleId, RuleChoice]) -> FindingsShown:
-        """The findings as a reader who made these choices is shown them: each that its rule sends by itself said so,
-        and none of a rule they turned off."""
+    def shown(self, chosen: dict[RuleId, RuleChoice], sent: dict[str, int]) -> FindingsShown:
+        """The findings as a reader who made these choices is shown them, none of a rule they turned off.
+
+        `sent` is the round that sent each finding, by its fingerprint. One its rule sends by itself goes with the
+        next round, unless a round sent it already.
+        """
         return FindingsShown(
             take=self.take,
             reading=self.reading,
             findings=[
-                FindingShown(finding=finding, sends=choice is RuleChoice.SEND)
+                FindingShown(
+                    finding=finding,
+                    goes=choice is RuleChoice.SEND and finding.fingerprint not in sent,
+                    sent_in_round=sent.get(finding.fingerprint),
+                )
                 for finding in self.findings
                 if (choice := choice_of(finding.rule, chosen)) is not RuleChoice.OFF
             ],
@@ -132,3 +142,8 @@ class FindingsShown(BaseModel):
     findings: list[FindingShown]
     # The source of each detector that could say nothing of the take: none of its findings is among them
     failed: list[SourceId]
+
+    @property
+    def going(self) -> list[Finding]:
+        """The findings that go with the reader's next round, in the order of the diff."""
+        return [shown.finding for shown in self.findings if shown.goes]

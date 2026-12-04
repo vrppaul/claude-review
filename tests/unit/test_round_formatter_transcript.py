@@ -28,7 +28,7 @@ def _formatted(threads: list[Thread], body: str | None, files: list[DiffFile]) -
     """The round as the agent reads it, in its first round."""
     formatter = RoundFormatter.for_mode(ReviewMode.TRANSCRIPT)
     anchors = AnchorService(lines=LineAnchorHandler(files, TakeUnread()), story=StoryAnchorHandler(None))
-    return formatter.format(threads, body, round_number=FIRST_ROUND, anchors=anchors)
+    return formatter.format(threads, body, findings=[], round_number=FIRST_ROUND, anchors=anchors)
 
 
 def test_a_review_of_a_conversation_is_headed_as_one() -> None:

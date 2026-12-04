@@ -338,7 +338,7 @@ MADE = [
     MadeFrom(
         what="the findings of a take, as a reader is shown them",
         source=FOUND_IN_TAKE,
-        made=FOUND_IN_TAKE.shown({}),
+        made=FOUND_IN_TAKE.shown({}, {}),
         replaced={"findings"},
     ),
     MadeFrom(

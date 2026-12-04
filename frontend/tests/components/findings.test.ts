@@ -30,7 +30,7 @@ const PASSES_ON = finding({
 	column: 0,
 	words: 'there',
 	message: 'only calls another',
-	sends: false
+	goes: false
 });
 
 /** Draw the file's section in a review whose rules found these on the take it opens on. */
@@ -52,6 +52,14 @@ describe('the card of what the rules found on a line', () => {
 
 		expect(read(screen.getByTestId('finding-card'))).toContain('1 of 2 go with your round by their rules');
 		expect(screen.getAllByTestId('finding-why').map(read)).toEqual(['a helper inside', 'only calls another']);
+	});
+
+	it('says the round that sent what was found, once a round sent it', async () => {
+		drawnFinding([finding({ ...NESTED, goes: false, sent_in_round: 2 })]);
+
+		await userEvent.click(await screen.findByTestId('finding-tag'));
+
+		expect(read(screen.getByTestId('finding-card'))).toContain('Sent with round 2');
 	});
 
 	it('opens from the words the rule found, underlined in the line', async () => {

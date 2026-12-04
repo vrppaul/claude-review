@@ -24,3 +24,5 @@ class KeptReview(BaseModel):
     story: KeptStory | None
     # Whether the review wants its story kept told: asked for, by the reader or as it opened, and not stopped
     story_wanted: bool
+    # By fingerprint, the round that sent each finding
+    findings_sent: dict[str, int]

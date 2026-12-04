@@ -11,8 +11,8 @@ from claude_review.presentation.schemas.base import Schema
 
 
 class Finding(Schema):
-    """What one rule found on a line the change added, what the finding is known by across takes, and whether its rule
-    sends it with the reader's round by itself."""
+    """What one rule found on a line the change added, what the finding is known by across takes, whether it goes with
+    the reader's next round by itself, and the round it went with."""
 
     fingerprint: str
     # Whose rule and which: `builtin/nested-function`
@@ -26,7 +26,9 @@ class Finding(Schema):
     column: int
     words: str
     message: str
-    sends: bool
+    goes: bool
+    # None while no round has sent it
+    sent_in_round: int | None
 
     @classmethod
     def from_domain(cls, shown: findings.FindingShown) -> Self:
@@ -40,7 +42,8 @@ class Finding(Schema):
             column=finding.column,
             words=finding.words,
             message=finding.message,
-            sends=shown.sends,
+            goes=shown.goes,
+            sent_in_round=shown.sent_in_round,
         )
 
 
