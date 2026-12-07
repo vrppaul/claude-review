@@ -6,6 +6,7 @@ language the review reads is passed over, and so is one whose parse runs
 too long, while the others are still read.
 """
 
+from collections import defaultdict
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 
@@ -201,8 +202,242 @@ SHORT_NAMES = {
 }
 
 
+PASS_THROUGHS = {
+    "python: a function returning another's call with its parameter": Example(
+        path="src/load.py", content=b"def load(path):\n    return read(path)\n", lines=[1]
+    ),
+    "python: a method awaiting a call on a part of self": Example(
+        path="src/store.py",
+        content=b"class Store:\n    async def load(self, key):\n        return await self._backend.load(key)\n",
+        lines=[2],
+    ),
+    "python: constants, a keyword and splats handed on after a docstring": Example(
+        path="src/show.py",
+        content=(
+            b'def show(item, *rest, **named):\n    """Show it."""\n'
+            b'    render(item, MODE, "plain", key=item, *rest, **named)\n'
+        ),
+        lines=[1],
+    ),
+    "python: a part of a parameter and a member of an enumeration": Example(
+        path="src/title.py", content=b"def title(page):\n    return words(page.title, Kind.SHORT)\n", lines=[1]
+    ),
+    "python: a decorated function passes": Example(
+        path="src/routes.py",
+        content=b'@router.get("/rules")\ndef rules(review):\n    return review.rules()\n',
+        lines=[],
+    ),
+    "python: work on what it was given passes": Example(
+        path="src/double.py", content=b"def double(count):\n    return scale(count * 2)\n", lines=[]
+    ),
+    "python: a part of self handed on passes": Example(
+        path="src/box.py",
+        content=b"class Box:\n    def at(self, path):\n        return Detection(rule=self.rule, path=path)\n",
+        lines=[],
+    ),
+    "python: a value it does not take passes": Example(
+        path="src/held.py", content=b"def show():\n    return render(items)\n", lines=[]
+    ),
+    "python: two statements pass": Example(
+        path="src/logged.py", content=b"def load(path):\n    log(path)\n    return read(path)\n", lines=[]
+    ),
+    "python: a string with a value in it passes": Example(
+        path="src/greet.py", content=b'def greet(name):\n    return say(f"hello {name}")\n', lines=[]
+    ),
+    "python: a call of what a call made passes": Example(
+        path="src/made.py", content=b"def run(task):\n    return make()(task)\n", lines=[]
+    ),
+    "typescript: a function declared": Example(
+        path="src/load.ts", content=b"function load(path: string) {\n  return read(path);\n}\n", lines=[1]
+    ),
+    "typescript: a named arrow function of one expression": Example(
+        path="src/pressed.ts", content=b"const pressed = (press: MouseEvent) => follow(press);\n", lines=[1]
+    ),
+    "javascript: an arrow function of one bare parameter": Example(
+        path="src/shown.js", content=b"const shown = item => show(item, KEY);\n", lines=[1]
+    ),
+    "typescript: a method calling a part of this": Example(
+        path="src/box.ts",
+        content=b"class Box {\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        lines=[2],
+    ),
+    "typescript: a constructor handing its value to super": Example(
+        path="src/child.ts",
+        content=b"class Child extends Base {\n  constructor(value: number) {\n    super(value);\n  }\n}\n",
+        lines=[2],
+    ),
+    "typescript: a decorated method passes": Example(
+        path="src/cached.ts",
+        content=b"class Box {\n  @cached\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        lines=[],
+    ),
+    "typescript: a part of this handed on passes": Example(
+        path="src/save.ts", content=b"class Box {\n  save() {\n    return write(this.items);\n  }\n}\n", lines=[]
+    ),
+    "typescript: an arrow function handed to a call passes": Example(
+        path="src/each.ts", content=b"items.map((item) => show(item));\n", lines=[]
+    ),
+    "typescript: a template with a value in it passes": Example(
+        path="src/greet.ts",
+        content=b"function greet(name: string) {\n  return say(`hi ${name}`);\n}\n",
+        lines=[],
+    ),
+    "svelte: a function of the script passing its call on": Example(
+        path="src/Shown.svelte",
+        content=b'<script lang="ts">\n  function shown(item: Item) {\n    return label(item);\n  }\n</script>\n',
+        lines=[2],
+    ),
+    "svelte: a handler of the script using its state passes": Example(
+        path="src/Count.svelte",
+        content=b'<script lang="ts">\n  let count = $state(0);\n  const pressed = () => add(count);\n</script>\n',
+        lines=[],
+    ),
+}
+
+
+NONE_GUARDS = {
+    "python: a parameter of a union with None": Example(
+        path="src/show.py",
+        content=b"def show(path: str | None):\n    if path is None:\n        return\n    print(path)\n",
+        lines=[1],
+    ),
+    "python: Optional, after a docstring, returned on with a value": Example(
+        path="src/size.py",
+        content=(
+            b'def size(items: Optional[list]) -> int:\n    """How many."""\n    if items == None:\n'
+            b"        return 0\n    return len(items)\n"
+        ),
+        lines=[1],
+    ),
+    "python: a default of None, checked by not": Example(
+        path="src/tidy.py",
+        content=b"def tidy(\n    name=None,\n):\n    if not name:\n        return []\n    clean(name)\n",
+        lines=[2],
+    ),
+    "python: each of two, checked by or": Example(
+        path="src/pair.py",
+        content=(
+            b"def pair(first: A | None, second: B | None = None):\n    if first is None or second is None:\n"
+            b"        return\n    join(first, second)\n"
+        ),
+        lines=[1, 1],
+    ),
+    "python: one checked after a guard of another": Example(
+        path="src/walk.py",
+        content=(
+            b"def walk(depth: int, node: Node | None):\n    if depth > LIMIT:\n        return\n"
+            b"    if node is None:\n        return\n    visit(node)\n"
+        ),
+        lines=[1],
+    ),
+    "python: a method": Example(
+        path="src/box.py",
+        content=b"class Box:\n    def open(self, item: Item | None):\n        if item is None:\n            return\n",
+        lines=[2],
+    ),
+    "python: is not None passes": Example(
+        path="src/kept.py",
+        content=b"def show(path: str | None):\n    if path is not None:\n        return\n    print(path)\n",
+        lines=[],
+    ),
+    "python: a check with an else passes": Example(
+        path="src/either.py",
+        content=b"def show(path: str | None):\n    if path is None:\n        return\n    else:\n        print(path)\n",
+        lines=[],
+    ),
+    "python: a check after work passes": Example(
+        path="src/late.py",
+        content=b"def show(path: str | None):\n    log(path)\n    if path is None:\n        return\n",
+        lines=[],
+    ),
+    "python: a check with something else passes": Example(
+        path="src/quiet.py",
+        content=b"def show(path: str | None, quiet: bool):\n    if path is None or quiet:\n        return\n",
+        lines=[],
+    ),
+    "python: a parameter that may not be None passes": Example(
+        path="src/given.py", content=b"def show(path: str):\n    if not path:\n        return\n", lines=[]
+    ),
+    "python: a check that does more than return passes": Example(
+        path="src/told.py",
+        content=b'def show(path: str | None):\n    if path is None:\n        log("none")\n        return\n',
+        lines=[],
+    ),
+}
+
+
+NULL_GUARDS = {
+    "typescript: a parameter of a union with null": Example(
+        path="src/show.ts",
+        content=b"function show(path: string | null) {\n  if (path === null) return;\n  print(path);\n}\n",
+        lines=[1],
+    ),
+    "typescript: an optional parameter checked by negation, returned on with a value": Example(
+        path="src/size.ts",
+        content=(
+            b"function size(items?: Item[]): number {\n  if (!items) {\n    return 0;\n  }\n  return items.length;\n}\n"
+        ),
+        lines=[1],
+    ),
+    "typescript: undefined and null, each checked loosely": Example(
+        path="src/pair.ts",
+        content=(
+            b"const pair = (first: A | undefined, second: B | null) => {\n"
+            b"  if (first == null || second == undefined) {\n    return;\n  }\n  join(first, second);\n};\n"
+        ),
+        lines=[1, 1],
+    ),
+    "javascript: a default of null": Example(
+        path="src/tidy.js",
+        content=b"function tidy(name = null) {\n  if (name === null) return [];\n  clean(name);\n}\n",
+        lines=[1],
+    ),
+    "typescript: a method": Example(
+        path="src/box.ts",
+        content=b"class Box {\n  open(item: Item | null) {\n    if (item === null) return;\n    show(item);\n  }\n}\n",
+        lines=[2],
+    ),
+    "svelte: a function of the script": Example(
+        path="src/Shown.svelte",
+        content=(
+            b'<script lang="ts">\n  function shown(item?: Item) {\n    if (!item) return;\n    label(item);\n'
+            b"  }\n</script>\n"
+        ),
+        lines=[2],
+    ),
+    "typescript: not null passes": Example(
+        path="src/kept.ts",
+        content=b"function show(path: string | null) {\n  if (path !== null) return;\n  print(path);\n}\n",
+        lines=[],
+    ),
+    "typescript: a check with an else passes": Example(
+        path="src/either.ts",
+        content=b"function show(path: string | null) {\n  if (path === null) return;\n  else print(path);\n}\n",
+        lines=[],
+    ),
+    "typescript: a parameter that may not be null passes": Example(
+        path="src/given.ts",
+        content=b"function show(path: string) {\n  if (!path) return;\n  print(path);\n}\n",
+        lines=[],
+    ),
+}
+
+
 def file_of(example: Example) -> FileToDetect:
     return FileToDetect(path=example.path, object_id=held_object_id(example.content), content=example.content)
+
+
+async def lines_found(examples: dict[str, Example], rule_name: str) -> dict[str, list[int]]:
+    """The lines the rule of this own name, in whichever language, found in each example, whatever the others found."""
+    detector = BuiltinDetector(PARSED_IN_TESTS)
+    found: dict[str, list[int]] = {}
+    for name, example in examples.items():
+        by_rule_name: defaultdict[str, list[int]] = defaultdict(list)
+        for detection in await detector.detect([file_of(example)]):
+            [_, _, own_name] = detection.rule.split("/")
+            by_rule_name[own_name].append(detection.line)
+        found[name] = by_rule_name[rule_name]
+    return found
 
 
 class PoolThatDied(ThreadPoolExecutor):
@@ -213,12 +448,7 @@ class PoolThatDied(ThreadPoolExecutor):
 
 
 async def test_a_function_defined_inside_another_is_found_at_its_name_in_each_language() -> None:
-    detector = BuiltinDetector(PARSED_IN_TESTS)
-
-    found = {
-        name: [detection.line for detection in await detector.detect([file_of(example)])]
-        for name, example in NESTED_FUNCTIONS.items()
-    }
+    found = await lines_found(NESTED_FUNCTIONS, "nested-function")
 
     assert found == {name: example.lines for name, example in NESTED_FUNCTIONS.items()}
 
@@ -241,14 +471,61 @@ async def test_a_function_defined_inside_another_is_said_by_its_rule_and_its_nam
 
 
 async def test_a_name_too_short_to_say_what_it_holds_is_found_where_it_is_defined_in_each_language() -> None:
-    detector = BuiltinDetector(PARSED_IN_TESTS)
-
-    found = {
-        name: [detection.line for detection in await detector.detect([file_of(example)])]
-        for name, example in SHORT_NAMES.items()
-    }
+    found = await lines_found(SHORT_NAMES, "short-name")
 
     assert found == {name: example.lines for name, example in SHORT_NAMES.items()}
+
+
+async def test_a_function_that_only_passes_its_call_on_is_found_at_its_name_in_each_language() -> None:
+    found = await lines_found(PASS_THROUGHS, "pass-through")
+
+    assert found == {name: example.lines for name, example in PASS_THROUGHS.items()}
+
+
+async def test_a_function_that_only_passes_its_call_on_is_said_by_its_rule_and_its_name() -> None:
+    example = PASS_THROUGHS["python: a function returning another's call with its parameter"]
+
+    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(example)])
+
+    assert detected == [
+        Detection(
+            rule="builtin/python/pass-through",
+            path=example.path,
+            line=1,
+            column=4,
+            words="load",
+            message="`load` only passes its call on",
+        )
+    ]
+
+
+async def test_a_parameter_that_may_be_none_only_to_be_returned_on_is_found_at_its_name_in_python() -> None:
+    found = await lines_found(NONE_GUARDS, "none-guard")
+
+    assert found == {name: example.lines for name, example in NONE_GUARDS.items()}
+
+
+async def test_a_parameter_that_may_be_null_only_to_be_returned_on_is_found_at_its_name_in_scripts() -> None:
+    found = await lines_found(NULL_GUARDS, "null-guard")
+
+    assert found == {name: example.lines for name, example in NULL_GUARDS.items()}
+
+
+async def test_a_parameter_that_may_be_none_only_to_be_returned_on_is_said_by_its_rule_and_its_name() -> None:
+    example = NONE_GUARDS["python: a parameter of a union with None"]
+
+    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(example)])
+
+    assert detected == [
+        Detection(
+            rule="builtin/python/none-guard",
+            path=example.path,
+            line=1,
+            column=9,
+            words="path",
+            message="`path` may be None only for the function to return at once: let its callers check it",
+        )
+    ]
 
 
 async def test_a_short_name_is_said_by_its_rule_and_the_name() -> None:

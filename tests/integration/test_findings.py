@@ -107,11 +107,31 @@ async def test_the_rules_are_served_by_language_in_the_order_of_their_names_then
                 (
                     "builtin",
                     "Built in",
-                    [("builtin/script/nested-function", "show"), ("builtin/script/short-name", "show")],
+                    [
+                        ("builtin/script/nested-function", "show"),
+                        ("builtin/script/short-name", "show"),
+                        ("builtin/script/pass-through", "off"),
+                        ("builtin/script/null-guard", "off"),
+                    ],
                 )
             ],
         ),
-        ("python", "Python", [("builtin", "Built in", [(NESTED_FUNCTION, "show"), (SHORT_NAME, "show")])]),
+        (
+            "python",
+            "Python",
+            [
+                (
+                    "builtin",
+                    "Built in",
+                    [
+                        (NESTED_FUNCTION, "show"),
+                        (SHORT_NAME, "show"),
+                        ("builtin/python/pass-through", "off"),
+                        ("builtin/python/none-guard", "off"),
+                    ],
+                )
+            ],
+        ),
     ]
 
 
@@ -138,8 +158,12 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
         [
             ("builtin/script/nested-function", "show"),
             ("builtin/script/short-name", "show"),
+            ("builtin/script/pass-through", "off"),
+            ("builtin/script/null-guard", "off"),
             (NESTED_FUNCTION, "send"),
             (SHORT_NAME, "show"),
+            ("builtin/python/pass-through", "off"),
+            ("builtin/python/none-guard", "off"),
         ],
         [True, True],
     )

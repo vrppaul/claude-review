@@ -89,6 +89,8 @@ Everything a review does, by what you are doing at the time. How to start one is
   underlined, and a tag at the code's edge naming the rule. Press either for a card saying why.
 - A rule is written for one language, Python or JavaScript and TypeScript (a Svelte component's scripts among them).
   The first rules, written for both, find a function defined inside another, and a name of one or two characters.
+  Two more are off until chosen: a function that only hands what it was given, and values fixed, to one call; and a
+  parameter that may be None (null or undefined in a script) only for the function to return at once when it is.
 - Settings lists every rule under "Rules on added lines", by language: for each, its findings only show (the default),
   go with your round by themselves, or are off, in every review. A rule of one language is chosen apart from the same
   rule of another.

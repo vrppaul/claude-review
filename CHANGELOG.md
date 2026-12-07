@@ -10,6 +10,11 @@
   of findings alone; its pane folds them into one card a round, which opens
   to each rule and the places it was broken. A round in the panel says how
   many findings went with it.
+- **Two more rules on added lines**, for Python and for JavaScript and
+  TypeScript, off until you choose them in Settings: a function that only
+  passes its call on, handing over what it was given and values fixed; and
+  a parameter that may be None, or null, only for the function to return
+  at once when it is, a check its callers should make.
 
 ### Changed
 - **Rules by language.** Each rule on added lines is written for one

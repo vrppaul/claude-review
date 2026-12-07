@@ -3,7 +3,7 @@ a file of each of their grammars by. A Svelte component's scripts are read as Ty
 
 from tree_sitter import Query
 
-from claude_review.domain.rules import RuleLanguage
+from claude_review.domain.rules import RuleChoice, RuleLanguage
 from claude_review.services.code_names.languages import (
     DESTRUCTURED_NAMES,
     JAVASCRIPT_DEFINITIONS,
@@ -14,8 +14,10 @@ from claude_review.services.code_names.languages import (
     TYPESCRIPT_LANGUAGE,
 )
 from claude_review.services.findings.builtin.nested_function import NamedFunctions, NestedFunction
+from claude_review.services.findings.builtin.none_guard import GuardShapes, NoneGuard, OperatorShape
+from claude_review.services.findings.builtin.pass_through import CallShapes, PassThrough
 from claude_review.services.findings.builtin.short_name import ShortName
-from claude_review.services.findings.builtin.syntax_rule import SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import RuleWords, SyntaxRule
 
 SCRIPT = RuleLanguage(id="script", name="JavaScript and TypeScript")
 
@@ -38,6 +40,54 @@ SCRIPT_BOUND_NAMES = f"""
 
 SCRIPT_GRAMMARS = (JAVASCRIPT_LANGUAGE, TYPESCRIPT_LANGUAGE, TSX_LANGUAGE)
 
+# A function given a name whose body is one statement, or an arrow function's one expression it calls
+SCRIPT_ONE_STATEMENT_FUNCTIONS = """
+[(function_declaration name: (identifier) @name parameters: (formal_parameters) @parameters
+   body: (statement_block . (_) @statement .))
+ (method_definition name: (_) @name parameters: (formal_parameters) @parameters
+   body: (statement_block . (_) @statement .))] @found
+(variable_declarator name: (identifier) @name
+  value: [(arrow_function parameters: (formal_parameters) @parameters body: (statement_block . (_) @statement .))
+          (function_expression parameters: (formal_parameters) @parameters body: (statement_block . (_) @statement .))
+          (arrow_function parameters: (formal_parameters) @parameters
+            body: [(call_expression) (await_expression)] @statement)
+          (arrow_function parameter: (identifier) @parameters
+            body: [(call_expression) (await_expression)] @statement)]) @found
+"""
+
+SCRIPT_FUNCTIONS_WITH_BODIES = """
+[(function_declaration parameters: (formal_parameters) @parameters body: (statement_block) @body)
+ (generator_function_declaration parameters: (formal_parameters) @parameters body: (statement_block) @body)
+ (function_expression parameters: (formal_parameters) @parameters body: (statement_block) @body)
+ (arrow_function parameters: (formal_parameters) @parameters body: (statement_block) @body)
+ (method_definition parameters: (formal_parameters) @parameters body: (statement_block) @body)] @found
+"""
+
+# A parameter that may be null or undefined: in JavaScript one given either by default; in TypeScript one typed with
+# either, given either by default, or optional
+SCRIPT_MAY_BE_NULL = {
+    JAVASCRIPT_LANGUAGE: "(assignment_pattern left: (identifier) @name right: [(null) (undefined)])",
+    **dict.fromkeys(
+        (TYPESCRIPT_LANGUAGE, TSX_LANGUAGE),
+        """
+(required_parameter pattern: (identifier) @name
+  type: (type_annotation (union_type (literal_type [(null) (undefined)]))))
+(required_parameter pattern: (identifier) @name value: [(null) (undefined)])
+(optional_parameter pattern: (identifier) @name)
+""",
+    ),
+}
+
+SCRIPT_NULL_GUARD_WORDS = RuleWords(
+    name="null-guard",
+    title="Returns when given null",
+    catches=(
+        "A parameter that may be null or undefined only for the function to return at once: its callers should check it"
+    ),
+    by_default=RuleChoice.OFF,
+)
+SCRIPT_NULL_GUARD_SAYS = "`{name}` may be null only for the function to return at once: let its callers check it"
+
 SCRIPT_RULES: list[SyntaxRule] = [
     NestedFunction(
         SCRIPT,
@@ -54,6 +104,45 @@ SCRIPT_RULES: list[SyntaxRule] = [
                 grammar: Query(grammar, TYPESCRIPT_DEFINITIONS + SCRIPT_BOUND_NAMES)
                 for grammar in (TYPESCRIPT_LANGUAGE, TSX_LANGUAGE)
             },
+        },
+    ),
+    PassThrough(
+        SCRIPT,
+        {
+            grammar: CallShapes(
+                functions=Query(grammar, SCRIPT_ONE_STATEMENT_FUNCTIONS),
+                decorated_in=frozenset(),
+                decorators=frozenset({"decorator"}),
+                statements=frozenset({"return_statement", "expression_statement"}),
+                awaits=frozenset({"await_expression"}),
+                calls=frozenset({"call_expression"}),
+                parts=frozenset({"member_expression"}),
+                callee_roots=frozenset({"identifier", "this", "super"}),
+                names=frozenset({"identifier"}),
+                literals=frozenset({"string", "template_string", "number", "true", "false", "null", "undefined"}),
+                interpolations=frozenset({"template_substitution"}),
+                handing_on=frozenset({"spread_element"}),
+                types=frozenset({"type_annotation"}),
+                receivers=frozenset(),
+            )
+            for grammar in SCRIPT_GRAMMARS
+        },
+    ),
+    NoneGuard(
+        SCRIPT,
+        SCRIPT_NULL_GUARD_WORDS,
+        SCRIPT_NULL_GUARD_SAYS,
+        {
+            grammar: GuardShapes(
+                functions=Query(grammar, SCRIPT_FUNCTIONS_WITH_BODIES),
+                may_be_nothing=Query(grammar, SCRIPT_MAY_BE_NULL[grammar]),
+                block="statement_block",
+                nothing=frozenset({"null", "undefined"}),
+                either=OperatorShape(node="binary_expression", operators=frozenset({"||"})),
+                negation=OperatorShape(node="unary_expression", operators=frozenset({"!"})),
+                equal=OperatorShape(node="binary_expression", operators=frozenset({"===", "=="})),
+            )
+            for grammar in SCRIPT_GRAMMARS
         },
     ),
 ]
