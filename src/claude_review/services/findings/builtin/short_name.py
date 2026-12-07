@@ -4,7 +4,6 @@ from typing import override
 
 from tree_sitter import Language, Query, QueryCursor
 
-from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
@@ -15,8 +14,8 @@ SHORT_NAME_WORDS = RuleWords(
     title="Short name",
     catches="A name of one or two characters, too short to say what it holds",
     by_default=RuleChoice.SHOW,
+    says="`{name}` is too short to say what it holds",
 )
-SHORT_NAME_SAYS = "`{name}` is too short to say what it holds"
 # The fewest characters a name takes to say what it holds
 SHORTEST_NAME = 3
 # What may stand before a name to make it private or reactive, and is not counted in it
@@ -53,13 +52,7 @@ class ShortName(SyntaxRule):
             for name in captures[NAME_CAPTURE]
         }
         return [
-            RuleHit(
-                rule=self._rule.id,
-                line=name.start_point.row + FIRST_LINE,
-                column=code.column_of(name),
-                words=code.text_of(name),
-                message=SHORT_NAME_SAYS.format(name=code.text_of(name)),
-            )
+            RuleHit.of_name(self._rule.id, name, code, SHORT_NAME_WORDS.says)
             for _, name in sorted(defined.items())
             if _too_short(code.text_of(name))
         ]

@@ -202,6 +202,13 @@ NESTED = Rule(
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
 )
+NESTED_WORDS = RuleWords(
+    name="nested-function",
+    title="Function inside a function",
+    catches="A helper defined in the body of another function",
+    by_default=RuleChoice.SHOW,
+    says="`{name}` is defined inside another function",
+)
 BUILTIN_RULES_RUN = SourceRules(source=RuleSource(id="builtin", name="Built in"), rules=[NESTED])
 FOUND_IN_TAKE = TakeFindings(
     take=2,
@@ -378,19 +385,9 @@ MADE = [
     ),
     MadeFrom(
         what="a built-in rule, as written for a language",
-        source=RuleWords(
-            name="nested-function",
-            title="Function inside a function",
-            catches="A helper defined in the body of another function",
-            by_default=RuleChoice.SHOW,
-        ),
-        made=RuleWords(
-            name="nested-function",
-            title="Function inside a function",
-            catches="A helper defined in the body of another function",
-            by_default=RuleChoice.SHOW,
-        ).rule_for(PYTHON),
-        replaced={"name", "id", "language"},
+        source=NESTED_WORDS,
+        made=NESTED_WORDS.rule_for(PYTHON),
+        replaced={"name", "says", "id", "language"},
     ),
     MadeFrom(
         what="a source's rules for a language, as a reader's choices make them stand",

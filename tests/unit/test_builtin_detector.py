@@ -244,6 +244,14 @@ PASS_THROUGHS = {
     "python: a string with a value in it passes": Example(
         path="src/greet.py", content=b'def greet(name):\n    return say(f"hello {name}")\n', lines=[]
     ),
+    "python: a constructor handing its value to super": Example(
+        path="src/child.py",
+        content=b"class Child(Base):\n    def __init__(self, value):\n        super().__init__(value)\n",
+        lines=[2],
+    ),
+    "python: a parameter's default handed on passes": Example(
+        path="src/current.py", content=b"def load(path=current):\n    return read(current)\n", lines=[]
+    ),
     "python: a call of what a call made passes": Example(
         path="src/made.py", content=b"def run(task):\n    return make()(task)\n", lines=[]
     ),
@@ -269,6 +277,19 @@ PASS_THROUGHS = {
     "typescript: a decorated method passes": Example(
         path="src/cached.ts",
         content=b"class Box {\n  @cached\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        lines=[],
+    ),
+    "typescript: a method decorated over a comment passes": Example(
+        path="src/noted.ts",
+        content=b"class Box {\n  @cached\n  // kept\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        lines=[],
+    ),
+    "typescript: a constructor declaring a field passes": Example(
+        path="src/store.ts",
+        content=(
+            b"class Store extends Base {\n  constructor(private readonly backend: Backend) {\n    super(backend);\n"
+            b"  }\n}\n"
+        ),
         lines=[],
     ),
     "typescript: a part of this handed on passes": Example(
@@ -334,6 +355,26 @@ NONE_GUARDS = {
         path="src/box.py",
         content=b"class Box:\n    def open(self, item: Item | None):\n        if item is None:\n            return\n",
         lines=[2],
+    ),
+    "python: a union with None first": Example(
+        path="src/first.py",
+        content=b"def show(path: None | str | bytes):\n    if path is None:\n        return\n    print(path)\n",
+        lines=[1],
+    ),
+    "python: Union with None": Example(
+        path="src/union.py",
+        content=b"def show(path: Union[str, None]):\n    if path is None:\n        return\n    print(path)\n",
+        lines=[1],
+    ),
+    "python: a comment before the guard": Example(
+        path="src/noted.py",
+        content=b"def show(path: str | None):\n    # Nothing to show\n    if path is None:\n        return\n",
+        lines=[1],
+    ),
+    "python: a decorated function passes": Example(
+        path="src/route.py",
+        content=b'@router.get("/rules")\ndef rules(query: str | None = None):\n    if query is None:\n        return []\n',
+        lines=[],
     ),
     "python: is not None passes": Example(
         path="src/kept.py",
@@ -404,6 +445,16 @@ NULL_GUARDS = {
             b"  }\n</script>\n"
         ),
         lines=[2],
+    ),
+    "typescript: a union with null first": Example(
+        path="src/first.ts",
+        content=b"function show(path: null | string | number) {\n  if (path === null) return;\n  print(path);\n}\n",
+        lines=[1],
+    ),
+    "typescript: a decorated method passes": Example(
+        path="src/cached.ts",
+        content=b"class Box {\n  @cached\n  open(item: Item | null) {\n    if (item === null) return;\n  }\n}\n",
+        lines=[],
     ),
     "typescript: not null passes": Example(
         path="src/kept.ts",

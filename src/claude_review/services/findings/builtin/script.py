@@ -17,7 +17,7 @@ from claude_review.services.findings.builtin.nested_function import NamedFunctio
 from claude_review.services.findings.builtin.none_guard import GuardShapes, NoneGuard, OperatorShape
 from claude_review.services.findings.builtin.pass_through import CallShapes, PassThrough
 from claude_review.services.findings.builtin.short_name import ShortName
-from claude_review.services.findings.builtin.syntax_rule import RuleWords, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import Decorations, RuleWords, SyntaxRule
 
 SCRIPT = RuleLanguage(id="script", name="JavaScript and TypeScript")
 
@@ -71,9 +71,27 @@ SCRIPT_MAY_BE_NULL = {
         (TYPESCRIPT_LANGUAGE, TSX_LANGUAGE),
         """
 (required_parameter pattern: (identifier) @name
-  type: (type_annotation (union_type (literal_type [(null) (undefined)]))))
+  type: (type_annotation (union_type [
+    (literal_type [(null) (undefined)])
+    (union_type (literal_type [(null) (undefined)]))])))
 (required_parameter pattern: (identifier) @name value: [(null) (undefined)])
 (optional_parameter pattern: (identifier) @name)
+""",
+    ),
+}
+
+# The name each parameter binds, whatever its type or default; one destructured binds none the function hands on whole
+SCRIPT_PARAMETER_NAMES = {
+    JAVASCRIPT_LANGUAGE: """
+(formal_parameters (identifier) @name)
+(assignment_pattern left: (identifier) @name)
+(rest_pattern (identifier) @name)
+""",
+    **dict.fromkeys(
+        (TYPESCRIPT_LANGUAGE, TSX_LANGUAGE),
+        """
+[(required_parameter pattern: (identifier) @name) (optional_parameter pattern: (identifier) @name)]
+(rest_pattern (identifier) @name)
 """,
     ),
 }
@@ -85,8 +103,9 @@ SCRIPT_NULL_GUARD_WORDS = RuleWords(
         "A parameter that may be null or undefined only for the function to return at once: its callers should check it"
     ),
     by_default=RuleChoice.OFF,
+    says="`{name}` may be null only for the function to return at once: let its callers check it",
 )
-SCRIPT_NULL_GUARD_SAYS = "`{name}` may be null only for the function to return at once: let its callers check it"
+SCRIPT_DECORATIONS = Decorations(decorated_in=frozenset(), decorators=frozenset({"decorator"}))
 
 SCRIPT_RULES: list[SyntaxRule] = [
     NestedFunction(
@@ -111,18 +130,17 @@ SCRIPT_RULES: list[SyntaxRule] = [
         {
             grammar: CallShapes(
                 functions=Query(grammar, SCRIPT_ONE_STATEMENT_FUNCTIONS),
-                decorated_in=frozenset(),
-                decorators=frozenset({"decorator"}),
-                statements=frozenset({"return_statement", "expression_statement"}),
+                parameter_names=Query(grammar, SCRIPT_PARAMETER_NAMES[grammar]),
+                decorations=SCRIPT_DECORATIONS,
                 awaits=frozenset({"await_expression"}),
                 calls=frozenset({"call_expression"}),
                 parts=frozenset({"member_expression"}),
                 callee_roots=frozenset({"identifier", "this", "super"}),
-                names=frozenset({"identifier"}),
                 literals=frozenset({"string", "template_string", "number", "true", "false", "null", "undefined"}),
                 interpolations=frozenset({"template_substitution"}),
                 handing_on=frozenset({"spread_element"}),
-                types=frozenset({"type_annotation"}),
+                # A modifier of access or of overriding, or `readonly`, makes a constructor's parameter a field too
+                declaring=frozenset({"accessibility_modifier", "override_modifier", "readonly"}),
                 receivers=frozenset(),
             )
             for grammar in SCRIPT_GRAMMARS
@@ -131,11 +149,11 @@ SCRIPT_RULES: list[SyntaxRule] = [
     NoneGuard(
         SCRIPT,
         SCRIPT_NULL_GUARD_WORDS,
-        SCRIPT_NULL_GUARD_SAYS,
         {
             grammar: GuardShapes(
                 functions=Query(grammar, SCRIPT_FUNCTIONS_WITH_BODIES),
                 may_be_nothing=Query(grammar, SCRIPT_MAY_BE_NULL[grammar]),
+                decorations=SCRIPT_DECORATIONS,
                 block="statement_block",
                 nothing=frozenset({"null", "undefined"}),
                 either=OperatorShape(node="binary_expression", operators=frozenset({"||"})),

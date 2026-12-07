@@ -6,7 +6,6 @@ from typing import override
 from pydantic import BaseModel, ConfigDict
 from tree_sitter import Language, Node, Query, QueryCursor
 
-from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
@@ -17,8 +16,8 @@ NESTED_FUNCTION_WORDS = RuleWords(
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SHOW,
+    says="`{name}` is defined inside another function",
 )
-NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
 
 
 class NamedFunctions(BaseModel):
@@ -55,15 +54,7 @@ class NestedFunction(SyntaxRule):
             [function] = captures[FOUND_CAPTURE]
             [name] = captures[NAME_CAPTURE]
             if _inside_function(function, code.grammar.scopes, named.functions):
-                hits.append(
-                    RuleHit(
-                        rule=self._rule.id,
-                        line=name.start_point.row + FIRST_LINE,
-                        column=code.column_of(name),
-                        words=code.text_of(name),
-                        message=NESTED_FUNCTION_SAYS.format(name=code.text_of(name)),
-                    )
-                )
+                hits.append(RuleHit.of_name(self._rule.id, name, code, NESTED_FUNCTION_WORDS.says))
         return hits
 
 

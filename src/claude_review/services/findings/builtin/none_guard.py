@@ -10,26 +10,32 @@ from typing import override
 from pydantic import BaseModel, ConfigDict
 from tree_sitter import Language, Node, Query, QueryCursor
 
-from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import Rule, RuleLanguage
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
-from claude_review.services.findings.builtin.syntax_rule import RuleHit, RuleWords, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import (
+    COMMENT,
+    EXPRESSION_STATEMENT,
+    FOUND_CAPTURE,
+    NAME,
+    PARAMETERS_CAPTURE,
+    RETURN,
+    Decorations,
+    RuleHit,
+    RuleWords,
+    SyntaxRule,
+    decorated,
+)
 
-# What a query of functions captures a function's parameters and its body as
-PARAMETERS_CAPTURE = "parameters"
+# What a query of functions captures a function's body as
 BODY_CAPTURE = "body"
 # The fields of a branch that hold what it asks, what it does then, and what it does else
 CONDITION_FIELD = "condition"
 CONSEQUENCE_FIELD = "consequence"
 ALTERNATIVE_FIELD = "alternative"
-# Node types every grammar here writes alike: a branch, a return, a comment, a name, a statement of one expression,
-# a string, and an expression in parentheses
+# Node types every grammar here writes alike besides those of every rule: a branch, a string, and an expression in
+# parentheses
 BRANCH = "if_statement"
-RETURN = "return_statement"
-COMMENT = "comment"
-NAME = "identifier"
-EXPRESSION_STATEMENT = "expression_statement"
 STRING = "string"
 PARENTHESES = "parenthesized_expression"
 
@@ -52,6 +58,8 @@ class GuardShapes(BaseModel):
     functions: Query
     # Each parameter that may be nothing, by its name captured as `@name`, read in a function's parameters
     may_be_nothing: Query
+    # A decorator gives a function a role whose framework fills its parameters, not callers who could check
+    decorations: Decorations
     block: str
     nothing: frozenset[str]
     either: OperatorShape
@@ -63,12 +71,10 @@ class GuardShapes(BaseModel):
 class NoneGuard(SyntaxRule):
     """A parameter that may be nothing, which a guard at the head of the function only returns on when it is."""
 
-    def __init__(
-        self, language: RuleLanguage, words: RuleWords, says: str, grammars: dict[Language, GuardShapes]
-    ) -> None:
-        """Says what it found in the words of its language: `says` takes the parameter's `{name}`."""
+    def __init__(self, language: RuleLanguage, words: RuleWords, grammars: dict[Language, GuardShapes]) -> None:
+        """Takes its words from the language, which names nothing its own way: None, null."""
         self._rule = words.rule_for(language)
-        self._says = says
+        self._words = words
         self._grammars = grammars
 
     @property
@@ -83,17 +89,14 @@ class NoneGuard(SyntaxRule):
             return []
         hits = []
         for _, captures in QueryCursor(shapes.functions).matches(code.root):
+            [function] = captures[FOUND_CAPTURE]
             [parameters] = captures[PARAMETERS_CAPTURE]
             [body] = captures[BODY_CAPTURE]
+            if decorated(function, shapes.decorations):
+                continue
             guarded = _guarded(body, shapes, code)
             hits.extend(
-                RuleHit(
-                    rule=self._rule.id,
-                    line=name.start_point.row + FIRST_LINE,
-                    column=code.column_of(name),
-                    words=code.text_of(name),
-                    message=self._says.format(name=code.text_of(name)),
-                )
+                RuleHit.of_name(self._rule.id, name, code, self._words.says)
                 for name in _may_be_nothing(parameters, shapes)
                 if code.text_of(name) in guarded
             )

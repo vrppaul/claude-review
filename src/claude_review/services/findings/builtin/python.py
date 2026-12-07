@@ -13,7 +13,7 @@ from claude_review.services.findings.builtin.nested_function import NamedFunctio
 from claude_review.services.findings.builtin.none_guard import GuardShapes, NoneGuard, OperatorShape
 from claude_review.services.findings.builtin.pass_through import CallShapes, PassThrough
 from claude_review.services.findings.builtin.short_name import ShortName
-from claude_review.services.findings.builtin.syntax_rule import RuleWords, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import Decorations, RuleWords, SyntaxRule
 
 PYTHON = RuleLanguage(id="python", name="Python")
 
@@ -37,11 +37,21 @@ PYTHON_ONE_STATEMENT_FUNCTIONS = """
 
 PYTHON_FUNCTIONS_WITH_BODIES = "(function_definition parameters: (parameters) @parameters body: (block) @body) @found"
 
-# A type that admits None: a union with it, or `Optional`
+# The name each parameter binds, whatever its type or default
+PYTHON_PARAMETER_NAMES = """
+(parameters (identifier) @name)
+(typed_parameter . (identifier) @name)
+[(default_parameter name: (identifier) @name) (typed_default_parameter name: (identifier) @name)]
+[(list_splat_pattern (identifier) @name) (dictionary_splat_pattern (identifier) @name)]
+"""
+
+# A type that admits None: a union with it, first, among two last or last, `Optional`, or `Union` with it
 PYTHON_TYPE_OF_NONE = """(type [
   (binary_operator left: (none))
   (binary_operator right: (none))
-  (generic_type (identifier) @optional (#eq? @optional "Optional"))])"""
+  (binary_operator left: (binary_operator left: (none)))
+  (generic_type (identifier) @optional (#eq? @optional "Optional"))
+  (generic_type (identifier) @union (#eq? @union "Union") (type_parameter (type (none))))])"""
 
 # A parameter typed so, or given None by default
 PYTHON_MAY_BE_NONE = f"""
@@ -55,8 +65,9 @@ PYTHON_NONE_GUARD_WORDS = RuleWords(
     title="Returns when given None",
     catches="A parameter that may be None only for the function to return at once: its callers should check it",
     by_default=RuleChoice.OFF,
+    says="`{name}` may be None only for the function to return at once: let its callers check it",
 )
-PYTHON_NONE_GUARD_SAYS = "`{name}` may be None only for the function to return at once: let its callers check it"
+PYTHON_DECORATIONS = Decorations(decorated_in=PYTHON_WRAPPERS, decorators=frozenset())
 
 PYTHON_RULES: list[SyntaxRule] = [
     NestedFunction(
@@ -73,18 +84,16 @@ PYTHON_RULES: list[SyntaxRule] = [
         {
             PYTHON_LANGUAGE: CallShapes(
                 functions=Query(PYTHON_LANGUAGE, PYTHON_ONE_STATEMENT_FUNCTIONS),
-                decorated_in=PYTHON_WRAPPERS,
-                decorators=frozenset(),
-                statements=frozenset({"return_statement", "expression_statement"}),
+                parameter_names=Query(PYTHON_LANGUAGE, PYTHON_PARAMETER_NAMES),
+                decorations=PYTHON_DECORATIONS,
                 awaits=frozenset({"await"}),
                 calls=frozenset({"call"}),
                 parts=frozenset({"attribute"}),
                 callee_roots=frozenset({"identifier"}),
-                names=frozenset({"identifier"}),
                 literals=frozenset({"string", "integer", "float", "true", "false", "none"}),
                 interpolations=frozenset({"interpolation"}),
                 handing_on=frozenset({"keyword_argument", "list_splat", "dictionary_splat"}),
-                types=frozenset({"type"}),
+                declaring=frozenset(),
                 receivers=frozenset({"self"}),
             )
         },
@@ -92,11 +101,11 @@ PYTHON_RULES: list[SyntaxRule] = [
     NoneGuard(
         PYTHON,
         PYTHON_NONE_GUARD_WORDS,
-        PYTHON_NONE_GUARD_SAYS,
         {
             PYTHON_LANGUAGE: GuardShapes(
                 functions=Query(PYTHON_LANGUAGE, PYTHON_FUNCTIONS_WITH_BODIES),
                 may_be_nothing=Query(PYTHON_LANGUAGE, PYTHON_MAY_BE_NONE),
+                decorations=PYTHON_DECORATIONS,
                 block="block",
                 nothing=frozenset({"none"}),
                 either=OperatorShape(node="boolean_operator", operators=frozenset({"or"})),
