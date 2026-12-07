@@ -35,12 +35,7 @@ class RuleChoice(StrEnum):
 
 
 class RuleLanguage(BaseModel):
-    """A language rules are written for: by the id each of its rules' ids names, and the name the reader knows it by.
-
-    A rule is written for one language, so a reader chooses what it does in
-    each apart: a name of one letter is a fault in one language and the
-    custom of another.
-    """
+    """A language rules are written for, apart from any other's: by the id its rules' ids name, and its name."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -59,6 +54,25 @@ class Rule(BaseModel):
     title: str
     catches: str
     by_default: RuleChoice
+
+    @model_validator(mode="after")
+    def names_its_language(self) -> Self:
+        """The id names the language the rule is written for: a reader's choice is kept by it, so the same rule of two
+        languages is two."""
+        if _id_parts(self.id).language != self.language.id:
+            msg = f"{self.id} is written for {self.language.id}, which its id does not name"
+            raise ValueError(msg)
+        return self
+
+
+class RuleIdParts(BaseModel):
+    """What a rule's id names: the source that runs it, the language it is written for, and its own name."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source: SourceId
+    language: LanguageId
+    name: str
 
 
 class RuleSource(BaseModel):
@@ -113,9 +127,9 @@ class SourceRules(BaseModel):
 
     @model_validator(mode="after")
     def rules_its_own(self) -> Self:
-        """Every rule is the source's own, written for the language its id names: a reader's choice is kept by a
-        rule's id, so one under another source's, or another language's, would be that one's rule."""
-        strays = [rule.id for rule in self.rules if not _written_by(rule, self.source)]
+        """Every rule is the source's own: a reader's choice is kept by a rule's id, so one under another source's
+        would be that source's rule."""
+        strays = [rule.id for rule in self.rules if _id_parts(rule.id).source != self.source.id]
         if strays:
             msg = f"{self.source.id} lists rules not its own: {', '.join(strays)}"
             raise ValueError(msg)
@@ -146,10 +160,10 @@ def standing_by_language(sources: list[SourceRules], chosen: dict[RuleId, RuleCh
     ]
 
 
-def _written_by(rule: Rule, source: RuleSource) -> bool:
-    """Whether a rule's id names this source, and the language the rule is written for."""
-    [source_id, language_id, _] = rule.id.split(ID_PARTS_JOIN)
-    return (source_id, language_id) == (source.id, rule.language.id)
+def _id_parts(rule_id: RuleId) -> RuleIdParts:
+    """What a rule's id names."""
+    [source, language, name] = rule_id.split(ID_PARTS_JOIN)
+    return RuleIdParts(source=source, language=language, name=name)
 
 
 def choice_of(rule: Rule, chosen: dict[RuleId, RuleChoice]) -> RuleChoice:

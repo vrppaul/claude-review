@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from pydantic import BaseModel, ConfigDict
 
 from claude_review.domain.findings import Detection
-from claude_review.domain.rules import Rule, RuleId, RuleSource
+from claude_review.domain.rules import Rule, RuleChoice, RuleId, RuleLanguage, RuleSource
 from claude_review.services.code_names.reading import ReadCode
 
 # Whose rules these are: the first part of each one's id, and what the reader knows them as
@@ -20,6 +20,28 @@ BUILTIN_SOURCE = RuleSource(id="builtin", name="Built in")
 
 # What a rule's query captures the node it is about as; the name that node defines is captured as `@name`
 FOUND_CAPTURE = "found"
+
+
+class RuleWords(BaseModel):
+    """What a built-in rule says of itself in every language it is written for: its own name in its id, its title,
+    what it catches, and what its findings do until the reader chooses."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    title: str
+    catches: str
+    by_default: RuleChoice
+
+    def rule_for(self, language: RuleLanguage) -> Rule:
+        """The rule as written for a language."""
+        return Rule(
+            id=BUILTIN_SOURCE.id_of(language, self.name),
+            language=language,
+            title=self.title,
+            catches=self.catches,
+            by_default=self.by_default,
+        )
 
 
 class RuleHit(BaseModel):

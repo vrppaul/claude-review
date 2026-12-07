@@ -1317,9 +1317,7 @@ class ReaderSettings(BaseModel):
     # A tick when an answer arrives while the review is in a background tab
     sound_on_replies: bool = False
     story_writing: StoryWriting = StoryWriting.ASK_FIRST
-    # What the findings of each rule the reader chose for do; a rule they never chose for does as it says itself. Each
-    # is kept by the id the rule had when chosen, read as any text: a rule renamed or gone since leaves a choice nothing
-    # reads, where one held to today's form of an id would leave the whole file unread
+    # By the id each rule had when chosen, as any text: one held to today's form would leave the whole file unread
     rule_choices: dict[str, RuleChoice] = Field(default_factory=dict)
 
     def with_rule_chosen(self, rule: RuleId, choice: RuleChoice) -> ReaderSettings:

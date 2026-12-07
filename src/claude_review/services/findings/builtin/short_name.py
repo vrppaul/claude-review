@@ -8,12 +8,14 @@ from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
-from claude_review.services.findings.builtin.syntax_rule import BUILTIN_SOURCE, RuleHit, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import RuleHit, RuleWords, SyntaxRule
 
-# The rule's own name in its id, in every language it is written for
-SHORT_NAME_NAME = "short-name"
-SHORT_NAME_TITLE = "Short name"
-SHORT_NAME_CATCHES = "A name of one or two characters, too short to say what it holds"
+SHORT_NAME_WORDS = RuleWords(
+    name="short-name",
+    title="Short name",
+    catches="A name of one or two characters, too short to say what it holds",
+    by_default=RuleChoice.SHOW,
+)
 SHORT_NAME_SAYS = "`{name}` is too short to say what it holds"
 # The fewest characters a name takes to say what it holds
 SHORTEST_NAME = 3
@@ -31,13 +33,7 @@ class ShortName(SyntaxRule):
 
     def __init__(self, language: RuleLanguage, grammars: dict[Language, Query]) -> None:
         """Reads each grammar's names by its query of every name a file binds, each captured as `@name`."""
-        self._rule = Rule(
-            id=BUILTIN_SOURCE.id_of(language, SHORT_NAME_NAME),
-            language=language,
-            title=SHORT_NAME_TITLE,
-            catches=SHORT_NAME_CATCHES,
-            by_default=RuleChoice.SHOW,
-        )
+        self._rule = SHORT_NAME_WORDS.rule_for(language)
         self._grammars = grammars
 
     @property

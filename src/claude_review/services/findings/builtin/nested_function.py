@@ -10,12 +10,14 @@ from claude_review.domain.models import FIRST_LINE
 from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
-from claude_review.services.findings.builtin.syntax_rule import BUILTIN_SOURCE, FOUND_CAPTURE, RuleHit, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import FOUND_CAPTURE, RuleHit, RuleWords, SyntaxRule
 
-# The rule's own name in its id, in every language it is written for
-NESTED_FUNCTION_NAME = "nested-function"
-NESTED_FUNCTION_TITLE = "Function inside a function"
-NESTED_FUNCTION_CATCHES = "A helper defined in the body of another function"
+NESTED_FUNCTION_WORDS = RuleWords(
+    name="nested-function",
+    title="Function inside a function",
+    catches="A helper defined in the body of another function",
+    by_default=RuleChoice.SHOW,
+)
 NESTED_FUNCTION_SAYS = "`{name}` is defined inside another function"
 
 
@@ -35,13 +37,7 @@ class NestedFunction(SyntaxRule):
     is none."""
 
     def __init__(self, language: RuleLanguage, grammars: dict[Language, NamedFunctions]) -> None:
-        self._rule = Rule(
-            id=BUILTIN_SOURCE.id_of(language, NESTED_FUNCTION_NAME),
-            language=language,
-            title=NESTED_FUNCTION_TITLE,
-            catches=NESTED_FUNCTION_CATCHES,
-            by_default=RuleChoice.SHOW,
-        )
+        self._rule = NESTED_FUNCTION_WORDS.rule_for(language)
         self._grammars = grammars
 
     @property

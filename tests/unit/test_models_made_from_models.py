@@ -45,7 +45,7 @@ from claude_review.presentation.schemas.records import GuideChange, SettingsChan
 from claude_review.services.code_names.found import FoundSoFar
 from claude_review.domain.findings import FindingChoice, FindingKept, FindingsReading, TakeFindings
 from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage, RuleSource, SourceRules
-from claude_review.services.findings.builtin.syntax_rule import RuleHit
+from claude_review.services.findings.builtin.syntax_rule import RuleHit, RuleWords
 from claude_review.services.findings.take_detection import Declared
 from claude_review.presentation.schemas.refusal import FieldRefusal
 from tests.helpers import line_anchor, story_anchor
@@ -375,6 +375,22 @@ MADE = [
         source=FINDING_KEPT,
         made=FINDING_KEPT.shown(FOUND_IN_TAKE.findings[0], rule_sends=True),
         replaced={"finding", "choice", "goes", "rule_sends"},
+    ),
+    MadeFrom(
+        what="a built-in rule, as written for a language",
+        source=RuleWords(
+            name="nested-function",
+            title="Function inside a function",
+            catches="A helper defined in the body of another function",
+            by_default=RuleChoice.SHOW,
+        ),
+        made=RuleWords(
+            name="nested-function",
+            title="Function inside a function",
+            catches="A helper defined in the body of another function",
+            by_default=RuleChoice.SHOW,
+        ).rule_for(PYTHON),
+        replaced={"name", "id", "language"},
     ),
     MadeFrom(
         what="a source's rules for a language, as a reader's choices make them stand",

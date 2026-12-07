@@ -27,24 +27,40 @@
 	const standing = $derived(review.rules.standing);
 	const shown = $derived(standing.kind === 'read' ? languagesAnswering(standing.value, typed) : []);
 
-	/** Each language with the sources whose rules answer the words typed; one none of whose rules answers is left out. */
-	function languagesAnswering(languages: readonly LanguageStanding[], words: string): LanguageStanding[] {
-		return languages
-			.map((language) => ({ ...language, sources: sourcesAnswering(language.sources, words) }))
-			.filter((language) => language.sources.length > 0);
+	/** A language as the list draws it: those of its sources and rules that answer what is typed, and whether its
+	 * sources are named, as they are wherever it has more than one, however many answer. */
+	interface LanguageShown {
+		language: LanguageStanding;
+		sourcesNamed: boolean;
 	}
 
-	/** Each source with the rules that answer the words typed; one none of whose rules answers is left out. */
-	function sourcesAnswering(sources: readonly SourceStanding[], words: string): SourceStanding[] {
-		return sources
-			.map((source) => ({ ...source, rules: source.rules.filter((rule) => answers(rule, words)) }))
+	/** Each language with the sources whose rules answer the words typed; one none of whose rules answers is left out. */
+	function languagesAnswering(languages: readonly LanguageStanding[], words: string): LanguageShown[] {
+		return languages
+			.map((language) => ({
+				language: { ...language, sources: sourcesAnswering(language, words) },
+				sourcesNamed: language.sources.length > 1
+			}))
+			.filter((shown) => shown.language.sources.length > 0);
+	}
+
+	/** Each source of a language with the rules that answer the words typed; one none of whose rules answers is left out. */
+	function sourcesAnswering(language: LanguageStanding, words: string): SourceStanding[] {
+		return language.sources
+			.map((source) => ({
+				...source,
+				rules: source.rules.filter((rule) =>
+					answers([language.name, source.name, rule.title, rule.id, rule.catches], words)
+				)
+			}))
 			.filter((source) => source.rules.length > 0);
 	}
 
-	/** Whether a rule answers the words typed: in its name, its id or what it catches. */
-	function answers(rule: RuleStanding, words: string): boolean {
+	/** Whether the words typed are in any of what a rule is known by: its language's name, its source's, its own, its
+	 * id or what it catches. */
+	function answers(knownBy: readonly string[], words: string): boolean {
 		const sought = words.trim().toLowerCase();
-		return [rule.title, rule.id, rule.catches].some((said) => said.toLowerCase().includes(sought));
+		return knownBy.some((said) => said.toLowerCase().includes(sought));
 	}
 
 	/** Opened on a card's rule, the list brings that rule's row into sight once, as it is first drawn. */
@@ -55,11 +71,12 @@
 	}
 </script>
 
-<!-- A rule as the reader chooses it: its name, what it catches on the pointer, and its three choices -->
-{#snippet ruleRow(rule: RuleStanding)}
+<!-- A rule as the reader chooses it: its name, what it catches on the pointer, and its three choices, heard with its
+	language's name, which tells it from the same rule of another -->
+{#snippet ruleRow(rule: RuleStanding, language: LanguageStanding)}
 	<div {@attach (row: HTMLElement) => sightedIfPointed(row, rule.id)}>
 		<Setting label={rule.title} title={rule.catches} testId="rule-setting">
-			<Segmented label="{rule.title} in every review" size="xs" testId="rule-choice">
+			<Segmented label="{rule.title} in {language.name}, in every review" size="xs" testId="rule-choice">
 				{#each CHOICES as choice (choice.value)}
 					<Segment
 						testId="rule-{choice.value}"
@@ -101,17 +118,17 @@
 		{/if}
 		<!-- The languages farther apart than a language's sources, and those farther apart than the rules in one -->
 		<div class="flex flex-col gap-6">
-			{#each shown as language (language.id)}
+			{#each shown as { language, sourcesNamed } (language.id)}
 				<section class="flex flex-col gap-3">
 					<Heading tag="h3" heads="list" testId="rules-language">{language.name}</Heading>
 					<div class="flex flex-col gap-4">
 						{#each language.sources as source (source.id)}
 							<div class="flex flex-col gap-3">
-								{#if language.sources.length > 1}
+								{#if sourcesNamed}
 									<Heading tag="p" heads="list" tone="quiet" testId="rules-source">{source.name}</Heading>
 								{/if}
 								{#each source.rules as rule (rule.id)}
-									{@render ruleRow(rule)}
+									{@render ruleRow(rule, language)}
 								{/each}
 							</div>
 						{/each}

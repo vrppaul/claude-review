@@ -138,23 +138,29 @@ describe('the settings', () => {
 	});
 });
 
+const SCRIPT_NESTED = ruleStanding({ id: 'builtin/script/nested-function', choice: 'show' });
+const NESTED = ruleStanding();
+const PASSES_ON = ruleStanding({ id: 'builtin/python/pass-through', title: 'Passes its call on', choice: 'show' });
+const SHORT_NAME = ruleStanding({ id: 'ruff/python/short-name', title: 'Short name' });
+// Scripts' rules enough, with the others, for a filter to head the list
+const MORE_SCRIPT_RULES = ['first', 'second', 'third', 'fourth'].map((name) =>
+	ruleStanding({ id: `builtin/script/${name}`, title: `The ${name} rule`, catches: 'What the test says it finds' })
+);
+// A linter's rules besides the review's own, by the name the review gives it
+const RUFF = { id: 'ruff', name: 'Ruff' };
+const SCRIPT = { id: 'script', name: 'JavaScript and TypeScript' };
+
+/** The rules as the review sends them, by language: one source for scripts, two for Python. */
+function rulesWith(nested: RuleStanding, scriptRules: RuleStanding[] = [SCRIPT_NESTED]) {
+	return {
+		languages: [
+			languageStanding([sourceStanding(scriptRules)], SCRIPT),
+			languageStanding([sourceStanding([nested, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)])
+		]
+	};
+}
+
 describe('the rules on added lines', () => {
-	const SCRIPT_NESTED = ruleStanding({ id: 'builtin/script/nested-function', choice: 'show' });
-	const NESTED = ruleStanding();
-	const PASSES_ON = ruleStanding({ id: 'builtin/python/pass-through', title: 'Passes its call on', choice: 'show' });
-	const SHORT_NAME = ruleStanding({ id: 'ruff/python/short-name', title: 'Short name' });
-	// A linter's rules besides the review's own, by the name the review gives it
-	const RUFF = { id: 'ruff', name: 'Ruff' };
-	const SCRIPT = { id: 'script', name: 'JavaScript and TypeScript' };
-	/** The rules as the review sends them, by language: one source for scripts, two for Python. */
-	function rulesWith(nested: RuleStanding) {
-		return {
-			languages: [
-				languageStanding([sourceStanding([SCRIPT_NESTED])], SCRIPT),
-				languageStanding([sourceStanding([nested, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)])
-			]
-		};
-	}
 	let server: FakeServer;
 
 	beforeEach(() => {
@@ -194,6 +200,22 @@ describe('the rules on added lines', () => {
 				.getAllByRole('button', { pressed: true })
 				.map((choice) => choice.textContent.trim())
 		).toEqual(['Show', 'Send', 'Show', 'Send']);
+	});
+
+	it('answer a filter by the name of a language, and name a source while filtered as when not', async () => {
+		server.answer('GET /api/rules', rulesWith(NESTED, [SCRIPT_NESTED, ...MORE_SCRIPT_RULES]));
+		const { user, getByTestId, getAllByTestId } = await settingsOpened();
+		await user.click(getByTestId('set-up-rules'));
+
+		await user.type(getByTestId('rules-filter'), 'typescript');
+		const languagesFound = getAllByTestId('rules-language').map((language) => language.textContent.trim());
+		await user.clear(getByTestId('rules-filter'));
+		await user.type(getByTestId('rules-filter'), 'ruff');
+
+		expect([languagesFound, getAllByTestId('rules-source').map((source) => source.textContent.trim())]).toEqual([
+			['JavaScript and TypeScript'],
+			['Ruff']
+		]);
 	});
 
 	it('name the sources of a language only where it has more than one', async () => {

@@ -15,7 +15,7 @@ class Finding(Schema):
     the reader's next round, what the reader and its rule say of it, and the round it went with."""
 
     fingerprint: str
-    # Whose rule and which: `builtin/nested-function`
+    # Whose rule, for which language, and which: `builtin/python/nested-function`
     rule: str
     # The rule's name: "Function inside a function"
     title: str
