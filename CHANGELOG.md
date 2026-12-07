@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-07
+
 ### Added
 - **A choice for each finding.** The card of what the rules found on a line
   lets you send one finding with your round, keep back one its rule would

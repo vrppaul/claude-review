@@ -88,5 +88,14 @@ export const RELEASE_NEWS: ReleaseNews[] = [
 			'A round you sent says whether it waits for the agent or is being worked through, until the agent answers it.'
 		],
 		illustration: { kind: 'drawing', name: 'blame-sketch' }
+	},
+	{
+		release: '1.9.1',
+		title: 'Choose what each finding does',
+		body: "A finding's card lets you send it with your round or keep it back, whatever its rule says, or call it not useful to take it off the line. Settings lists the rules by language, so Python's are chosen apart from JavaScript and TypeScript's.",
+		also: [
+			'Two more rules, off until you choose them: a function that only passes its call on, and a parameter that may be None or null only for the function to return at once.',
+			'Send counts the findings that go with it, and its pane folds them into one card a round.'
+		]
 	}
 ];
