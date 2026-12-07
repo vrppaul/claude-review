@@ -2,12 +2,12 @@
 
 from typing import override
 
-from tree_sitter import Language, Query, QueryCursor
+from tree_sitter import Query, QueryCursor
 
-from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
+from claude_review.domain.rules import RuleChoice
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
-from claude_review.services.findings.builtin.syntax_rule import RuleHit, RuleWords, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import GrammarRule, RuleHit, RuleWords
 
 SHORT_NAME_WORDS = RuleWords(
     name="short-name",
@@ -27,35 +27,19 @@ SHORT_WORDS = frozenset({"id", "ok", "at", "by", "to", "of", "on", "up", "go"})
 THROWAWAY = "_"
 
 
-class ShortName(SyntaxRule):
-    """A name bound too short to say what it holds, a word of its own excepted."""
-
-    def __init__(self, language: RuleLanguage, grammars: dict[Language, Query]) -> None:
-        """Reads each grammar's names by its query of every name a file binds, each captured as `@name`."""
-        self._rule = SHORT_NAME_WORDS.rule_for(language)
-        self._grammars = grammars
-
-    @property
-    @override
-    def rule(self) -> Rule:
-        return self._rule
+class ShortName(GrammarRule[Query]):
+    """A name bound too short to say what it holds, a word of its own excepted. Each grammar's names are read by its
+    query of every name a file binds, each captured as `@name`."""
 
     @override
-    def hits(self, code: ReadCode) -> list[RuleHit]:
-        bound_names = self._grammars.get(code.grammar.language)
-        if bound_names is None:
-            return []
+    def _hits_by(self, code: ReadCode, shapes: Query) -> list[RuleHit]:
         # By where each stands: two patterns of the query may capture one name
         defined = {
             name.start_byte: name
-            for _, captures in QueryCursor(bound_names).matches(code.root)
+            for _, captures in QueryCursor(shapes).matches(code.root)
             for name in captures[NAME_CAPTURE]
         }
-        return [
-            RuleHit.of_name(self._rule.id, name, code, SHORT_NAME_WORDS.says)
-            for _, name in sorted(defined.items())
-            if _too_short(code.text_of(name))
-        ]
+        return [self._hit_at(name, code) for _, name in sorted(defined.items()) if _too_short(code.text_of(name))]
 
 
 def _too_short(name: str) -> bool:

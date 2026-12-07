@@ -366,9 +366,17 @@ NONE_GUARDS = {
         content=b"class Box:\n    def open(self, item: Item | None):\n        if item is None:\n            return\n",
         lines=[2],
     ),
-    "python: a union with None first": Example(
-        path="src/first.py",
-        content=b"def show(path: None | str | bytes):\n    if path is None:\n        return\n    print(path)\n",
+    "python: unions with None first, in the middle, of two and of three": Example(
+        path="src/unions.py",
+        content=(
+            b"def show(first: None | str, middle: str | None | bytes, both: None | str | bytes):\n"
+            b"    if first is None or middle is None or both is None:\n        return\n"
+        ),
+        lines=[1, 1, 1],
+    ),
+    "python: typing.Optional": Example(
+        path="src/typed.py",
+        content=b"def show(path: typing.Optional[str]):\n    if path is None:\n        return\n",
         lines=[1],
     ),
     "python: Union with None": Example(
@@ -376,10 +384,13 @@ NONE_GUARDS = {
         content=b"def show(path: Union[str, None]):\n    if path is None:\n        return\n    print(path)\n",
         lines=[1],
     ),
-    "python: a comment before the guard": Example(
+    "python: a comment between two guards": Example(
         path="src/noted.py",
-        content=b"def show(path: str | None):\n    # Nothing to show\n    if path is None:\n        return\n",
-        lines=[1],
+        content=(
+            b"def show(path: str | None, key: str | None):\n    if path is None:\n        return\n"
+            b"    # Nothing to show either\n    if key is None:\n        return\n"
+        ),
+        lines=[1, 1],
     ),
     "python: a decorated function passes": Example(
         path="src/route.py",
@@ -456,10 +467,21 @@ NULL_GUARDS = {
         ),
         lines=[2],
     ),
-    "typescript: a union with null first": Example(
+    "typescript: a union of four with null first, and one in parentheses": Example(
         path="src/first.ts",
-        content=b"function show(path: null | string | number) {\n  if (path === null) return;\n  print(path);\n}\n",
-        lines=[1],
+        content=(
+            b"function show(path: null | string | number | boolean, key: (string | null)) {\n"
+            b"  if (path === null || key === null) return;\n  print(path);\n}\n"
+        ),
+        lines=[1, 1],
+    ),
+    "typescript: a comment between two guards": Example(
+        path="src/noted.ts",
+        content=(
+            b"function show(path: string | null, key: string | null) {\n  if (path === null) return;\n"
+            b"  // Nothing to show either\n  if (key === null) return;\n}\n"
+        ),
+        lines=[1, 1],
     ),
     "typescript: a decorated method passes": Example(
         path="src/cached.ts",

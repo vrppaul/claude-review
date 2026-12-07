@@ -4,12 +4,12 @@ itself."""
 from typing import override
 
 from pydantic import BaseModel, ConfigDict
-from tree_sitter import Language, Node, Query, QueryCursor
+from tree_sitter import Node, Query, QueryCursor
 
-from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
+from claude_review.domain.rules import RuleChoice
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
-from claude_review.services.findings.builtin.syntax_rule import FOUND_CAPTURE, RuleHit, RuleWords, SyntaxRule
+from claude_review.services.findings.builtin.syntax_rule import FOUND_CAPTURE, GrammarRule, RuleHit, RuleWords
 
 NESTED_FUNCTION_WORDS = RuleWords(
     name="nested-function",
@@ -31,30 +31,18 @@ class NamedFunctions(BaseModel):
     functions: frozenset[str]
 
 
-class NestedFunction(SyntaxRule):
+class NestedFunction(GrammarRule[NamedFunctions]):
     """A function defined inside another, which a helper never is. A function handed to a call is given no name, and
     is none."""
 
-    def __init__(self, language: RuleLanguage, grammars: dict[Language, NamedFunctions]) -> None:
-        self._rule = NESTED_FUNCTION_WORDS.rule_for(language)
-        self._grammars = grammars
-
-    @property
     @override
-    def rule(self) -> Rule:
-        return self._rule
-
-    @override
-    def hits(self, code: ReadCode) -> list[RuleHit]:
-        named = self._grammars.get(code.grammar.language)
-        if named is None:
-            return []
+    def _hits_by(self, code: ReadCode, shapes: NamedFunctions) -> list[RuleHit]:
         hits = []
-        for _, captures in QueryCursor(named.named).matches(code.root):
+        for _, captures in QueryCursor(shapes.named).matches(code.root):
             [function] = captures[FOUND_CAPTURE]
             [name] = captures[NAME_CAPTURE]
-            if _inside_function(function, code.grammar.scopes, named.functions):
-                hits.append(RuleHit.of_name(self._rule.id, name, code, NESTED_FUNCTION_WORDS.says))
+            if _inside_function(function, code.grammar.scopes, shapes.functions):
+                hits.append(self._hit_at(name, code))
         return hits
 
 

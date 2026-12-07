@@ -9,10 +9,14 @@ from claude_review.services.code_names.languages import (
     PYTHON_LANGUAGE,
     PYTHON_WRAPPERS,
 )
-from claude_review.services.findings.builtin.nested_function import NamedFunctions, NestedFunction
+from claude_review.services.findings.builtin.nested_function import (
+    NESTED_FUNCTION_WORDS,
+    NamedFunctions,
+    NestedFunction,
+)
 from claude_review.services.findings.builtin.none_guard import GuardShapes, NoneGuard, OperatorShape
-from claude_review.services.findings.builtin.pass_through import CallShapes, PassThrough
-from claude_review.services.findings.builtin.short_name import ShortName
+from claude_review.services.findings.builtin.pass_through import PASS_THROUGH_WORDS, CallShapes, PassThrough
+from claude_review.services.findings.builtin.short_name import SHORT_NAME_WORDS, ShortName
 from claude_review.services.findings.builtin.syntax_rule import Decorations, RuleWords, SyntaxRule
 
 PYTHON = RuleLanguage(id="python", name="Python")
@@ -45,19 +49,12 @@ PYTHON_PARAMETER_NAMES = """
 [(list_splat_pattern (identifier) @name) (dictionary_splat_pattern (identifier) @name)]
 """
 
-# A type that admits None: a union with it, first, among two last or last, `Optional`, or `Union` with it
-PYTHON_TYPE_OF_NONE = """(type [
-  (binary_operator left: (none))
-  (binary_operator right: (none))
-  (binary_operator left: (binary_operator left: (none)))
-  (generic_type (identifier) @optional (#eq? @optional "Optional"))
-  (generic_type (identifier) @union (#eq? @union "Union") (type_parameter (type (none))))])"""
-
-# A parameter typed so, or given None by default
-PYTHON_MAY_BE_NONE = f"""
-(typed_parameter (identifier) @name type: {PYTHON_TYPE_OF_NONE})
-(typed_default_parameter name: (identifier) @name type: {PYTHON_TYPE_OF_NONE})
-(default_parameter name: (identifier) @name value: (none))
+# A parameter by its type, which the rule reads for None, or given None by default
+PYTHON_MAY_BE_NONE = """
+(typed_parameter . (identifier) @name type: (type) @type)
+(typed_default_parameter name: (identifier) @name type: (type) @type)
+[(default_parameter name: (identifier) @name value: (none))
+ (typed_default_parameter name: (identifier) @name value: (none))]
 """
 
 PYTHON_NONE_GUARD_WORDS = RuleWords(
@@ -72,15 +69,21 @@ PYTHON_DECORATIONS = Decorations(decorated_in=PYTHON_WRAPPERS, decorators=frozen
 PYTHON_RULES: list[SyntaxRule] = [
     NestedFunction(
         PYTHON,
+        NESTED_FUNCTION_WORDS,
         {
             PYTHON_LANGUAGE: NamedFunctions(
                 named=Query(PYTHON_LANGUAGE, PYTHON_NAMED_FUNCTIONS), functions=PYTHON_FUNCTIONS
             )
         },
     ),
-    ShortName(PYTHON, {PYTHON_LANGUAGE: Query(PYTHON_LANGUAGE, PYTHON_DEFINITIONS + PYTHON_BOUND_NAMES)}),
+    ShortName(
+        PYTHON,
+        SHORT_NAME_WORDS,
+        {PYTHON_LANGUAGE: Query(PYTHON_LANGUAGE, PYTHON_DEFINITIONS + PYTHON_BOUND_NAMES)},
+    ),
     PassThrough(
         PYTHON,
+        PASS_THROUGH_WORDS,
         {
             PYTHON_LANGUAGE: CallShapes(
                 functions=Query(PYTHON_LANGUAGE, PYTHON_ONE_STATEMENT_FUNCTIONS),
@@ -106,6 +109,10 @@ PYTHON_RULES: list[SyntaxRule] = [
                 functions=Query(PYTHON_LANGUAGE, PYTHON_FUNCTIONS_WITH_BODIES),
                 may_be_nothing=Query(PYTHON_LANGUAGE, PYTHON_MAY_BE_NONE),
                 decorations=PYTHON_DECORATIONS,
+                unions=frozenset({"type", "binary_operator", "parenthesized_expression", "type_parameter"}),
+                generics=frozenset({"generic_type", "subscript"}),
+                optional_generics=frozenset({"Optional"}),
+                union_generics=frozenset({"Union"}),
                 block="block",
                 nothing=frozenset({"none"}),
                 either=OperatorShape(node="boolean_operator", operators=frozenset({"or"})),

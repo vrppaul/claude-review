@@ -16,9 +16,11 @@ ID_PARTS_JOIN = "/"
 # Each part of a rule's id: lower-case words joined by dashes
 NAME_WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
 RULE_ID = rf"^{NAME_WORDS}(?:{re.escape(ID_PARTS_JOIN)}{NAME_WORDS}){{2}}$"
+ID_PART = rf"^{NAME_WORDS}$"
 RuleId = Annotated[str, Field(pattern=RULE_ID)]
-SourceId = Annotated[str, Field(pattern=rf"^{NAME_WORDS}$")]
-LanguageId = Annotated[str, Field(pattern=rf"^{NAME_WORDS}$")]
+SourceId = Annotated[str, Field(pattern=ID_PART)]
+LanguageId = Annotated[str, Field(pattern=ID_PART)]
+RuleName = Annotated[str, Field(pattern=ID_PART)]
 
 
 class RuleChoice(StrEnum):
@@ -44,49 +46,32 @@ class RuleLanguage(BaseModel):
 
 
 class Rule(BaseModel):
-    """A rule a detector runs, as it says itself: its id, the language it reads, its name, what it catches, and what its
-    findings do until the reader chooses."""
-
-    model_config = ConfigDict(frozen=True)
-
-    id: RuleId
-    language: RuleLanguage
-    title: str
-    catches: str
-    by_default: RuleChoice
-
-    @model_validator(mode="after")
-    def names_its_language(self) -> Self:
-        """The id names the language the rule is written for: a reader's choice is kept by it, so the same rule of two
-        languages is two."""
-        if _id_parts(self.id).language != self.language.id:
-            msg = f"{self.id} is written for {self.language.id}, which its id does not name"
-            raise ValueError(msg)
-        return self
-
-
-class RuleIdParts(BaseModel):
-    """What a rule's id names: the source that runs it, the language it is written for, and its own name."""
+    """A rule a detector runs, as it says itself: the source that runs it, the language it reads, its own name, its
+    title, what it catches, and what its findings do until the reader chooses."""
 
     model_config = ConfigDict(frozen=True)
 
     source: SourceId
-    language: LanguageId
-    name: str
+    language: RuleLanguage
+    name: RuleName
+    title: str
+    catches: str
+    by_default: RuleChoice
+
+    @property
+    def id(self) -> RuleId:
+        """What the rule is known by, and a reader's choice of it kept by: the same rule of two languages is two."""
+        return ID_PARTS_JOIN.join((self.source, self.language.id, self.name))
 
 
 class RuleSource(BaseModel):
-    """Whose rules they are: a detector, by the id each of its rules' ids begins with, and the name the reader knows
-    it by."""
+    """Whose rules they are: a detector, by the id each of its rules names first, and the name the reader knows it
+    by."""
 
     model_config = ConfigDict(frozen=True)
 
     id: SourceId
     name: str
-
-    def id_of(self, language: RuleLanguage, name: str) -> RuleId:
-        """The id of the source's rule of this name for this language."""
-        return ID_PARTS_JOIN.join((self.id, language.id, name))
 
 
 class RuleStanding(BaseModel):
@@ -129,7 +114,7 @@ class SourceRules(BaseModel):
     def rules_its_own(self) -> Self:
         """Every rule is the source's own: a reader's choice is kept by a rule's id, so one under another source's
         would be that source's rule."""
-        strays = [rule.id for rule in self.rules if _id_parts(rule.id).source != self.source.id]
+        strays = [rule.id for rule in self.rules if rule.source != self.source.id]
         if strays:
             msg = f"{self.source.id} lists rules not its own: {', '.join(strays)}"
             raise ValueError(msg)
@@ -158,12 +143,6 @@ def standing_by_language(sources: list[SourceRules], chosen: dict[RuleId, RuleCh
         )
         for language in sorted(languages.values(), key=lambda language: language.name)
     ]
-
-
-def _id_parts(rule_id: RuleId) -> RuleIdParts:
-    """What a rule's id names."""
-    [source, language, name] = rule_id.split(ID_PARTS_JOIN)
-    return RuleIdParts(source=source, language=language, name=name)
 
 
 def choice_of(rule: Rule, chosen: dict[RuleId, RuleChoice]) -> RuleChoice:

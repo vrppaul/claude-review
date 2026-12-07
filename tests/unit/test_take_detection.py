@@ -19,14 +19,30 @@ from tests.without_git import TreesHeld
 ROOT = Path("/repository-read-from-trees")
 TAKE_TREE = "take-tree"
 THE_TAKE = 2
-RULE = "fake/python/helper-inside"
-OTHER_RULE = "other/python/short-name"
 PYTHON = RuleLanguage(id="python", name="Python")
+HELPER_INSIDE = Rule(
+    source="fake",
+    language=PYTHON,
+    name="helper-inside",
+    title="A rule of the test",
+    catches="What the test says it finds",
+    by_default=RuleChoice.SHOW,
+)
+SHORT_NAME = Rule(
+    source="other",
+    language=PYTHON,
+    name="short-name",
+    title="Another rule of the test",
+    catches="What the test says it finds",
+    by_default=RuleChoice.SHOW,
+)
+RULE = HELPER_INSIDE.id
+OTHER_RULE = SHORT_NAME.id
 PATH = "src/outer.py"
 TRIMMED = "src/trimmed.py"
 OUTER = "def outer():\n    def inner():\n        pass\n"
 # What each source of the test runs: its own rules alone
-OWN_RULES = {"fake": [RULE], "other": [OTHER_RULE]}
+OWN_RULES = {"fake": [HELPER_INSIDE], "other": [SHORT_NAME]}
 
 
 class DetectorOfTheTest(Detector):
@@ -46,7 +62,7 @@ class DetectorOfTheTest(Detector):
     @property
     @override
     def rules(self) -> list[Rule]:
-        return [rule_of(rule) for rule in self._declares]
+        return self._declares
 
     @override
     async def detect(self, files: list[FileToDetect]) -> list[Detection]:
@@ -80,16 +96,6 @@ class DetectorFailingOnItsSecondBatch(DetectorOfTheTest):
     def _fail(self) -> list[Detection]:
         msg = "its process died on the second batch"
         raise DetectorFailedError(msg)
-
-
-def rule_of(rule: str) -> Rule:
-    return Rule(
-        id=rule,
-        language=PYTHON,
-        title="A rule of the test",
-        catches="What the test says it finds",
-        by_default=RuleChoice.SHOW,
-    )
 
 
 def detection(line: int, *, rule: str = RULE, path: str = PATH) -> Detection:
@@ -209,4 +215,4 @@ async def test_what_a_detector_reports_of_a_rule_it_does_not_declare_is_no_findi
 
     found = await detected_in({PATH: OUTER}, [detector]).detect(THE_TAKE, TAKE_TREE, [inner_added_to(PATH)])
 
-    assert [(finding.line, finding.rule) for finding in found.findings] == [(2, rule_of(RULE))]
+    assert [(finding.line, finding.rule) for finding in found.findings] == [(2, HELPER_INSIDE)]

@@ -196,8 +196,9 @@ HIT = RuleHit(
 DETECTION = HIT.at("src/outer.py")
 PYTHON = RuleLanguage(id="python", name="Python")
 NESTED = Rule(
-    id="builtin/python/nested-function",
+    source="builtin",
     language=PYTHON,
+    name="nested-function",
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
@@ -387,7 +388,7 @@ MADE = [
         what="a built-in rule, as written for a language",
         source=NESTED_WORDS,
         made=NESTED_WORDS.rule_for(PYTHON),
-        replaced={"name", "says", "id", "language"},
+        replaced={"says", "source", "language"},
     ),
     MadeFrom(
         what="a source's rules for a language, as a reader's choices make them stand",

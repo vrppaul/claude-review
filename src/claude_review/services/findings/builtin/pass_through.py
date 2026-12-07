@@ -2,16 +2,16 @@
 
 Such a function names nothing its call does not, unless its name says a
 notion of its own, which the reader judges: the rule is off until chosen. A
-function a decorator gives a role, a route or a command, is no such one, nor
-a method handing its call to a part of its object, which is delegation.
+function with a decorator, tied to more than its callers, is no such one,
+nor a method handing its call to a part of its object, which is delegation.
 """
 
 from typing import override
 
 from pydantic import BaseModel, ConfigDict
-from tree_sitter import Language, Node, Query, QueryCursor
+from tree_sitter import Node, Query, QueryCursor
 
-from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
+from claude_review.domain.rules import RuleChoice
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
 from claude_review.services.findings.builtin.syntax_rule import (
@@ -21,9 +21,9 @@ from claude_review.services.findings.builtin.syntax_rule import (
     PARAMETERS_CAPTURE,
     RETURN,
     Decorations,
+    GrammarRule,
     RuleHit,
     RuleWords,
-    SyntaxRule,
     decorated,
 )
 
@@ -62,7 +62,7 @@ class CallShapes(BaseModel):
     calls: frozenset[str]
     # A part read off a value by a dot, the value being its `object`
     parts: frozenset[str]
-    # What may stand at the root of what is called: a name, or the class a method is of
+    # What may stand at the root of what is called: a name, or the object or class a method is of
     callee_roots: frozenset[str]
     literals: frozenset[str]
     # What, inside a literal, makes it a value worked out: a string's interpolation
@@ -76,23 +76,11 @@ class CallShapes(BaseModel):
     receivers: frozenset[str]
 
 
-class PassThrough(SyntaxRule):
+class PassThrough(GrammarRule[CallShapes]):
     """A function whose one statement calls another with only what it was given and values fixed."""
 
-    def __init__(self, language: RuleLanguage, grammars: dict[Language, CallShapes]) -> None:
-        self._rule = PASS_THROUGH_WORDS.rule_for(language)
-        self._grammars = grammars
-
-    @property
     @override
-    def rule(self) -> Rule:
-        return self._rule
-
-    @override
-    def hits(self, code: ReadCode) -> list[RuleHit]:
-        shapes = self._grammars.get(code.grammar.language)
-        if shapes is None:
-            return []
+    def _hits_by(self, code: ReadCode, shapes: CallShapes) -> list[RuleHit]:
         hits = []
         for _, captures in QueryCursor(shapes.functions).matches(code.root):
             [function] = captures[FOUND_CAPTURE]
@@ -104,7 +92,7 @@ class PassThrough(SyntaxRule):
                 and not _declares_fields(parameters, shapes)
                 and _passes_on(statement, _given(parameters, shapes, code), shapes, code)
             ):
-                hits.append(RuleHit.of_name(self._rule.id, name, code, PASS_THROUGH_WORDS.says))
+                hits.append(self._hit_at(name, code))
         return hits
 
 

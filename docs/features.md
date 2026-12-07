@@ -90,14 +90,17 @@ Everything a review does, by what you are doing at the time. How to start one is
 - A rule is written for one language, Python or JavaScript and TypeScript (a Svelte component's scripts among them).
   The first rules, written for both, find a function defined inside another, and a name of one or two characters.
   Two more are off until chosen: a function that only hands what it was given, and values fixed, to one call; and a
-  parameter that may be None (null or undefined in a script) only for the function to return at once when it is.
+  parameter that may be None (null or undefined in a script) only for the function to return at once when it is. A
+  method handing its call to a part of its own object delegates, and a function with a decorator is tied to more than
+  its callers: neither rule finds those.
 - Settings lists every rule under "Rules on added lines", by language: for each, its findings only show (the default),
   go with your round by themselves, or are off, in every review. A rule of one language is chosen apart from the same
   rule of another.
 - In the card, each finding can be sent with your round or kept back, whatever its rule says, or called not useful,
   which takes it off the line for the rest of the review.
 - A round carries the findings that go with it, each rule once with every place it was broken; none goes twice. Send
-  counts them, and the pane it opens folds them into one card a round.
+  counts them, and the pane it opens folds them into one card a round, naming a rule's language where the same rule
+  of two languages went.
 
 ## Story
 

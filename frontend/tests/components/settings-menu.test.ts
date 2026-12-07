@@ -202,7 +202,7 @@ describe('the rules on added lines', () => {
 		).toEqual(['Show', 'Send', 'Show', 'Send']);
 	});
 
-	it('answer a filter by the name of a language, and name a source while filtered as when not', async () => {
+	it('answer a filter by the name of a language or a source, and name a source while filtered as when not', async () => {
 		server.answer('GET /api/rules', rulesWith(NESTED, [SCRIPT_NESTED, ...MORE_SCRIPT_RULES]));
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
 		await user.click(getByTestId('set-up-rules'));
@@ -210,12 +210,13 @@ describe('the rules on added lines', () => {
 		await user.type(getByTestId('rules-filter'), 'typescript');
 		const languagesFound = getAllByTestId('rules-language').map((language) => language.textContent.trim());
 		await user.clear(getByTestId('rules-filter'));
-		await user.type(getByTestId('rules-filter'), 'ruff');
+		await user.type(getByTestId('rules-filter'), 'built in');
 
-		expect([languagesFound, getAllByTestId('rules-source').map((source) => source.textContent.trim())]).toEqual([
-			['JavaScript and TypeScript'],
-			['Ruff']
-		]);
+		expect([
+			languagesFound,
+			getAllByTestId('rule-setting').length,
+			getAllByTestId('rules-source').map((source) => source.textContent.trim())
+		]).toEqual([['JavaScript and TypeScript'], 7, ['Built in']]);
 	});
 
 	it('name the sources of a language only where it has more than one', async () => {

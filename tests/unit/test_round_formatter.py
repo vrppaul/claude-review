@@ -30,15 +30,17 @@ NO_CONTENT = AnchorService(lines=LineAnchorHandler([], TakeUnread()), story=Stor
 DOUBT_SAID = "Whether a cancelled upload gives its room back."
 PYTHON = RuleLanguage(id="python", name="Python")
 NESTED = Rule(
-    id="builtin/python/nested-function",
+    source="builtin",
     language=PYTHON,
+    name="nested-function",
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
 )
 SHORT_NAME = Rule(
-    id="builtin/python/short-name",
+    source="builtin",
     language=PYTHON,
+    name="short-name",
     title="Short name",
     catches="A name of one or two letters",
     by_default=RuleChoice.SEND,

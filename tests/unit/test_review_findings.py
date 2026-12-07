@@ -45,22 +45,25 @@ OPENED = ReviewContent.opening_on([]).taken_again([], NO_TREE, written_as="tree-
 RETAKEN = OPENED.taken_again([], NO_TREE, written_as="tree-retaken")
 PYTHON = RuleLanguage(id="python", name="Python")
 NESTED = Rule(
-    id="builtin/python/nested-function",
+    source="builtin",
     language=PYTHON,
+    name="nested-function",
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
 )
 PASSES_ON = Rule(
-    id="builtin/python/pass-through",
+    source="builtin",
     language=PYTHON,
+    name="pass-through",
     title="Passes its call on",
     catches="A function that only calls another",
     by_default=RuleChoice.SHOW,
 )
 SHORT_NAME = Rule(
-    id="builtin/python/short-name",
+    source="builtin",
     language=PYTHON,
+    name="short-name",
     title="Short name",
     catches="A name of one or two letters",
     by_default=RuleChoice.SEND,

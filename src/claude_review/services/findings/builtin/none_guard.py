@@ -8,9 +8,8 @@ body that only returns is such a guard, however many stand there.
 from typing import override
 
 from pydantic import BaseModel, ConfigDict
-from tree_sitter import Language, Node, Query, QueryCursor
+from tree_sitter import Node, Query, QueryCursor
 
-from claude_review.domain.rules import Rule, RuleLanguage
 from claude_review.services.code_names.languages import NAME_CAPTURE
 from claude_review.services.code_names.reading import ReadCode
 from claude_review.services.findings.builtin.syntax_rule import (
@@ -21,14 +20,16 @@ from claude_review.services.findings.builtin.syntax_rule import (
     PARAMETERS_CAPTURE,
     RETURN,
     Decorations,
+    GrammarRule,
     RuleHit,
-    RuleWords,
-    SyntaxRule,
     decorated,
 )
 
-# What a query of functions captures a function's body as
+# What a query of functions captures a function's body as, and one of parameters a parameter's type
 BODY_CAPTURE = "body"
+TYPE_CAPTURE = "type"
+# What stands between a generic's module and its own name: `typing.Optional`
+DOT = "."
 # The fields of a branch that hold what it asks, what it does then, and what it does else
 CONDITION_FIELD = "condition"
 CONSEQUENCE_FIELD = "consequence"
@@ -56,10 +57,17 @@ class GuardShapes(BaseModel):
 
     # Each function with a body of statements, captured as `@found`, with its parameters and its body
     functions: Query
-    # Each parameter that may be nothing, by its name captured as `@name`, read in a function's parameters
+    # Each parameter that may be nothing by its type or by default, its name captured as `@name`, and its type as
+    # `@type` where only the type says it, read in a function's parameters
     may_be_nothing: Query
-    # A decorator gives a function a role whose framework fills its parameters, not callers who could check
+    # A function with a decorator is tied to more than its callers, who cannot change its parameters alone
     decorations: Decorations
+    # What a type is made of others by: a union, the parentheses round one, the wrappers of a type
+    unions: frozenset[str]
+    # A generic type, by the name after its head's last dot: one that admits nothing, and one that is a union
+    generics: frozenset[str]
+    optional_generics: frozenset[str]
+    union_generics: frozenset[str]
     block: str
     nothing: frozenset[str]
     either: OperatorShape
@@ -68,25 +76,12 @@ class GuardShapes(BaseModel):
     equal: OperatorShape
 
 
-class NoneGuard(SyntaxRule):
-    """A parameter that may be nothing, which a guard at the head of the function only returns on when it is."""
-
-    def __init__(self, language: RuleLanguage, words: RuleWords, grammars: dict[Language, GuardShapes]) -> None:
-        """Takes its words from the language, which names nothing its own way: None, null."""
-        self._rule = words.rule_for(language)
-        self._words = words
-        self._grammars = grammars
-
-    @property
-    @override
-    def rule(self) -> Rule:
-        return self._rule
+class NoneGuard(GrammarRule[GuardShapes]):
+    """A parameter that may be nothing, which a guard at the head of the function only returns on when it is. Its
+    words are each language's, which names nothing its own way: None, null."""
 
     @override
-    def hits(self, code: ReadCode) -> list[RuleHit]:
-        shapes = self._grammars.get(code.grammar.language)
-        if shapes is None:
-            return []
+    def _hits_by(self, code: ReadCode, shapes: GuardShapes) -> list[RuleHit]:
         hits = []
         for _, captures in QueryCursor(shapes.functions).matches(code.root):
             [function] = captures[FOUND_CAPTURE]
@@ -96,21 +91,38 @@ class NoneGuard(SyntaxRule):
                 continue
             guarded = _guarded(body, shapes, code)
             hits.extend(
-                RuleHit.of_name(self._rule.id, name, code, self._words.says)
-                for name in _may_be_nothing(parameters, shapes)
+                self._hit_at(name, code)
+                for name in _may_be_nothing(parameters, shapes, code)
                 if code.text_of(name) in guarded
             )
         return hits
 
 
-def _may_be_nothing(parameters: Node, shapes: GuardShapes) -> list[Node]:
-    """The name of each of a function's parameters that may be nothing, in the order written."""
-    names = [
-        name
+def _may_be_nothing(parameters: Node, shapes: GuardShapes, code: ReadCode) -> list[Node]:
+    """The name of each of a function's parameters that may be nothing, once and in the order written: by default, or
+    by a type that admits it."""
+    names = {
+        name.start_byte: name
         for _, captures in QueryCursor(shapes.may_be_nothing).matches(parameters)
         for name in captures[NAME_CAPTURE]
-    ]
-    return sorted(names, key=lambda name: name.start_byte)
+        if all(_admits_nothing(written, shapes, code) for written in captures.get(TYPE_CAPTURE, []))
+    }
+    return [name for _, name in sorted(names.items())]
+
+
+def _admits_nothing(written: Node, shapes: GuardShapes, code: ReadCode) -> bool:
+    """Whether a type admits nothing: is it, holds it in a union however deep, or is a generic that admits it."""
+    if written.type in shapes.nothing:
+        return True
+    if written.type in shapes.unions:
+        return any(_admits_nothing(part, shapes, code) for part in written.named_children)
+    if written.type not in shapes.generics:
+        return False
+    [head, *parameters] = written.named_children
+    generic = code.text_of(head).rsplit(DOT, 1)[-1]
+    if generic in shapes.optional_generics:
+        return True
+    return generic in shapes.union_generics and any(_admits_nothing(part, shapes, code) for part in parameters)
 
 
 def _guarded(body: Node, shapes: GuardShapes, code: ReadCode) -> frozenset[str]:
