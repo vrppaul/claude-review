@@ -99,7 +99,8 @@ class RuleStanding(Schema):
 
 
 class SourceStanding(Schema):
-    """A detector of the review, and every rule it runs with what its findings do for the reader now."""
+    """A detector of the review, and every rule it runs for one language, with what its findings do for the reader
+    now."""
 
     # What each of its rules' ids begins with: `builtin`
     id: str
@@ -116,16 +117,35 @@ class SourceStanding(Schema):
         )
 
 
-class RulesStanding(Schema):
-    """Response for GET and PUT /api/rules — each of the review's detectors and every rule it runs, in the order they
-    list them, with what each one's findings do for the reader now. A review of files or of a conversation runs
-    none."""
+class LanguageStanding(Schema):
+    """A language rules are written for, and each of the review's detectors that runs rules for it, in the order they
+    are listed, with those rules."""
 
+    # What each of its rules' ids names after the source: `python`
+    id: str
+    # What the reader knows it by: `Python`
+    name: str
     sources: list[SourceStanding]
 
     @classmethod
-    def from_domain(cls, standing: list[rules.SourceStanding]) -> Self:
-        return cls(sources=[SourceStanding.from_domain(source_standing) for source_standing in standing])
+    def from_domain(cls, standing: rules.LanguageStanding) -> Self:
+        return cls(
+            id=standing.language.id,
+            name=standing.language.name,
+            sources=[SourceStanding.from_domain(source_standing) for source_standing in standing.sources],
+        )
+
+
+class RulesStanding(Schema):
+    """Response for GET and PUT /api/rules — every rule the review's detectors run, by the language it is written for,
+    the languages in the order of their names, with what each one's findings do for the reader now. A review of files
+    or of a conversation runs none."""
+
+    languages: list[LanguageStanding]
+
+    @classmethod
+    def from_domain(cls, standing: list[rules.LanguageStanding]) -> Self:
+        return cls(languages=[LanguageStanding.from_domain(language_standing) for language_standing in standing])
 
 
 class RuleChoiceRequest(Schema):

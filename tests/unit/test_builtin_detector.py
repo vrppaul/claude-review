@@ -17,8 +17,8 @@ from claude_review.services.code_names import reading
 from claude_review.services.findings.builtin.detector import BuiltinDetector
 from tests.without_git import PARSED_IN_TESTS, held_object_id
 
-NESTED_FUNCTION = "builtin/nested-function"
-SHORT_NAME = "builtin/short-name"
+NESTED_FUNCTION = "builtin/python/nested-function"
+SHORT_NAME = "builtin/python/short-name"
 
 # No time at all for a parse, which gives up any parse long enough for tree-sitter to ask its time, whatever the
 # machine's speed: it asks every so many steps, and a file of a few hundred lines takes that many
@@ -265,6 +265,25 @@ async def test_a_short_name_is_said_by_its_rule_and_the_name() -> None:
             words="n",
             message="`n` is too short to say what it holds",
         )
+    ]
+
+
+async def test_what_is_found_in_a_file_is_said_by_the_rule_written_for_its_language() -> None:
+    """A rule is written for one language: JavaScript, TypeScript and a Svelte component's scripts are one."""
+    examples = [
+        NESTED_FUNCTIONS["python: a function in a function"],
+        NESTED_FUNCTIONS["typescript: a function declared in a function"],
+        NESTED_FUNCTIONS["svelte: a function in a function of the script"],
+        SHORT_NAMES["javascript: a name destructured"],
+    ]
+
+    detected = await BuiltinDetector(PARSED_IN_TESTS).detect([file_of(example) for example in examples])
+
+    assert [(detection.path, detection.rule) for detection in detected] == [
+        ("src/render.py", "builtin/python/nested-function"),
+        ("src/draw.ts", "builtin/script/nested-function"),
+        ("src/Shown.svelte", "builtin/script/nested-function"),
+        ("src/pick.js", "builtin/script/short-name"),
     ]
 
 

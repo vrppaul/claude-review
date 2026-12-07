@@ -12,7 +12,13 @@ from claude_review.domain.rules import Rule, RuleSource
 from claude_review.services.code_names.languages import code_files_of, extension_of
 from claude_review.services.code_names.outlines import FILES_A_CHUNK
 from claude_review.services.code_names.reading import ParseGivenUpError, read_code
-from claude_review.services.findings.builtin.rules import BUILTIN_RULES, BUILTIN_SOURCE, RuleHit
+from claude_review.services.findings.builtin.python import PYTHON_RULES
+from claude_review.services.findings.builtin.script import SCRIPT_RULES
+from claude_review.services.findings.builtin.syntax_rule import BUILTIN_SOURCE, RuleHit, SyntaxRule
+
+# Every rule the detector runs, written for each language it brings rules for: a language is added by its module and
+# its rules here
+BUILTIN_RULES: list[SyntaxRule] = [*PYTHON_RULES, *SCRIPT_RULES]
 
 
 class BuiltinDetector(Detector):

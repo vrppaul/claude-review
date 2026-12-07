@@ -4,7 +4,8 @@ import { userEvent } from '@testing-library/user-event';
 import ReviewHeader from '$lib/components/ReviewHeader.svelte';
 import type { Review } from '$lib/review/review.svelte';
 import { diffResponse } from '../diff';
-import { ruleStanding, sourceStanding } from '../findings';
+import type { RuleStanding } from '$lib/types';
+import { languageStanding, ruleStanding, sourceStanding } from '../findings';
 import { keepingSettings, takingStoryAskings, type FakeServer } from '../fake-server';
 import { inReview, openReview, settingsWritingStories } from '../review';
 import { settled } from '../settled';
@@ -18,7 +19,7 @@ describe('the settings', () => {
 		server = takingStoryAskings();
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
-		server.answer('GET /api/rules', { sources: [] });
+		server.answer('GET /api/rules', { languages: [] });
 		review = openReview();
 	});
 
@@ -138,20 +139,29 @@ describe('the settings', () => {
 });
 
 describe('the rules on added lines', () => {
+	const SCRIPT_NESTED = ruleStanding({ id: 'builtin/script/nested-function', choice: 'show' });
 	const NESTED = ruleStanding();
-	const PASSES_ON = ruleStanding({ id: 'builtin/pass-through', title: 'Passes its call on', choice: 'show' });
-	const SHORT_NAME = ruleStanding({ id: 'ruff/short-name', title: 'Short name' });
+	const PASSES_ON = ruleStanding({ id: 'builtin/python/pass-through', title: 'Passes its call on', choice: 'show' });
+	const SHORT_NAME = ruleStanding({ id: 'ruff/python/short-name', title: 'Short name' });
 	// A linter's rules besides the review's own, by the name the review gives it
 	const RUFF = { id: 'ruff', name: 'Ruff' };
+	const SCRIPT = { id: 'script', name: 'JavaScript and TypeScript' };
+	/** The rules as the review sends them, by language: one source for scripts, two for Python. */
+	function rulesWith(nested: RuleStanding) {
+		return {
+			languages: [
+				languageStanding([sourceStanding([SCRIPT_NESTED])], SCRIPT),
+				languageStanding([sourceStanding([nested, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)])
+			]
+		};
+	}
 	let server: FakeServer;
 
 	beforeEach(() => {
 		server = takingStoryAskings();
 		server.answer('GET /api/diff', diffResponse());
 		keepingSettings(server);
-		server.answer('GET /api/rules', {
-			sources: [sourceStanding([NESTED, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)]
-		});
+		server.answer('GET /api/rules', rulesWith(NESTED));
 	});
 
 	/** Open Settings in the header of a review of a change, and let the rules be read. */
@@ -163,14 +173,18 @@ describe('the rules on added lines', () => {
 		return { user, ...drawn };
 	}
 
-	it('say in Settings how many send by themselves, and list each on their page under its source', async () => {
+	it('say in Settings how many send by themselves, and list each on their page under its language', async () => {
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
-		expect(getByTestId('rules-setting').textContent).toContain('2 of 3 send by themselves');
+		expect(getByTestId('rules-setting').textContent).toContain('2 of 4 send by themselves');
 
 		await user.click(getByTestId('set-up-rules'));
 
-		expect(getAllByTestId('rules-source').map((source) => source.textContent.trim())).toEqual(['Built in', 'Ruff']);
+		expect(getAllByTestId('rules-language').map((language) => language.textContent.trim())).toEqual([
+			'JavaScript and TypeScript',
+			'Python'
+		]);
 		expect(getAllByTestId('rule-setting').map((rule) => rule.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+			'Function inside a function SendShowOff',
 			'Function inside a function SendShowOff',
 			'Passes its call on SendShowOff',
 			'Short name SendShowOff'
@@ -179,23 +193,30 @@ describe('the rules on added lines', () => {
 			within(getByTestId('rules-page'))
 				.getAllByRole('button', { pressed: true })
 				.map((choice) => choice.textContent.trim())
-		).toEqual(['Send', 'Show', 'Send']);
+		).toEqual(['Show', 'Send', 'Show', 'Send']);
+	});
+
+	it('name the sources of a language only where it has more than one', async () => {
+		const { user, getByTestId, getAllByTestId } = await settingsOpened();
+
+		await user.click(getByTestId('set-up-rules'));
+
+		expect(getAllByTestId('rules-source').map((source) => source.textContent.trim())).toEqual(['Built in', 'Ruff']);
 	});
 
 	it('keep what the reader chose a rule’s findings do, and say it as the review then does', async () => {
-		server.answerWith('PUT /api/rules', () => ({
-			sources: [sourceStanding([{ ...NESTED, choice: 'off' }, PASSES_ON]), sourceStanding([SHORT_NAME], RUFF)]
-		}));
+		server.answerWith('PUT /api/rules', () => rulesWith({ ...NESTED, choice: 'off' }));
 		const { user, getByTestId, getAllByTestId } = await settingsOpened();
 		await user.click(getByTestId('set-up-rules'));
+		const nestedInPython = within(getAllByTestId('rule-setting')[1]);
 
-		await user.click(getAllByTestId('rule-off')[0]);
+		await user.click(nestedInPython.getByTestId('rule-off'));
 		await settled();
 
 		expect(server.requestsTo('PUT /api/rules').map((request) => request.body)).toEqual([
 			{ rule: NESTED.id, choice: 'off' }
 		]);
-		expect(getAllByTestId('rule-off')[0].getAttribute('aria-pressed')).toBe('true');
+		expect(nestedInPython.getByTestId('rule-off').getAttribute('aria-pressed')).toBe('true');
 	});
 
 	it('go back from their page to the settings', async () => {
@@ -239,7 +260,7 @@ describe('the rules on added lines', () => {
 		await user.click(getAllByTestId('rule-off')[0]);
 		await settled();
 
-		expect(getAllByTestId('rule-setting')).toHaveLength(3);
+		expect(getAllByTestId('rule-setting')).toHaveLength(4);
 		expect(getByTestId('rule-choice-failed').textContent).toContain('the rules file could not be written');
 	});
 });

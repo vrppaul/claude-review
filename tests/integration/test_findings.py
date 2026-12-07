@@ -26,8 +26,8 @@ OUTER = "src/outer.py"
 KEPT_NESTED = "def kept():\n    def old():\n        pass\n"
 ADDED_NESTED = "\n\ndef outer():\n    def inner():\n        pass\n"
 ADDED_LATER = "\n\ndef later():\n    def again():\n        pass\n"
-NESTED_FUNCTION = "builtin/nested-function"
-SHORT_NAME = "builtin/short-name"
+NESTED_FUNCTION = "builtin/python/nested-function"
+SHORT_NAME = "builtin/python/short-name"
 RETAKE_ROUTE = "/api/retake"
 RULES_ROUTE = "/api/rules"
 FINDINGS_ROUTE = "/api/findings"
@@ -39,7 +39,7 @@ SENT_BY_ITSELF = {"rule": NESTED_FUNCTION, "choice": "send"}
 # The rule broken where the change added `inner`, as a round sends it last
 SENT_NESTED = (
     "### Found by the rules on added lines\n\n"
-    "#### Function inside a function — `builtin/nested-function`\n\n"
+    "#### Function inside a function — `builtin/python/nested-function`\n\n"
     "A helper defined in the body of another function\n\n"
     "- `src/outer.py`:7 — `inner` is defined inside another function\n"
 )
@@ -82,16 +82,37 @@ async def test_a_retake_pushes_that_its_take_is_being_read_and_then_its_findings
     assert [found.line for found in read.findings] == [2, 7, 12]
 
 
-async def test_the_rules_are_served_by_their_named_sources_each_with_what_its_findings_do_until_the_reader_chooses(
+async def test_the_rules_are_served_by_language_in_the_order_of_their_names_then_by_source_each_with_its_choice(
     tmp_git_repo: Path, reviews: ReviewFactory
 ) -> None:
+    """What each rule's findings do until the reader chooses."""
     with page_client(reviews.app(await repository_opening(tmp_git_repo))) as review_page:
         served = review_page.get(RULES_ROUTE).json()
 
     assert [
-        (source["id"], source["name"], [(rule["id"], rule["choice"]) for rule in source["rules"]])
-        for source in served["sources"]
-    ] == [("builtin", "Built in", [(NESTED_FUNCTION, "show"), (SHORT_NAME, "show")])]
+        (
+            language["id"],
+            language["name"],
+            [
+                (source["id"], source["name"], [(rule["id"], rule["choice"]) for rule in source["rules"]])
+                for source in language["sources"]
+            ],
+        )
+        for language in served["languages"]
+    ] == [
+        (
+            "script",
+            "JavaScript and TypeScript",
+            [
+                (
+                    "builtin",
+                    "Built in",
+                    [("builtin/script/nested-function", "show"), ("builtin/script/short-name", "show")],
+                )
+            ],
+        ),
+        ("python", "Python", [("builtin", "Built in", [(NESTED_FUNCTION, "show"), (SHORT_NAME, "show")])]),
+    ]
 
 
 async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_as_chosen(
@@ -106,10 +127,20 @@ async def test_a_rule_the_reader_chooses_for_is_kept_and_its_findings_are_shown_
         findings = review_page.get(FINDINGS_ROUTE).json()
 
     assert (
-        [(rule["id"], rule["choice"]) for rule in rules["sources"][0]["rules"]],
+        [
+            (rule["id"], rule["choice"])
+            for language in rules["languages"]
+            for source in language["sources"]
+            for rule in source["rules"]
+        ],
         [found["goes"] for found in findings["findings"]],
     ) == (
-        [(NESTED_FUNCTION, "send"), (SHORT_NAME, "show")],
+        [
+            ("builtin/script/nested-function", "show"),
+            ("builtin/script/short-name", "show"),
+            (NESTED_FUNCTION, "send"),
+            (SHORT_NAME, "show"),
+        ],
         [True, True],
     )
 

@@ -11,7 +11,7 @@ from typing import override
 from claude_review.domain.findings import Detection, DetectorFailedError, FileToDetect, FindingsReading
 from claude_review.domain.interfaces import Detector
 from claude_review.domain.models import DiffFile, FilesRead
-from claude_review.domain.rules import Rule, RuleChoice, RuleSource
+from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage, RuleSource
 from claude_review.services.findings.take_detection import FILES_READ_AT_ONCE, TakeDetection
 from tests.helpers import added_line, context_line, diff_file, removed_line
 from tests.without_git import TreesHeld
@@ -19,8 +19,9 @@ from tests.without_git import TreesHeld
 ROOT = Path("/repository-read-from-trees")
 TAKE_TREE = "take-tree"
 THE_TAKE = 2
-RULE = "fake/helper-inside"
-OTHER_RULE = "other/short-name"
+RULE = "fake/python/helper-inside"
+OTHER_RULE = "other/python/short-name"
+PYTHON = RuleLanguage(id="python", name="Python")
 PATH = "src/outer.py"
 TRIMMED = "src/trimmed.py"
 OUTER = "def outer():\n    def inner():\n        pass\n"
@@ -82,7 +83,13 @@ class DetectorFailingOnItsSecondBatch(DetectorOfTheTest):
 
 
 def rule_of(rule: str) -> Rule:
-    return Rule(id=rule, title="A rule of the test", catches="What the test says it finds", by_default=RuleChoice.SHOW)
+    return Rule(
+        id=rule,
+        language=PYTHON,
+        title="A rule of the test",
+        catches="What the test says it finds",
+        by_default=RuleChoice.SHOW,
+    )
 
 
 def detection(line: int, *, rule: str = RULE, path: str = PATH) -> Detection:

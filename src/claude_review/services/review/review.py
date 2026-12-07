@@ -83,7 +83,7 @@ from claude_review.domain.page_events import (
     ThreadsHandedOver,
     TreeMoved,
 )
-from claude_review.domain.rules import RuleChoice, RuleId, SourceStanding
+from claude_review.domain.rules import LanguageStanding, RuleChoice, RuleId
 from claude_review.domain.story import Step, Story, StoryAsking, StoryHeld
 from claude_review.services.anchor_service import AnchorService, LineAnchorHandler, StoryAnchorHandler, TakeUnread
 from claude_review.services.exit_report import exit_report
@@ -314,11 +314,12 @@ class Review:
         each rule's findings do."""
         return await self._findings.shown()
 
-    async def rules(self) -> list[SourceStanding]:
-        """Each of the review's detectors, and every rule it runs with what its findings do for the reader now."""
+    async def rules(self) -> list[LanguageStanding]:
+        """Every rule the review's detectors run, by the language it is written for, with what its findings do for the
+        reader now."""
         return await self._findings.rules()
 
-    async def choose_rule(self, rule: RuleId, choice: RuleChoice) -> list[SourceStanding]:
+    async def choose_rule(self, rule: RuleId, choice: RuleChoice) -> list[LanguageStanding]:
         """Keep what the reader chose a rule's findings do in every review, and show the pages the findings again.
 
         Raises:

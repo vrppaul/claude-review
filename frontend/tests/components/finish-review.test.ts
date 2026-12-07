@@ -188,14 +188,14 @@ describe('what the rules found, as the review is finished', () => {
 			finding({ fingerprint: 'nested-in-shop', path: 'src/shop.py', line: 13 }),
 			finding({
 				fingerprint: 'short-in-app',
-				rule: 'builtin/short-name',
+				rule: 'builtin/python/short-name',
 				title: 'Short name',
 				path: 'src/app.py',
 				line: 3
 			}),
 			finding({
 				fingerprint: 'short-sent',
-				rule: 'builtin/short-name',
+				rule: 'builtin/python/short-name',
 				title: 'Short name',
 				path: 'src/app.py',
 				line: 9,

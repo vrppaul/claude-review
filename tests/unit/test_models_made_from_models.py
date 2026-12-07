@@ -44,8 +44,8 @@ from claude_review.domain.story import CodeMovedOn, Chapter, KeptStory, LeftOut,
 from claude_review.presentation.schemas.records import GuideChange, SettingsChange
 from claude_review.services.code_names.found import FoundSoFar
 from claude_review.domain.findings import FindingChoice, FindingKept, FindingsReading, TakeFindings
-from claude_review.domain.rules import Rule, RuleChoice, RuleSource, SourceRules
-from claude_review.services.findings.builtin.rules import RuleHit
+from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage, RuleSource, SourceRules
+from claude_review.services.findings.builtin.syntax_rule import RuleHit
 from claude_review.services.findings.take_detection import Declared
 from claude_review.presentation.schemas.refusal import FieldRefusal
 from tests.helpers import line_anchor, story_anchor
@@ -135,7 +135,7 @@ SETTINGS = ReaderSettings(
     blame_every_file=True,
     sound_on_replies=True,
     story_writing=StoryWriting.AS_THE_REVIEW_OPENS,
-    rule_choices={"builtin/pass-through": RuleChoice.OFF},
+    rule_choices={"builtin/python/pass-through": RuleChoice.OFF},
 )
 GUIDE = GuideState(seen_release="1.5.0", story_introduced=True, feedback_introduced=True)
 # A field the review refused, named under the part of the request it came in
@@ -187,15 +187,17 @@ FOUND = FoundSoFar(
 TAKE_FOUND_IN = 4
 # What a built-in rule found in a content, the same at a path, and as a finding of the take
 HIT = RuleHit(
-    rule="builtin/nested-function",
+    rule="builtin/python/nested-function",
     line=2,
     column=8,
     words="inner",
     message="`inner` is defined inside another function",
 )
 DETECTION = HIT.at("src/outer.py")
+PYTHON = RuleLanguage(id="python", name="Python")
 NESTED = Rule(
-    id="builtin/nested-function",
+    id="builtin/python/nested-function",
+    language=PYTHON,
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
@@ -268,7 +270,7 @@ MADE = [
     MadeFrom(
         what="a reader's settings with what a rule's findings do chosen",
         source=SETTINGS,
-        made=SETTINGS.with_rule_chosen("builtin/nested-function", RuleChoice.SHOW),
+        made=SETTINGS.with_rule_chosen("builtin/python/nested-function", RuleChoice.SHOW),
         replaced={"rule_choices"},
     ),
     MadeFrom(
@@ -375,9 +377,9 @@ MADE = [
         replaced={"finding", "choice", "goes", "rule_sends"},
     ),
     MadeFrom(
-        what="a source's rules, as a reader's choices make them stand",
+        what="a source's rules for a language, as a reader's choices make them stand",
         source=BUILTIN_RULES_RUN,
-        made=BUILTIN_RULES_RUN.standing({}),
+        made=BUILTIN_RULES_RUN.standing_in(PYTHON, {}),
         replaced={"rules"},
     ),
     MadeFrom(

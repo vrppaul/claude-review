@@ -7,7 +7,7 @@ place, and carries the lines it was written against only once they have moved.
 from pathlib import Path
 
 from claude_review.domain.findings import Finding
-from claude_review.domain.rules import Rule, RuleChoice
+from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage
 from claude_review.domain.models import (
     FIRST_ROUND,
     CommentSeverity,
@@ -28,14 +28,20 @@ from tests.helpers import line_anchor, story_anchor, thread
 NO_CONTENT = AnchorService(lines=LineAnchorHandler([], TakeUnread()), story=StoryAnchorHandler(None))
 # Words of the story's overview a thread was written on
 DOUBT_SAID = "Whether a cancelled upload gives its room back."
+PYTHON = RuleLanguage(id="python", name="Python")
 NESTED = Rule(
-    id="builtin/nested-function",
+    id="builtin/python/nested-function",
+    language=PYTHON,
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
 )
 SHORT_NAME = Rule(
-    id="builtin/short-name", title="Short name", catches="A name of one or two letters", by_default=RuleChoice.SEND
+    id="builtin/python/short-name",
+    language=PYTHON,
+    title="Short name",
+    catches="A name of one or two letters",
+    by_default=RuleChoice.SEND,
 )
 
 
@@ -117,11 +123,11 @@ def test_findings_alone_are_a_round_each_rule_said_once_with_every_place_it_was_
     assert result.markdown == (
         "## Code Review Comments\n\n"
         "### Found by the rules on added lines\n\n"
-        "#### Function inside a function — `builtin/nested-function`\n\n"
+        "#### Function inside a function — `builtin/python/nested-function`\n\n"
         "A helper defined in the body of another function\n\n"
         "- `src/a.py`:4 — what the rule found\n"
         "- `src/b.py`:9 — what the rule found\n\n"
-        "#### Short name — `builtin/short-name`\n\n"
+        "#### Short name — `builtin/python/short-name`\n\n"
         "A name of one or two letters\n\n"
         "- `src/a.py`:6 — what the rule found\n"
     )

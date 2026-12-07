@@ -1727,6 +1727,19 @@ export interface components {
             stored: boolean;
         };
         /**
+         * LanguageStanding
+         * @description A language rules are written for, and each of the review's detectors that runs rules for it, in the order they
+         *     are listed, with those rules.
+         */
+        LanguageStanding: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sources */
+            sources: components["schemas"]["SourceStanding"][];
+        };
+        /**
          * LeftOut
          * @description What the story leaves out of one file, shown beside it all the same.
          */
@@ -2472,13 +2485,13 @@ export interface components {
         };
         /**
          * RulesStanding
-         * @description Response for GET and PUT /api/rules — each of the review's detectors and every rule it runs, in the order they
-         *     list them, with what each one's findings do for the reader now. A review of files or of a conversation runs
-         *     none.
+         * @description Response for GET and PUT /api/rules — every rule the review's detectors run, by the language it is written for,
+         *     the languages in the order of their names, with what each one's findings do for the reader now. A review of files
+         *     or of a conversation runs none.
          */
         RulesStanding: {
-            /** Sources */
-            sources: components["schemas"]["SourceStanding"][];
+            /** Languages */
+            languages: components["schemas"]["LanguageStanding"][];
         };
         /**
          * SaidAsHanded
@@ -2615,7 +2628,8 @@ export interface components {
         ShownTheme: "light" | "dark";
         /**
          * SourceStanding
-         * @description A detector of the review, and every rule it runs with what its findings do for the reader now.
+         * @description A detector of the review, and every rule it runs for one language, with what its findings do for the reader
+         *     now.
          */
         SourceStanding: {
             /** Id */

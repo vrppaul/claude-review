@@ -21,7 +21,7 @@ from claude_review.domain.exceptions import FindingSentError, UnknownFindingErro
 from claude_review.domain.findings import Finding, FindingChoice, FindingsReading, TakeFindings
 from claude_review.domain.interfaces import GitError
 from claude_review.domain.models import BlobsAt, ReaderSettings, TreeState
-from claude_review.domain.rules import Rule, RuleChoice, RuleSource, SourceRules
+from claude_review.domain.rules import Rule, RuleChoice, RuleLanguage, RuleSource, SourceRules
 from claude_review.domain.page_events import FindingsChanged, ReviewEnded
 from claude_review.services.review.content_sources import CodeRead, FixedSource, content_source
 from claude_review.services.review.review_content import ReviewContent
@@ -43,20 +43,24 @@ from tests.without_git import RepositoryHeldStill, change_held_still, parsing_in
 NO_TREE: TreeState = frozenset()
 OPENED = ReviewContent.opening_on([]).taken_again([], NO_TREE, written_as="tree-opened")
 RETAKEN = OPENED.taken_again([], NO_TREE, written_as="tree-retaken")
+PYTHON = RuleLanguage(id="python", name="Python")
 NESTED = Rule(
-    id="builtin/nested-function",
+    id="builtin/python/nested-function",
+    language=PYTHON,
     title="Function inside a function",
     catches="A helper defined in the body of another function",
     by_default=RuleChoice.SEND,
 )
 PASSES_ON = Rule(
-    id="builtin/pass-through",
+    id="builtin/python/pass-through",
+    language=PYTHON,
     title="Passes its call on",
     catches="A function that only calls another",
     by_default=RuleChoice.SHOW,
 )
 SHORT_NAME = Rule(
-    id="builtin/short-name",
+    id="builtin/python/short-name",
+    language=PYTHON,
     title="Short name",
     catches="A name of one or two letters",
     by_default=RuleChoice.SEND,
@@ -499,7 +503,7 @@ async def test_choosing_for_a_rule_the_review_does_not_run_is_refused() -> None:
     held = FindingsOfTheTest(SettingsReadHeld())
 
     with pytest.raises(UnknownRuleError):
-        await held.findings.choose("other/no-such-rule", RuleChoice.SEND)
+        await held.findings.choose("other/python/no-such-rule", RuleChoice.SEND)
 
 
 async def until_every_task_is_done() -> None:

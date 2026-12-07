@@ -11,13 +11,14 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-# What stands between the source of a rule and its own name in its id
-SOURCE_ENDS = "/"
-# A rule's id: the source that runs it and its own name, each lower-case words joined by dashes
+# What stands between the parts of a rule's id: the source that runs it, the language it reads and its own name
+ID_PARTS_JOIN = "/"
+# Each part of a rule's id: lower-case words joined by dashes
 NAME_WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
-RULE_ID = rf"^{NAME_WORDS}{re.escape(SOURCE_ENDS)}{NAME_WORDS}$"
+RULE_ID = rf"^{NAME_WORDS}(?:{re.escape(ID_PARTS_JOIN)}{NAME_WORDS}){{2}}$"
 RuleId = Annotated[str, Field(pattern=RULE_ID)]
 SourceId = Annotated[str, Field(pattern=rf"^{NAME_WORDS}$")]
+LanguageId = Annotated[str, Field(pattern=rf"^{NAME_WORDS}$")]
 
 
 class RuleChoice(StrEnum):
@@ -33,13 +34,28 @@ class RuleChoice(StrEnum):
     OFF = auto()
 
 
+class RuleLanguage(BaseModel):
+    """A language rules are written for: by the id each of its rules' ids names, and the name the reader knows it by.
+
+    A rule is written for one language, so a reader chooses what it does in
+    each apart: a name of one letter is a fault in one language and the
+    custom of another.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    id: LanguageId
+    name: str
+
+
 class Rule(BaseModel):
-    """A rule a detector runs, as it says itself: its id, its name, what it catches, and what its findings do until the
-    reader chooses."""
+    """A rule a detector runs, as it says itself: its id, the language it reads, its name, what it catches, and what its
+    findings do until the reader chooses."""
 
     model_config = ConfigDict(frozen=True)
 
     id: RuleId
+    language: RuleLanguage
     title: str
     catches: str
     by_default: RuleChoice
@@ -53,6 +69,10 @@ class RuleSource(BaseModel):
 
     id: SourceId
     name: str
+
+    def id_of(self, language: RuleLanguage, name: str) -> RuleId:
+        """The id of the source's rule of this name for this language."""
+        return ID_PARTS_JOIN.join((self.id, language.id, name))
 
 
 class RuleStanding(BaseModel):
@@ -73,6 +93,16 @@ class SourceStanding(BaseModel):
     rules: list[RuleStanding]
 
 
+class LanguageStanding(BaseModel):
+    """A language, and each source with rules written for it, those rules with what their findings do for this reader
+    now."""
+
+    model_config = ConfigDict(frozen=True)
+
+    language: RuleLanguage
+    sources: list[SourceStanding]
+
+
 class SourceRules(BaseModel):
     """A source, and every rule it runs, as each says itself."""
 
@@ -83,20 +113,43 @@ class SourceRules(BaseModel):
 
     @model_validator(mode="after")
     def rules_its_own(self) -> Self:
-        """Every rule is the source's own, its id begun with the source's: a reader's choice is kept by a rule's id,
-        so one under another source's would be that source's rule."""
-        own = f"{self.source.id}{SOURCE_ENDS}"
-        strays = [rule.id for rule in self.rules if not rule.id.startswith(own)]
+        """Every rule is the source's own, written for the language its id names: a reader's choice is kept by a
+        rule's id, so one under another source's, or another language's, would be that one's rule."""
+        strays = [rule.id for rule in self.rules if not _written_by(rule, self.source)]
         if strays:
             msg = f"{self.source.id} lists rules not its own: {', '.join(strays)}"
             raise ValueError(msg)
         return self
 
-    def standing(self, chosen: dict[RuleId, RuleChoice]) -> SourceStanding:
-        """The source's rules, each with what its findings do for a reader who made these choices."""
+    def standing_in(self, language: RuleLanguage, chosen: dict[RuleId, RuleChoice]) -> SourceStanding:
+        """The source's rules for a language, each with what its findings do for a reader who made these choices."""
         return SourceStanding(
-            source=self.source, rules=[RuleStanding(rule=rule, choice=choice_of(rule, chosen)) for rule in self.rules]
+            source=self.source,
+            rules=[
+                RuleStanding(rule=rule, choice=choice_of(rule, chosen))
+                for rule in self.rules
+                if rule.language.id == language.id
+            ],
         )
+
+
+def standing_by_language(sources: list[SourceRules], chosen: dict[RuleId, RuleChoice]) -> list[LanguageStanding]:
+    """Every rule these sources run, by the language it is written for: the languages in the order of their names, and
+    in each the sources that write rules for it, in the order given."""
+    languages = {rule.language.id: rule.language for source in sources for rule in source.rules}
+    return [
+        LanguageStanding(
+            language=language,
+            sources=[standing for source in sources if (standing := source.standing_in(language, chosen)).rules],
+        )
+        for language in sorted(languages.values(), key=lambda language: language.name)
+    ]
+
+
+def _written_by(rule: Rule, source: RuleSource) -> bool:
+    """Whether a rule's id names this source, and the language the rule is written for."""
+    [source_id, language_id, _] = rule.id.split(ID_PARTS_JOIN)
+    return (source_id, language_id) == (source.id, rule.language.id)
 
 
 def choice_of(rule: Rule, chosen: dict[RuleId, RuleChoice]) -> RuleChoice:

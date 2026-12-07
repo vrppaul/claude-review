@@ -31,7 +31,7 @@ from claude_review.domain.findings import (
 from claude_review.domain.interfaces import PageChannel, RecordChange
 from claude_review.domain.models import FIRST_TAKE, ReaderSettings
 from claude_review.domain.page_events import FindingsChanged
-from claude_review.domain.rules import RuleChoice, RuleId, SourceRules, SourceStanding
+from claude_review.domain.rules import LanguageStanding, RuleChoice, RuleId, SourceRules, standing_by_language
 from claude_review.services.reader_record_service import ReaderRecordService
 from claude_review.services.review.review_content import ReviewContent
 from claude_review.services.review.review_lifetime import ReviewLifetime
@@ -160,12 +160,12 @@ class ReviewFindings:
         """Show the pages the findings as the reader's choices now stand."""
         self._page.tell(FindingsChanged(findings=self._held.shown(await self.chosen(), self._kept)))
 
-    async def rules(self) -> list[SourceStanding]:
-        """Each of the review's detectors, and every rule it runs with what its findings do for the reader now."""
-        chosen = await self.chosen()
-        return [source.standing(chosen) for source in self._source.sources]
+    async def rules(self) -> list[LanguageStanding]:
+        """Every rule the review's detectors run, by the language it is written for, with what its findings do for the
+        reader now."""
+        return standing_by_language(self._source.sources, await self.chosen())
 
-    async def choose(self, rule: RuleId, choice: RuleChoice) -> list[SourceStanding]:
+    async def choose(self, rule: RuleId, choice: RuleChoice) -> list[LanguageStanding]:
         """Keep what the reader chose a rule's findings do, for every review, and show the pages the findings again.
 
         Raises:
@@ -177,7 +177,7 @@ class ReviewFindings:
         async with self._showing:
             chosen = (await self._settings.change(RuleChosen(rule=rule, choice=choice))).rule_choices
             self._page.tell(FindingsChanged(findings=self._held.shown(chosen, self._kept)))
-        return [source.standing(chosen) for source in self._source.sources]
+        return standing_by_language(self._source.sources, chosen)
 
     def look_at(self, content: ReviewContent) -> None:
         """Begin reading a take for findings, in place of any take still being read, and tell the pages."""

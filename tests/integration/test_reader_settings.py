@@ -20,6 +20,9 @@ from tests.helpers import ReviewFactory, http_client
 KEPT_BEFORE_STORIES = (
     '{"theme": "dark", "diff_layout": "unified", "ignore_whitespace": false, "sound_on_replies": false}'
 )
+# The settings file as a release before rules were written for a language wrote it, for a reader who chose the dark
+# theme and to send one rule's findings by themselves, by an id of a form no rule has now
+KEPT_BEFORE_RULES_BY_LANGUAGE = '{"theme": "dark", "rule_choices": {"builtin/nested-function": "send"}}'
 # How far a release before stories had shown the reader around: no model of this release writes one without
 # whether Story was introduced
 SHOWN_AROUND_BEFORE_STORIES = '{"seen_release": "1.5.0"}'
@@ -64,6 +67,18 @@ async def test_settings_kept_before_stories_were_a_choice_are_read_with_each_sto
         seen = (await client.get("/api/settings")).json()
 
     assert (seen["record"]["theme"], seen["record"]["story_writing"], seen["stored"]) == ("dark", "ask_first", True)
+
+
+async def test_settings_holding_the_choice_of_a_rule_since_renamed_are_read_with_every_other_choice(
+    reviews: ReviewFactory, reader_files: ReaderFiles
+) -> None:
+    reader_files.settings.parent.mkdir(parents=True)
+    reader_files.settings.write_text(KEPT_BEFORE_RULES_BY_LANGUAGE)
+
+    async with _client(reviews) as client:
+        seen = (await client.get("/api/settings")).json()
+
+    assert (seen["record"]["theme"], seen["stored"]) == ("dark", True)
 
 
 async def test_a_choice_made_in_one_review_is_there_in_the_next(reviews: ReviewFactory) -> None:

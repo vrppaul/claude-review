@@ -25,7 +25,7 @@ const file = diffFile({
 const NESTED = finding({ path: 'src/app.py', line: 30, column: 0, words: 'there', message: 'a helper inside' });
 const PASSES_ON = finding({
 	fingerprint: 'b2c3d4e5f6a7b8c9-0',
-	rule: 'builtin/pass-through',
+	rule: 'builtin/python/pass-through',
 	title: 'Passes its call on',
 	path: 'src/app.py',
 	line: 30,
