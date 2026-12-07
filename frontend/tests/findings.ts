@@ -7,6 +7,7 @@ export function finding(given: Partial<Finding> = {}): Finding {
 	return {
 		fingerprint: 'a1b2c3d4e5f6a7b8-0',
 		rule: 'builtin/python/nested-function',
+		language: 'Python',
 		title: 'Function inside a function',
 		path: 'a.py',
 		line: 1,

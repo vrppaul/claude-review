@@ -59,9 +59,17 @@ async def test_the_findings_are_served_of_the_lines_the_take_on_screen_added(
 
     assert (served["take"], served["failed"]) == (take, [])
     assert [
-        (found["path"], found["line"], found["column"], found["words"], found["rule"], found["message"])
+        (
+            found["path"],
+            found["line"],
+            found["column"],
+            found["words"],
+            found["rule"],
+            found["language"],
+            found["message"],
+        )
         for found in served["findings"]
-    ] == [(OUTER, 7, 8, "inner", NESTED_FUNCTION, "`inner` is defined inside another function")]
+    ] == [(OUTER, 7, 8, "inner", NESTED_FUNCTION, "Python", "`inner` is defined inside another function")]
 
 
 async def test_a_retake_pushes_that_its_take_is_being_read_and_then_its_findings(

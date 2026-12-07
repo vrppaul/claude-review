@@ -7,10 +7,13 @@
 
 import type { Finding } from '$lib/types';
 
-/** One rule's findings in a round: its name, and each place it was broken. */
+/** One rule's findings in a round: its name, its language, and each place it was broken. */
 interface RuleBroken {
 	rule: string;
 	title: string;
+	language: string;
+	/** Whether its language is said: where another rule of the round shares its name, the same rule in another. */
+	languageSaid: boolean;
 	places: readonly Finding[];
 }
 
@@ -36,10 +39,15 @@ function roundOrder(round: number | null): number {
 
 /** Findings by the rule they broke, in the order each rule is first met. */
 function byRule(found: readonly Finding[]): RuleBroken[] {
-	const rules = new Map<string, RuleBroken>();
+	const rules = new Map<string, Omit<RuleBroken, 'languageSaid'>>();
 	for (const finding of found) {
 		const before = rules.get(finding.rule)?.places ?? [];
-		rules.set(finding.rule, { rule: finding.rule, title: finding.title, places: [...before, finding] });
+		const { rule, title, language } = finding;
+		rules.set(rule, { rule, title, language, places: [...before, finding] });
 	}
-	return [...rules.values()];
+	const titles = [...rules.values()].map((broken) => broken.title);
+	return [...rules.values()].map((broken) => ({
+		...broken,
+		languageSaid: titles.filter((title) => title === broken.title).length > 1
+	}));
 }

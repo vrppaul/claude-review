@@ -240,6 +240,39 @@ describe('what the rules found, as the review is finished', () => {
 		expect(review.submission.finishing).toBe(false);
 	});
 
+	it('names the language of a rule whose name another rule of the round shares', async () => {
+		const ofTwoLanguages = takeFindings({
+			findings: [
+				finding({ fingerprint: 'nested-in-app', path: 'src/app.py', line: 21 }),
+				finding({
+					fingerprint: 'nested-in-view',
+					rule: 'builtin/script/nested-function',
+					language: 'JavaScript and TypeScript',
+					path: 'src/view.ts',
+					line: 4
+				}),
+				finding({
+					fingerprint: 'short-in-app',
+					rule: 'builtin/python/short-name',
+					title: 'Short name',
+					path: 'src/app.py',
+					line: 3
+				})
+			]
+		});
+		const review = openToFinish({ findings: ofTwoLanguages });
+		review.answerer.setAttached(true);
+		const { getAllByTestId } = render(FinishReview, inReview(review));
+
+		await userEvent.click(getAllByTestId('finish-findings-toggle')[0]);
+
+		expect(getAllByTestId('finish-findings-rule').map(said)).toEqual([
+			'Function inside a function Python 1',
+			'Function inside a function JavaScript and TypeScript 1',
+			'Short name 1'
+		]);
+	});
+
 	it('stays open as the reader left it while the pane is put away and opened again', async () => {
 		const review = openToFinish({ findings: FOUND });
 		review.answerer.setAttached(true);

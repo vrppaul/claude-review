@@ -206,10 +206,15 @@ PASS_THROUGHS = {
     "python: a function returning another's call with its parameter": Example(
         path="src/load.py", content=b"def load(path):\n    return read(path)\n", lines=[1]
     ),
-    "python: a method awaiting a call on a part of self": Example(
+    "python: a method awaiting a call with its parameter": Example(
         path="src/store.py",
-        content=b"class Store:\n    async def load(self, key):\n        return await self._backend.load(key)\n",
+        content=b"class Store:\n    async def load(self, key):\n        return await fetch(key)\n",
         lines=[2],
+    ),
+    "python: a method handing its call to a part of self, as delegation, passes": Example(
+        path="src/held.py",
+        content=b"class Store:\n    async def load(self, key):\n        return await self._backend.load(key)\n",
+        lines=[],
     ),
     "python: constants, a keyword and splats handed on after a docstring": Example(
         path="src/show.py",
@@ -264,10 +269,15 @@ PASS_THROUGHS = {
     "javascript: an arrow function of one bare parameter": Example(
         path="src/shown.js", content=b"const shown = item => show(item, KEY);\n", lines=[1]
     ),
-    "typescript: a method calling a part of this": Example(
+    "typescript: a method calling with its parameter": Example(
         path="src/box.ts",
-        content=b"class Box {\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        content=b"class Box {\n  load(item: Item) {\n    return fetch(item);\n  }\n}\n",
         lines=[2],
+    ),
+    "typescript: a method handing its call to a part of this, as delegation, passes": Example(
+        path="src/held.ts",
+        content=b"class Box {\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        lines=[],
     ),
     "typescript: a constructor handing its value to super": Example(
         path="src/child.ts",
@@ -276,12 +286,12 @@ PASS_THROUGHS = {
     ),
     "typescript: a decorated method passes": Example(
         path="src/cached.ts",
-        content=b"class Box {\n  @cached\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        content=b"class Box {\n  @cached\n  load(item: Item) {\n    return fetch(item);\n  }\n}\n",
         lines=[],
     ),
     "typescript: a method decorated over a comment passes": Example(
         path="src/noted.ts",
-        content=b"class Box {\n  @cached\n  // kept\n  load(item: Item) {\n    return this.store.load(item);\n  }\n}\n",
+        content=b"class Box {\n  @cached\n  // kept\n  load(item: Item) {\n    return fetch(item);\n  }\n}\n",
         lines=[],
     ),
     "typescript: a constructor declaring a field passes": Example(

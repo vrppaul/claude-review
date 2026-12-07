@@ -48,7 +48,13 @@
 			{#each found.rules as broken (broken.rule)}
 				<li>
 					<div data-testid="finish-findings-rule" class="flex items-center justify-between gap-2">
-						<Heading tag="h3" heads="list" testId="finish-findings-rule-name">{broken.title}</Heading>
+						<!-- Its language beside its name, quieter, where the same rule of another stands in the round too -->
+						<div class="flex min-w-0 items-baseline gap-1.5">
+							<Heading tag="h3" heads="list" testId="finish-findings-rule-name">{broken.title}</Heading>
+							{#if broken.languageSaid}
+								<span class="cr-faint text-xs" data-testid="finish-findings-rule-language">{broken.language}</span>
+							{/if}
+						</div>
 						<span class="cr-faint text-xs tabular-nums">{broken.places.length}</span>
 					</div>
 					<ul class="mt-1.5 flex flex-wrap gap-1.5">

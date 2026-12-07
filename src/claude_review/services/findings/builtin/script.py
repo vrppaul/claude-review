@@ -135,7 +135,8 @@ SCRIPT_RULES: list[SyntaxRule] = [
                 awaits=frozenset({"await_expression"}),
                 calls=frozenset({"call_expression"}),
                 parts=frozenset({"member_expression"}),
-                callee_roots=frozenset({"identifier", "this", "super"}),
+                # `this` is not among them: a call to a part of the object a method is on is delegation
+                callee_roots=frozenset({"identifier", "super"}),
                 literals=frozenset({"string", "template_string", "number", "true", "false", "null", "undefined"}),
                 interpolations=frozenset({"template_substitution"}),
                 handing_on=frozenset({"spread_element"}),

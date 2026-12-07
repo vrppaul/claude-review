@@ -2,7 +2,8 @@
 
 Such a function names nothing its call does not, unless its name says a
 notion of its own, which the reader judges: the rule is off until chosen. A
-function a decorator gives a role, a route or a command, is no such one.
+function a decorator gives a role, a route or a command, is no such one, nor
+a method handing its call to a part of its object, which is delegation.
 """
 
 from typing import override
@@ -61,7 +62,7 @@ class CallShapes(BaseModel):
     calls: frozenset[str]
     # A part read off a value by a dot, the value being its `object`
     parts: frozenset[str]
-    # What may stand at the root of what is called: a name, or the object or class a method is of
+    # What may stand at the root of what is called: a name, or the class a method is of
     callee_roots: frozenset[str]
     literals: frozenset[str]
     # What, inside a literal, makes it a value worked out: a string's interpolation
@@ -70,7 +71,8 @@ class CallShapes(BaseModel):
     handing_on: frozenset[str]
     # What marks a parameter that declares a field of the object as well, which a constructor then does
     declaring: frozenset[str]
-    # The name of the object a method is on: its parts are its state, neither given nor fixed
+    # The name of the object a method is on: its parts are its state, neither given nor fixed, and a call to one of them
+    # is delegation
     receivers: frozenset[str]
 
 
@@ -152,12 +154,13 @@ def _done_by(statement: Node, shapes: CallShapes) -> Node:
 
 
 def _called_by_a_name(callee: Node, shapes: CallShapes, code: ReadCode) -> bool:
-    """Whether what is called is read off a name, the object a method is of, or what `super()` hands on to."""
+    """Whether what is called is read off a name, the class a method is of, or what `super()` hands on to: never off
+    the object a method is on, whose method hands the call to its own part, as delegation does."""
     root = _root_of(callee, shapes)
     if root.type in shapes.calls:
         made_by = root.child_by_field_name(CALLEE_FIELD)
         return made_by is not None and code.text_of(made_by) == SUPER
-    return root.type in shapes.callee_roots
+    return root.type in shapes.callee_roots and code.text_of(root) not in shapes.receivers
 
 
 def _given_or_fixed(argument: Node, given: frozenset[str], shapes: CallShapes, code: ReadCode) -> bool:

@@ -17,6 +17,8 @@ class Finding(Schema):
     fingerprint: str
     # Whose rule, for which language, and which: `builtin/python/nested-function`
     rule: str
+    # The name of the language the rule is written for: "Python"
+    language: str
     # The rule's name: "Function inside a function"
     title: str
     path: str
@@ -41,6 +43,7 @@ class Finding(Schema):
         return cls(
             fingerprint=finding.fingerprint,
             rule=finding.rule.id,
+            language=finding.rule.language.name,
             title=finding.rule.title,
             path=finding.path,
             line=finding.line,

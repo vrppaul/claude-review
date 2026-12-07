@@ -237,6 +237,8 @@ export interface components {
             fingerprint: string;
             /** Rule */
             rule: string;
+            /** Language */
+            language: string;
             /** Title */
             title: string;
             /** Path */

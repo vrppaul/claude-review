@@ -19,8 +19,10 @@
 ### Changed
 - **Rules by language.** Each rule on added lines is written for one
   language, and Settings lists them by language: what a rule's findings do
-  is chosen for Python apart from JavaScript and TypeScript. A choice made
-  for a rule before is not carried over; the rest of your settings are.
+  is chosen for Python apart from JavaScript and TypeScript. Where a round
+  carries the same rule of two languages, Send's pane names each one's
+  language. A choice made for a rule before is not carried over; the rest
+  of your settings are.
 
 ## [1.9.0] - 2026-12-04
 
